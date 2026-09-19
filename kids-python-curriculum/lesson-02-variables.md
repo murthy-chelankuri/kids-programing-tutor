@@ -19,9 +19,9 @@ Python remembers where it put it.
 ```mermaid
 flowchart LR
     subgraph Memory
-    A["age = 10"] -->|stored as| B[("box labeled: age\ncontains: 10")]
+    A["age = 10"] -->|stored as| B[("box labeled: age<br/>contains: 10")]
     end
-    C[print(age)] --> D[Python looks in box 'age'] --> E[Output: 10]
+    C["print(age)"] --> D["Python looks in box: age"] --> E["Output: 10"]
 ```
 
 ## Creating a Variable
