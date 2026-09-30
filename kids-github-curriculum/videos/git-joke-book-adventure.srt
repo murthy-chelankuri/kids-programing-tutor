@@ -1,0 +1,136 @@
+1
+00:00:00,500 --> 00:00:06,728
+Hi! Today we're going to learn Git and GitHub, the tools real programmers use to save and share their code.
+
+2
+00:00:07,278 --> 00:00:10,485
+We'll follow Alex and Sam as they build a joke book together.
+
+3
+00:00:12,435 --> 00:00:14,614
+Have you ever seen a folder like this?
+
+4
+00:00:15,164 --> 00:00:21,703
+Story final. Story final, really final. Story final, really final, use this one!
+
+5
+00:00:22,253 --> 00:00:25,552
+Which one is the newest? What changed? It's a mess.
+
+6
+00:00:26,102 --> 00:00:31,156
+Git fixes this. You keep just one file, and Git remembers every version for you.
+
+7
+00:00:33,106 --> 00:00:37,369
+Think of a video game. Before a big boss fight, you save your game.
+
+8
+00:00:37,919 --> 00:00:40,446
+In Git, a save point is called a commit.
+
+9
+00:00:40,996 --> 00:00:45,394
+Each commit remembers what changed, who changed it, when, and why.
+
+10
+00:00:47,344 --> 00:00:50,912
+Git is a program on your computer. It makes the save points.
+
+11
+00:00:51,462 --> 00:00:57,375
+GitHub is a website. It keeps a copy of your project in the cloud, so friends can work on it too.
+
+12
+00:00:59,325 --> 00:01:02,741
+Saving in Git takes two commands. Here's how it works.
+
+13
+00:01:03,291 --> 00:01:06,358
+First, you edit your files in your working folder.
+
+14
+00:01:06,908 --> 00:01:12,061
+Then, git add puts your change on the stage, like calling kids up for a class photo.
+
+15
+00:01:12,611 --> 00:01:17,183
+Then, git commit snaps the picture and glues it into the album, with a message.
+
+16
+00:01:19,133 --> 00:01:22,288
+Every commit becomes a dot on your project's timeline.
+
+17
+00:01:22,838 --> 00:01:25,876
+Git log shows you the whole history, newest first.
+
+18
+00:01:26,426 --> 00:01:28,163
+HEAD means: you are here.
+
+19
+00:01:28,713 --> 00:01:33,803
+You can even travel back to an old commit, look around, and then come back to the present.
+
+20
+00:01:35,753 --> 00:01:39,946
+Want to try a wild idea without breaking anything? Make a branch!
+
+21
+00:01:40,496 --> 00:01:46,483
+A branch is like a parallel universe. Main stays safe, while you experiment with animal jokes.
+
+22
+00:01:47,033 --> 00:01:49,870
+Both universes can keep growing at the same time.
+
+23
+00:01:51,820 --> 00:01:55,212
+When your idea works, you merge the branch back into main.
+
+24
+00:01:55,762 --> 00:01:58,681
+Usually, Git combines the work all by itself.
+
+25
+00:01:59,231 --> 00:02:06,979
+But if both branches changed the same line, Git asks you to choose. That's a merge conflict. It's not an error, just a question!
+
+26
+00:02:08,929 --> 00:02:12,156
+Time to share! Git push uploads your commits to GitHub.
+
+27
+00:02:12,706 --> 00:02:17,214
+Sam uses git clone to get a copy, and git pull to download new changes.
+
+28
+00:02:17,764 --> 00:02:22,101
+Remember the team rhythm: pull, work, commit, pull, push.
+
+29
+00:02:24,051 --> 00:02:29,178
+On a team, you don't change main directly. Instead, you open a pull request.
+
+30
+00:02:29,728 --> 00:02:33,068
+It says: here are my changes, please take a look!
+
+31
+00:02:33,618 --> 00:02:37,348
+Sam reviews it, leaves a friendly comment, and approves.
+
+32
+00:02:37,898 --> 00:02:40,636
+Then you click merge, and your work joins main!
+
+33
+00:02:42,586 --> 00:02:48,912
+That's the big picture: add, commit, branch, merge, push, pull, and pull requests.
+
+34
+00:02:49,462 --> 00:02:53,125
+Now open Lesson 1 and try it yourself. Happy coding!
+
