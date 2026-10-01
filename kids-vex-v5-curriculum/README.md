@@ -40,6 +40,20 @@ sensors, driver control, competitions, and safety.
 | Sensors | Stopping before a wall | [13](lesson-13-sensors-touch-distance-color.md) |
 | Competition | Alliances, autonomous, driver control | [16](lesson-16-competitions-and-notebook.md) |
 
+## 🤖 No Robot? Try the Simulator
+
+The **[Rover Simulator](simulator/)** lets you run the lessons' Python
+programs on a virtual VEX field and drive Rover with an on-screen V5
+Controller, on a Mac or iPad. It includes examples from Lessons 9–17
+and the Rover Rescue capstone game.
+
+## 📘 Prefer Paper? Get the Book
+
+The whole course is also a printable, illustrated book:
+**[VEX V5 Robotics for Kids (PDF)](book/vex-v5-robotics-for-kids.pdf)**.
+It has all 18 lessons, a table of contents, and an Answer Key at the back.
+See [book/README.md](book/README.md) for printing tips.
+
 ## Who this is for
 
 A curious 12-year-old (or anyone 11–14) who likes building things.
@@ -58,9 +72,12 @@ the code it uses.
   your club may have them.
 - **VEXcode V5** (free): download from https://www.vexrobotics.com/vexcode
   or use it in a browser at https://codev5.vex.com.
-- **No robot yet?** **VEXcode VR** (https://vr.vex.com) is a free
-  *virtual* robot you can program in a browser. The code looks a little
-  different, but it's perfect for practicing the ideas in Track 2.
+- **No robot yet?** Use the course's free **[Rover Simulator](simulator/)**:
+  it runs the same Python as the lessons on a virtual field, with an
+  on-screen V5 Controller (works on a Mac or iPad). VEX's own
+  **VEXcode VR** (https://vr.vex.com) is another option, but its free
+  version uses Blocks only (Python needs a paid license) and its
+  commands differ a little from a real V5 robot's.
 - About 45–60 minutes per lesson (building takes time!), plus homework.
 
 ## How to use this course

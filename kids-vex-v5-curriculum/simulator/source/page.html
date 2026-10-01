@@ -1,0 +1,289 @@
+<title>Rover Simulator</title>
+<meta name="description" content="Write VEXcode V5 Python and watch Rover drive a virtual VEX field, or drive it with an on-screen V5 Controller.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --paper: #e9eef0; --panel: #ffffff; --panel-2: #f4f7f8; --ink: #1b262c; --soft: #5b6b74; --line: #d3dce0;
+  --brain: #222b30; --brain-2: #2e3a40; --screen-ink: #e8f6f8;
+  --vexred: #d7262e; --vexred-ink: #ffffff; --amber: #ffb300; --amber-ink: #3a2a00;
+  --ok: #2e7d32; --warn: #b26a00; --err: #c62828;
+  --tile-a: #b6bfc4; --tile-b: #a9b3b9; --seam: #98a3a9; --wall: #8d6e63;
+  --code-bg: #fbfcfc; --code-ink: #1b262c; --gutter: #eef2f3; --gutter-ink: #8a979e;
+  --font-ui: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fredoka", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1518; --panel: #172024; --panel-2: #1d282d; --ink: #e3ebee; --soft: #93a3ab; --line: #2b383e;
+    --tile-a: #6f7a80; --tile-b: #667177; --seam: #59646a; --wall: #8a6a5e;
+    --code-bg: #121a1d; --code-ink: #e3ebee; --gutter: #172024; --gutter-ink: #5f6f77;
+    --ok: #66bb6a; --warn: #ffb74d; --err: #ef5350;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1518; --panel: #172024; --panel-2: #1d282d; --ink: #e3ebee; --soft: #93a3ab; --line: #2b383e;
+  --tile-a: #6f7a80; --tile-b: #667177; --seam: #59646a; --wall: #8a6a5e;
+  --code-bg: #121a1d; --code-ink: #e3ebee; --gutter: #172024; --gutter-ink: #5f6f77;
+  --ok: #66bb6a; --warn: #ffb74d; --err: #ef5350;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; }
+* { box-sizing: border-box; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; min-height: 100%; padding-inline: 16px; padding-block: 0 16px; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand-mark { width: 38px; height: 38px; border-radius: 10px; background: var(--brain); display: grid; place-items: center; box-shadow: inset 0 0 0 3px var(--brain-2); }
+.brand-mark i { width: 22px; height: 14px; border-radius: 3px; background: #9fe3ee; display: block; position: relative; }
+.brand-mark i::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: 3px; height: 3px; border-radius: 0 0 4px 4px; border: 2px solid var(--brain); border-top: 0; }
+.brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 22px; margin: 0; letter-spacing: .2px; text-wrap: balance; }
+.brand small { display: block; color: var(--soft); font-size: 12.5px; margin-top: -2px; }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--soft); }
+.ctl select { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; max-width: 100%; }
+.chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+.chk input { width: 18px; height: 18px; accent-color: var(--vexred); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); background: var(--panel); border-radius: 10px; padding: 7px 13px; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .2px; }
+.btn:hover { border-color: var(--soft); }
+.btn.primary { background: var(--vexred); color: var(--vexred-ink); border-color: var(--vexred); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn svg { width: 16px; height: 16px; }
+
+main.grid { display: grid; gap: 14px; grid-template-columns: minmax(330px, 1.1fr) minmax(360px, 1fr) minmax(250px, .72fr); align-items: start; flex: 1; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.card-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.card-h h2 { font-family: var(--font-display); font-weight: 600; font-size: 16px; margin: 0; letter-spacing: .2px; }
+.card-h .sp { flex: 1; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; font-size: 11.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--soft); }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; padding: 6px 6px 0; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: transparent; padding: 9px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 15px; color: var(--soft); }
+.tab[aria-selected="true"] { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 -3px 0 var(--vexred); }
+.pane { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar select { flex: 1 1 200px; min-width: 0; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+
+/* editor */
+.editor { display: flex; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code-bg); height: min(52vh, 560px); min-height: 260px; }
+.gutter { flex: 0 0 auto; padding: 10px 8px 10px 10px; background: var(--gutter); color: var(--gutter-ink); font-family: var(--font-mono); font-size: 14px; line-height: 1.6; text-align: right; user-select: none; overflow: hidden; font-variant-numeric: tabular-nums; }
+.gutter div.err { color: #fff; background: var(--err); border-radius: 4px; padding-inline: 4px; margin-inline: -4px; }
+textarea.code { flex: 1; border: 0; resize: none; padding: 10px 12px; background: transparent; color: var(--code-ink); font-family: var(--font-mono); font-size: 14px; line-height: 1.6; tab-size: 4; white-space: pre; overflow: auto; outline: none; }
+@media (pointer: coarse) { textarea.code, .gutter { font-size: 16px; } }
+.undo { font-size: 13px; color: var(--soft); }
+.undo button { border: 0; background: none; color: var(--vexred); font-weight: 700; cursor: pointer; padding: 0 4px; }
+
+/* console */
+.console { background: var(--code-bg); border: 1.5px solid var(--line); border-radius: 12px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; height: 150px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.console .error { color: var(--err); font-weight: 600; }
+.console .hint { color: var(--warn); }
+.console .info { color: var(--soft); }
+.console-h { display: flex; align-items: center; gap: 8px; }
+.console-h .sp { flex: 1; }
+
+/* drive pane */
+.drive-intro { margin: 0; color: var(--soft); max-width: 60ch; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 7px 14px; cursor: pointer; font-family: var(--font-display); font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; align-items: center; }
+kbd { font-family: var(--font-mono); font-size: 12.5px; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+
+/* field */
+.field-wrap { position: relative; padding: 10px; }
+canvas#field { width: 100%; aspect-ratio: 1 / 1; max-width: 100%; display: block; border-radius: 10px; touch-action: none; background: var(--tile-a); }
+.hud { position: absolute; inset: 18px 18px auto 18px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-family: var(--font-display); font-weight: 600; font-size: 13px; background: rgba(20, 28, 32, .78); color: #fff; backdrop-filter: blur(4px); }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa6ac; }
+.pill.running .dot { background: #69f0ae; box-shadow: 0 0 0 3px rgba(105,240,174,.25); }
+.pill.error .dot { background: #ff5252; }
+.pill.match { font-variant-numeric: tabular-nums; }
+.pill.match.auton { background: #6a1b9a; }
+.pill.match.driver { background: #e65100; }
+.score { position: absolute; left: 18px; bottom: 18px; pointer-events: none; }
+.toast { position: absolute; right: 18px; bottom: 18px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.toast.show { opacity: 1; }
+.field-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 12px 12px; font-size: 13.5px; color: var(--soft); }
+
+/* brain */
+.brain { margin: 12px; background: var(--brain); border-radius: 16px; padding: 18px 16px; position: relative; box-shadow: inset 0 0 0 4px var(--brain-2); }
+.brain .ports { position: absolute; left: 22px; right: 22px; display: flex; justify-content: space-between; }
+.brain .ports.top { top: 5px; } .brain .ports.bottom { bottom: 5px; }
+.brain .ports i { width: 9px; height: 9px; border: 1.5px solid #e57373; border-radius: 2px; display: block; }
+canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-radius: 6px; background: #000; touch-action: none; cursor: pointer; }
+.readouts { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 4px 14px 14px; font-size: 13.5px; }
+.readouts dt { color: var(--soft); }
+.readouts dd { margin: 0; font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.readouts .grp { grid-column: 1 / -1; margin-top: 6px; }
+
+/* controller */
+.controller { position: relative; margin: 10px 12px 14px; padding: 16px 14px 18px; border-radius: 60px 60px 80px 80px / 40px 40px 90px 90px; background: var(--brain); color: #cfd8dc; user-select: none; -webkit-user-select: none; touch-action: none; }
+.controller.rumble { animation: rumble .12s linear 4; }
+@keyframes rumble { 25% { transform: translate(-2px, 1px); } 75% { transform: translate(2px, -1px); } }
+.shoulders { display: flex; justify-content: space-between; margin: -4px 6px 8px; gap: 10px; }
+.shoulders > div { display: flex; gap: 6px; }
+.cbtn { min-width: 44px; height: 32px; border-radius: 9px; border: 0; background: #455a64; color: #eceff1; font-family: var(--font-display); font-weight: 600; font-size: 13px; cursor: pointer; touch-action: none; }
+.cbtn.on { background: var(--amber); color: var(--amber-ink); }
+.cscreen { margin: 0 auto 10px; width: min(220px, 70%); background: #9fe3ee; color: #10343a; border-radius: 6px; padding: 4px 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.35; white-space: pre; overflow: hidden; height: calc(3 * 1.35em + 8px); }
+.cbody { display: grid; grid-template-columns: auto 1fr 1fr auto; align-items: center; gap: 6px; }
+.dpad, .face { display: grid; grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(3, 28px); gap: 2px; }
+.dpad .cbtn, .face .cbtn { min-width: 0; width: 30px; height: 28px; padding: 0; border-radius: 8px; font-size: 12px; }
+.face .cbtn { border-radius: 50%; }
+.stick { width: clamp(84px, 9vw, 108px); height: clamp(84px, 9vw, 108px); border-radius: 50%; background: #37474f; margin: 0 auto; position: relative; touch-action: none; cursor: grab; box-shadow: inset 0 4px 10px rgba(0,0,0,.35); }
+.stick .knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #90a4ae, #546e7a); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.stick-l { font-size: 11.5px; text-align: center; color: #90a4ae; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* help */
+.help { padding: 4px 16px 14px; font-size: 14px; }
+.help h3 { font-family: var(--font-display); font-weight: 600; font-size: 15px; margin: 12px 0 4px; }
+.help p, .help li { max-width: 68ch; }
+.help table { border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+.help td { padding: 3px 10px 3px 0; border-bottom: 1px solid var(--line); }
+.notice { font-size: 12.5px; color: var(--soft); padding: 0 2px; }
+
+@media (max-width: 1180px) {
+  main.grid { grid-template-columns: minmax(320px, 1fr) minmax(340px, 1fr); }
+  .col.side { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  main.grid { grid-template-columns: 1fr; }
+  .col.side { display: flex; }
+  .col.field-col { order: -1; }
+  .stick { width: 96px; height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .controller.rumble { animation: none; } .toast { transition: none; } }
+</style>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i></div>
+      <div><h1>Rover Simulator</h1><small>VEX V5 Python on a virtual field</small></div></div>
+    <label class="ctl" for="scenario">Field
+      <select id="scenario"></select></label>
+    <label class="chk ctl" title="Real robots never drive perfectly straight. Turn this off for a perfect robot."><input type="checkbox" id="realism" checked> Real-world wobble</label>
+    <button class="btn ghost" id="helpBtn" aria-expanded="false" aria-controls="help">How it works</button>
+  </header>
+
+  <section class="card" id="help" hidden>
+    <div class="help">
+      <h3>What this is</h3>
+      <p>A practice field for the <b>VEX V5 Robotics for Kids</b> course. Write Python in the <b>Code</b> tab (the same commands as VEXcode V5) and press <b>Run</b>, or switch to the <b>Drive</b> tab and drive Rover with the controller. The physics are simplified, so a real robot will behave a little differently. That's normal!</p>
+      <h3>Rover's wiring (same as the course)</h3>
+      <table><tbody>
+        <tr><td>Port 1</td><td>Left drive motor</td><td>Port 10</td><td>Right drive motor (mounted mirrored, so set it reversed)</td></tr>
+        <tr><td>Port 8</td><td>Arm motor (12T driving 84T, 7:1)</td><td>Port 3</td><td>Claw motor (FORWARD closes)</td></tr>
+        <tr><td>Port 5</td><td>Distance Sensor (front)</td><td>Port 6</td><td>Optical Sensor (in the claw)</td></tr>
+        <tr><td>Port 7</td><td>Inertial Sensor</td><td>3-wire A</td><td>Bumper Switch (front)</td></tr>
+      </tbody></table>
+      <h3>Driving with a keyboard or game controller</h3>
+      <p>Click the field or controller first so the keys go to Rover, not the code. <kbd>W</kbd><kbd>S</kbd> left stick up/down (axis 3), <kbd>A</kbd><kbd>D</kbd> left stick sideways (axis 4), <kbd>↑</kbd><kbd>↓</kbd> right stick up/down (axis 2), <kbd>←</kbd><kbd>→</kbd> right stick sideways (axis 1), <kbd>Q</kbd> L1, <kbd>Z</kbd> L2, <kbd>E</kbd> R1, <kbd>C</kbd> R2, <kbd>I</kbd><kbd>J</kbd><kbd>L</kbd><kbd>K</kbd> X Y A B. A Bluetooth game controller (Xbox, PlayStation, or MFi) paired with your iPad or Mac works too.</p>
+      <h3>Not supported</h3>
+      <p>Vision, GPS and Rotation sensors, PROS/C++, and pixel-perfect physics. Your code is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <main class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tab-code" aria-selected="true" aria-controls="pane-code">Code</button>
+          <button class="tab" role="tab" id="tab-drive" aria-selected="false" aria-controls="pane-drive">Drive</button>
+        </div>
+        <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code">
+          <div class="toolbar">
+            <select id="example" aria-label="Load an example program"></select>
+            <button class="btn primary" id="runBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Run</button>
+            <button class="btn" id="stopBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>Stop</button>
+          </div>
+          <div class="undo" id="undo" hidden>Example loaded. <button id="undoBtn">Undo</button> to get your code back.</div>
+          <div class="editor">
+            <div class="gutter" id="gutter" aria-hidden="true"></div>
+            <textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Python program"></textarea>
+          </div>
+          <div class="console-h"><span class="eyebrow">Console</span><span class="sp"></span>
+            <label class="chk" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="autoreset" checked> Reset field on Run</label>
+            <button class="btn ghost" id="clearBtn" style="padding:3px 8px;font-size:13px">Clear</button></div>
+          <div class="console" id="console" role="log" aria-live="polite"></div>
+        </div>
+        <div class="pane" id="pane-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
+          <p class="drive-intro">No code needed. Drive Rover with the controller under the field: drag the joysticks, tap the buttons, use the keyboard, or pair a game controller.</p>
+          <div class="toolbar">
+            <div class="seg" role="group" aria-label="Drive style">
+              <button id="mode-arcade" aria-pressed="true">Arcade</button>
+              <button id="mode-tank" aria-pressed="false">Tank</button>
+            </div>
+            <button class="btn primary" id="driveBtn">Start driving</button>
+            <button class="btn" id="driveReset">Reset field</button>
+          </div>
+          <div class="keys" id="driveKeys"></div>
+          <p class="notice">This runs the Lesson 12 driver-control program. Open it in the Code tab (Examples, "Driver control") to see how it works and change it.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="col field-col">
+      <section class="card">
+        <div class="field-wrap">
+          <canvas id="field" tabindex="0" aria-label="Top-down view of the field and Rover"></canvas>
+          <div class="hud"><span class="pill" id="status"><span class="dot"></span><span id="statusText">Ready</span></span><span class="pill match" id="match" hidden></span></div>
+          <div class="score"><span class="pill" id="score" hidden></span></div>
+          <div class="toast"><span class="pill" id="toast"></span></div>
+        </div>
+        <div class="field-opts">
+          <label class="chk"><input type="checkbox" id="optTrail" checked> Path trail</label>
+          <label class="chk"><input type="checkbox" id="optBeam" checked> Sensor beam</label>
+          <span id="scenarioDesc"></span>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>V5 Controller</h2><span class="sp"></span><span class="eyebrow" id="padStatus">Touch · mouse · keys</span></div>
+        <div class="controller" id="controller" tabindex="0" aria-label="V5 Controller">
+          <div class="shoulders">
+            <div><button class="cbtn" data-b="L1">L1</button><button class="cbtn" data-b="L2">L2</button></div>
+            <div><button class="cbtn" data-b="R2">R2</button><button class="cbtn" data-b="R1">R1</button></div>
+          </div>
+          <div class="cscreen" id="cscreen"></div>
+          <div class="cbody">
+            <div class="dpad">
+              <span></span><button class="cbtn" data-b="Up" aria-label="Up">▲</button><span></span>
+              <button class="cbtn" data-b="Left" aria-label="Left">◀</button><span></span><button class="cbtn" data-b="Right" aria-label="Right">▶</button>
+              <span></span><button class="cbtn" data-b="Down" aria-label="Down">▼</button><span></span>
+            </div>
+            <div><div class="stick" id="stickL" aria-label="Left joystick"><div class="knob"></div></div><div class="stick-l" id="stickLv">axis 3: 0 · axis 4: 0</div></div>
+            <div><div class="stick" id="stickR" aria-label="Right joystick"><div class="knob"></div></div><div class="stick-l" id="stickRv">axis 2: 0 · axis 1: 0</div></div>
+            <div class="face">
+              <span></span><button class="cbtn" data-b="X">X</button><span></span>
+              <button class="cbtn" data-b="Y">Y</button><span></span><button class="cbtn" data-b="A">A</button>
+              <span></span><button class="cbtn" data-b="B">B</button><span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col side">
+      <section class="card">
+        <div class="card-h"><h2>V5 Brain</h2><span class="sp"></span><span class="eyebrow">tap the screen</span></div>
+        <div class="brain">
+          <div class="ports top" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <canvas id="screen" width="480" height="272" aria-label="Brain screen"></canvas>
+          <div class="ports bottom" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Devices</h2><span class="sp"></span><span class="eyebrow">live readings</span></div>
+        <dl class="readouts" id="readouts"></dl>
+      </section>
+    </div>
+  </main>
+</div>

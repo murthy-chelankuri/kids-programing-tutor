@@ -1,0 +1,110 @@
+/* Print styles for "VEX V5 Robotics for Kids" */
+:root {
+  --ink: #263238; --soft: #607d8b; --line: #cfd8dc; --paper: #ffffff;
+  --blue: #1e88e5; --green: #43a047; --orange: #ef6c00; --purple: #6a1b9a;
+  --round: ui-rounded, "SF Pro Rounded", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --text: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+}
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); }
+body { font-family: var(--text); color: var(--ink); font-size: 11pt; line-height: 1.5; }
+
+.marker { color: #fff; font-size: 3px; line-height: 3px; height: 3px; display: block; margin: 0; }
+
+/* ---------- headings ---------- */
+h1, h2, h3, h4 { font-family: var(--round); line-height: 1.2; break-after: avoid; }
+h2 { font-size: 17pt; margin: 22pt 0 8pt; color: var(--tc, var(--ink)); padding-bottom: 4pt;
+     border-bottom: 3px solid color-mix(in srgb, var(--tc, #90a4ae) 30%, white); }
+h3 { font-size: 13.5pt; margin: 16pt 0 6pt; }
+h4 { font-size: 12pt; margin: 12pt 0 4pt; }
+p { margin: 0 0 8pt; }
+a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--soft); }
+
+.book-h1 { font-size: 30pt; margin: 0 0 12pt; color: var(--purple); }
+.lead { font-size: 13pt; color: #37474f; }
+.small { font-size: 9pt; color: var(--soft); }
+
+/* ---------- sections & page breaks ---------- */
+section.front, section.toc, section.lesson, section.back, section.track { break-before: page; }
+section.front:first-of-type { break-before: auto; }
+
+/* ---------- lesson opener ---------- */
+.lesson-head { display: flex; align-items: center; gap: 16pt; margin: 0 0 14pt; padding: 14pt 16pt;
+  border-radius: 18pt; background: color-mix(in srgb, var(--tc) 12%, white); border: 3px solid var(--tc); break-inside: avoid; }
+.lesson-head .num { flex: 0 0 auto; width: 70pt; height: 70pt; border-radius: 50%; background: var(--tc); color: #fff;
+  font-family: var(--round); font-weight: 900; font-size: 34pt; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1; }
+.lesson-head .num span { font-size: 7.5pt; letter-spacing: 1.5pt; font-weight: 800; margin-bottom: 2pt; }
+.lesson-head h1 { margin: 0; font-size: 24pt; color: var(--ink); }
+
+/* ---------- track divider pages ---------- */
+section.track { height: 9.6in; display: flex; align-items: center; }
+.track-panel { width: 100%; border-radius: 28pt; padding: 40pt 36pt; color: #fff;
+  background: linear-gradient(135deg, var(--tc), color-mix(in srgb, var(--tc) 70%, black)); }
+.track-label { font-family: var(--round); font-size: 14pt; font-weight: 800; letter-spacing: 3pt; text-transform: uppercase; opacity: .85; }
+.track-title { font-size: 38pt; margin: 6pt 0 12pt; color: #fff; }
+.track-desc { font-size: 14pt; opacity: .95; margin-bottom: 20pt; }
+.track-list { font-family: var(--round); font-size: 15pt; font-weight: 700; line-height: 1.9; margin: 0; padding-left: 26pt; }
+.track-list a { color: #fff; border: none; }
+
+/* ---------- contents ---------- */
+.toc-list { display: flex; flex-direction: column; gap: 2pt; }
+.toc-row { display: flex; align-items: baseline; gap: 6pt; border: none; padding: 1.5pt 0; font-size: 11pt; }
+.toc-row.track { margin-top: 9pt; font-family: var(--round); font-weight: 900; font-size: 14pt; color: var(--tc); }
+.toc-row.lesson { padding-left: 14pt; }
+.toc-row.back { margin-top: 4pt; font-family: var(--round); font-weight: 800; color: var(--purple); }
+.toc-dots { flex: 1; border-bottom: 2px dotted var(--line); transform: translateY(-3pt); }
+.toc-page { font-weight: 800; min-width: 22pt; text-align: right; }
+
+/* ---------- body elements ---------- */
+img { max-width: 100%; height: auto; }
+p > img:only-child, p > img[alt="diagram"] { display: block; margin: 8pt auto; }
+p > img:only-child:not([alt="diagram"]) { max-height: 5.6in; }
+img[alt="diagram"] { max-width: 96%; height: auto; }
+p:has(> img:only-child) { text-align: center; break-inside: avoid; }
+p > em:only-child { display: block; text-align: center; font-size: 9pt; color: var(--soft); }
+
+blockquote { margin: 10pt 0; padding: 8pt 12pt; border-left: 5px solid var(--tc, var(--blue));
+  background: color-mix(in srgb, var(--tc, var(--blue)) 8%, white); border-radius: 0 10pt 10pt 0; break-inside: avoid; }
+blockquote p:last-child { margin-bottom: 0; }
+
+code { font-family: Menlo, "SF Mono", monospace; font-size: 9.5pt; background: #eceff1; padding: 1pt 4pt; border-radius: 4pt; }
+pre { background: #263238; color: #eceff1; padding: 10pt 12pt; border-radius: 10pt; overflow: hidden;
+  white-space: pre-wrap; word-break: break-word; break-inside: avoid; font-size: 9pt; line-height: 1.45; }
+pre code { background: none; padding: 0; color: inherit; font-size: 9pt; }
+
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 8pt 0 12pt; font-size: 10pt;
+  border: 1px solid var(--line); border-radius: 10pt; overflow: hidden; break-inside: avoid; }
+th { background: color-mix(in srgb, var(--tc, #607d8b) 85%, black 5%); color: #fff; text-align: left; padding: 6pt 8pt; font-family: var(--round); }
+td { padding: 6pt 8pt; border-top: 1px solid var(--line); vertical-align: top; }
+tr:nth-child(even) td { background: #f7f9fa; }
+td img { max-width: 2.2in; border-radius: 6pt; }
+
+ul, ol { padding-left: 20pt; margin: 4pt 0 10pt; }
+li { margin: 2pt 0; }
+hr { border: none; border-top: 2px dashed var(--line); margin: 16pt 0; }
+
+/* ---------- answer key ---------- */
+.answers { columns: 1; }
+.ans { break-inside: avoid-page; margin: 0 0 12pt; padding: 8pt 12pt; border-radius: 12pt;
+  border: 2px solid color-mix(in srgb, var(--tc) 40%, white); }
+.ans h3 { margin: 0 0 6pt; color: var(--tc); display: flex; align-items: center; gap: 8pt; }
+.ans-num { display: inline-flex; width: 22pt; height: 22pt; border-radius: 50%; background: var(--tc); color: #fff;
+  align-items: center; justify-content: center; font-size: 11pt; }
+.ans ol, .ans ul { margin-bottom: 4pt; }
+
+/* ---------- cover ---------- */
+.cover-body { width: 8.5in; height: 11in; }
+.cover { width: 8.5in; height: 11in; display: flex; flex-direction: column; overflow: hidden;
+  background: linear-gradient(180deg, #0d47a1 0%, #1565c0 38%, #fff3e0 38.1%, #fff3e0 100%); }
+.cover-top { padding: 0.75in 0.7in 0.3in; color: #fff; height: 38%; }
+.cover-kicker { font-family: var(--round); font-weight: 700; font-size: 13pt; letter-spacing: 1pt; opacity: .9; }
+.cover-title { font-family: var(--round); font-weight: 900; font-size: 52pt; line-height: 0.98; margin: 10pt 0 8pt; }
+.cover-title span { color: #ffca28; }
+.cover-sub { font-family: var(--round); font-size: 18pt; font-weight: 600; opacity: .95; }
+.cover-art { width: 100%; display: block; margin-top: -2pt; }
+.cover-bottom { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10pt;
+  background: #b0bec5; }
+.cover-chips span { display: inline-block; color: #fff; font-family: var(--round); font-weight: 900; font-size: 20pt;
+  padding: 6pt 18pt; border-radius: 16pt; margin: 0 6pt; box-shadow: 0 3pt 0 rgba(0,0,0,.18); }
+.cover-note { font-family: var(--round); font-weight: 700; font-size: 12pt; color: #263238; }

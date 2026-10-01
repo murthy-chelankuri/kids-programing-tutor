@@ -1,0 +1,2203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rover Simulator</title>
+<meta name="description" content="Write VEXcode V5 Python and watch Rover drive a virtual VEX field, or drive it with an on-screen V5 Controller.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --paper: #e9eef0; --panel: #ffffff; --panel-2: #f4f7f8; --ink: #1b262c; --soft: #5b6b74; --line: #d3dce0;
+  --brain: #222b30; --brain-2: #2e3a40; --screen-ink: #e8f6f8;
+  --vexred: #d7262e; --vexred-ink: #ffffff; --amber: #ffb300; --amber-ink: #3a2a00;
+  --ok: #2e7d32; --warn: #b26a00; --err: #c62828;
+  --tile-a: #b6bfc4; --tile-b: #a9b3b9; --seam: #98a3a9; --wall: #8d6e63;
+  --code-bg: #fbfcfc; --code-ink: #1b262c; --gutter: #eef2f3; --gutter-ink: #8a979e;
+  --font-ui: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fredoka", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1518; --panel: #172024; --panel-2: #1d282d; --ink: #e3ebee; --soft: #93a3ab; --line: #2b383e;
+    --tile-a: #6f7a80; --tile-b: #667177; --seam: #59646a; --wall: #8a6a5e;
+    --code-bg: #121a1d; --code-ink: #e3ebee; --gutter: #172024; --gutter-ink: #5f6f77;
+    --ok: #66bb6a; --warn: #ffb74d; --err: #ef5350;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1518; --panel: #172024; --panel-2: #1d282d; --ink: #e3ebee; --soft: #93a3ab; --line: #2b383e;
+  --tile-a: #6f7a80; --tile-b: #667177; --seam: #59646a; --wall: #8a6a5e;
+  --code-bg: #121a1d; --code-ink: #e3ebee; --gutter: #172024; --gutter-ink: #5f6f77;
+  --ok: #66bb6a; --warn: #ffb74d; --err: #ef5350;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; }
+* { box-sizing: border-box; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; min-height: 100%; padding-inline: 16px; padding-block: 0 16px; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand-mark { width: 38px; height: 38px; border-radius: 10px; background: var(--brain); display: grid; place-items: center; box-shadow: inset 0 0 0 3px var(--brain-2); }
+.brand-mark i { width: 22px; height: 14px; border-radius: 3px; background: #9fe3ee; display: block; position: relative; }
+.brand-mark i::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: 3px; height: 3px; border-radius: 0 0 4px 4px; border: 2px solid var(--brain); border-top: 0; }
+.brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 22px; margin: 0; letter-spacing: .2px; text-wrap: balance; }
+.brand small { display: block; color: var(--soft); font-size: 12.5px; margin-top: -2px; }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--soft); }
+.ctl select { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; max-width: 100%; }
+.chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+.chk input { width: 18px; height: 18px; accent-color: var(--vexred); }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); background: var(--panel); border-radius: 10px; padding: 7px 13px; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .2px; }
+.btn:hover { border-color: var(--soft); }
+.btn.primary { background: var(--vexred); color: var(--vexred-ink); border-color: var(--vexred); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn svg { width: 16px; height: 16px; }
+
+main.grid { display: grid; gap: 14px; grid-template-columns: minmax(330px, 1.1fr) minmax(360px, 1fr) minmax(250px, .72fr); align-items: start; flex: 1; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.card-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.card-h h2 { font-family: var(--font-display); font-weight: 600; font-size: 16px; margin: 0; letter-spacing: .2px; }
+.card-h .sp { flex: 1; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; font-size: 11.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--soft); }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; padding: 6px 6px 0; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: transparent; padding: 9px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 15px; color: var(--soft); }
+.tab[aria-selected="true"] { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 -3px 0 var(--vexred); }
+.pane { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar select { flex: 1 1 200px; min-width: 0; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+
+/* editor */
+.editor { display: flex; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code-bg); height: min(52vh, 560px); min-height: 260px; }
+.gutter { flex: 0 0 auto; padding: 10px 8px 10px 10px; background: var(--gutter); color: var(--gutter-ink); font-family: var(--font-mono); font-size: 14px; line-height: 1.6; text-align: right; user-select: none; overflow: hidden; font-variant-numeric: tabular-nums; }
+.gutter div.err { color: #fff; background: var(--err); border-radius: 4px; padding-inline: 4px; margin-inline: -4px; }
+textarea.code { flex: 1; border: 0; resize: none; padding: 10px 12px; background: transparent; color: var(--code-ink); font-family: var(--font-mono); font-size: 14px; line-height: 1.6; tab-size: 4; white-space: pre; overflow: auto; outline: none; }
+@media (pointer: coarse) { textarea.code, .gutter { font-size: 16px; } }
+.undo { font-size: 13px; color: var(--soft); }
+.undo button { border: 0; background: none; color: var(--vexred); font-weight: 700; cursor: pointer; padding: 0 4px; }
+
+/* console */
+.console { background: var(--code-bg); border: 1.5px solid var(--line); border-radius: 12px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; height: 150px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.console .error { color: var(--err); font-weight: 600; }
+.console .hint { color: var(--warn); }
+.console .info { color: var(--soft); }
+.console-h { display: flex; align-items: center; gap: 8px; }
+.console-h .sp { flex: 1; }
+
+/* drive pane */
+.drive-intro { margin: 0; color: var(--soft); max-width: 60ch; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 7px 14px; cursor: pointer; font-family: var(--font-display); font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; align-items: center; }
+kbd { font-family: var(--font-mono); font-size: 12.5px; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+
+/* field */
+.field-wrap { position: relative; padding: 10px; }
+canvas#field { width: 100%; aspect-ratio: 1 / 1; max-width: 100%; display: block; border-radius: 10px; touch-action: none; background: var(--tile-a); }
+.hud { position: absolute; inset: 18px 18px auto 18px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-family: var(--font-display); font-weight: 600; font-size: 13px; background: rgba(20, 28, 32, .78); color: #fff; backdrop-filter: blur(4px); }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa6ac; }
+.pill.running .dot { background: #69f0ae; box-shadow: 0 0 0 3px rgba(105,240,174,.25); }
+.pill.error .dot { background: #ff5252; }
+.pill.match { font-variant-numeric: tabular-nums; }
+.pill.match.auton { background: #6a1b9a; }
+.pill.match.driver { background: #e65100; }
+.score { position: absolute; left: 18px; bottom: 18px; pointer-events: none; }
+.toast { position: absolute; right: 18px; bottom: 18px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.toast.show { opacity: 1; }
+.field-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 12px 12px; font-size: 13.5px; color: var(--soft); }
+
+/* brain */
+.brain { margin: 12px; background: var(--brain); border-radius: 16px; padding: 18px 16px; position: relative; box-shadow: inset 0 0 0 4px var(--brain-2); }
+.brain .ports { position: absolute; left: 22px; right: 22px; display: flex; justify-content: space-between; }
+.brain .ports.top { top: 5px; } .brain .ports.bottom { bottom: 5px; }
+.brain .ports i { width: 9px; height: 9px; border: 1.5px solid #e57373; border-radius: 2px; display: block; }
+canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-radius: 6px; background: #000; touch-action: none; cursor: pointer; }
+.readouts { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 4px 14px 14px; font-size: 13.5px; }
+.readouts dt { color: var(--soft); }
+.readouts dd { margin: 0; font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.readouts .grp { grid-column: 1 / -1; margin-top: 6px; }
+
+/* controller */
+.controller { position: relative; margin: 10px 12px 14px; padding: 16px 14px 18px; border-radius: 60px 60px 80px 80px / 40px 40px 90px 90px; background: var(--brain); color: #cfd8dc; user-select: none; -webkit-user-select: none; touch-action: none; }
+.controller.rumble { animation: rumble .12s linear 4; }
+@keyframes rumble { 25% { transform: translate(-2px, 1px); } 75% { transform: translate(2px, -1px); } }
+.shoulders { display: flex; justify-content: space-between; margin: -4px 6px 8px; gap: 10px; }
+.shoulders > div { display: flex; gap: 6px; }
+.cbtn { min-width: 44px; height: 32px; border-radius: 9px; border: 0; background: #455a64; color: #eceff1; font-family: var(--font-display); font-weight: 600; font-size: 13px; cursor: pointer; touch-action: none; }
+.cbtn.on { background: var(--amber); color: var(--amber-ink); }
+.cscreen { margin: 0 auto 10px; width: min(220px, 70%); background: #9fe3ee; color: #10343a; border-radius: 6px; padding: 4px 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.35; white-space: pre; overflow: hidden; height: calc(3 * 1.35em + 8px); }
+.cbody { display: grid; grid-template-columns: auto 1fr 1fr auto; align-items: center; gap: 6px; }
+.dpad, .face { display: grid; grid-template-columns: repeat(3, 30px); grid-template-rows: repeat(3, 28px); gap: 2px; }
+.dpad .cbtn, .face .cbtn { min-width: 0; width: 30px; height: 28px; padding: 0; border-radius: 8px; font-size: 12px; }
+.face .cbtn { border-radius: 50%; }
+.stick { width: clamp(84px, 9vw, 108px); height: clamp(84px, 9vw, 108px); border-radius: 50%; background: #37474f; margin: 0 auto; position: relative; touch-action: none; cursor: grab; box-shadow: inset 0 4px 10px rgba(0,0,0,.35); }
+.stick .knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #90a4ae, #546e7a); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.stick-l { font-size: 11.5px; text-align: center; color: #90a4ae; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* help */
+.help { padding: 4px 16px 14px; font-size: 14px; }
+.help h3 { font-family: var(--font-display); font-weight: 600; font-size: 15px; margin: 12px 0 4px; }
+.help p, .help li { max-width: 68ch; }
+.help table { border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+.help td { padding: 3px 10px 3px 0; border-bottom: 1px solid var(--line); }
+.notice { font-size: 12.5px; color: var(--soft); padding: 0 2px; }
+
+@media (max-width: 1180px) {
+  main.grid { grid-template-columns: minmax(320px, 1fr) minmax(340px, 1fr); }
+  .col.side { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  main.grid { grid-template-columns: 1fr; }
+  .col.side { display: flex; }
+  .col.field-col { order: -1; }
+  .stick { width: 96px; height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .controller.rumble { animation: none; } .toast { transition: none; } }
+</style>
+</head>
+<body>
+
+
+<div class="app">
+  <header class="bar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i></div>
+      <div><h1>Rover Simulator</h1><small>VEX V5 Python on a virtual field</small></div></div>
+    <label class="ctl" for="scenario">Field
+      <select id="scenario"></select></label>
+    <label class="chk ctl" title="Real robots never drive perfectly straight. Turn this off for a perfect robot."><input type="checkbox" id="realism" checked> Real-world wobble</label>
+    <button class="btn ghost" id="helpBtn" aria-expanded="false" aria-controls="help">How it works</button>
+  </header>
+
+  <section class="card" id="help" hidden>
+    <div class="help">
+      <h3>What this is</h3>
+      <p>A practice field for the <b>VEX V5 Robotics for Kids</b> course. Write Python in the <b>Code</b> tab (the same commands as VEXcode V5) and press <b>Run</b>, or switch to the <b>Drive</b> tab and drive Rover with the controller. The physics are simplified, so a real robot will behave a little differently. That's normal!</p>
+      <h3>Rover's wiring (same as the course)</h3>
+      <table><tbody>
+        <tr><td>Port 1</td><td>Left drive motor</td><td>Port 10</td><td>Right drive motor (mounted mirrored, so set it reversed)</td></tr>
+        <tr><td>Port 8</td><td>Arm motor (12T driving 84T, 7:1)</td><td>Port 3</td><td>Claw motor (FORWARD closes)</td></tr>
+        <tr><td>Port 5</td><td>Distance Sensor (front)</td><td>Port 6</td><td>Optical Sensor (in the claw)</td></tr>
+        <tr><td>Port 7</td><td>Inertial Sensor</td><td>3-wire A</td><td>Bumper Switch (front)</td></tr>
+      </tbody></table>
+      <h3>Driving with a keyboard or game controller</h3>
+      <p>Click the field or controller first so the keys go to Rover, not the code. <kbd>W</kbd><kbd>S</kbd> left stick up/down (axis 3), <kbd>A</kbd><kbd>D</kbd> left stick sideways (axis 4), <kbd>↑</kbd><kbd>↓</kbd> right stick up/down (axis 2), <kbd>←</kbd><kbd>→</kbd> right stick sideways (axis 1), <kbd>Q</kbd> L1, <kbd>Z</kbd> L2, <kbd>E</kbd> R1, <kbd>C</kbd> R2, <kbd>I</kbd><kbd>J</kbd><kbd>L</kbd><kbd>K</kbd> X Y A B. A Bluetooth game controller (Xbox, PlayStation, or MFi) paired with your iPad or Mac works too.</p>
+      <h3>Not supported</h3>
+      <p>Vision, GPS and Rotation sensors, PROS/C++, and pixel-perfect physics. Your code is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <main class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tab-code" aria-selected="true" aria-controls="pane-code">Code</button>
+          <button class="tab" role="tab" id="tab-drive" aria-selected="false" aria-controls="pane-drive">Drive</button>
+        </div>
+        <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code">
+          <div class="toolbar">
+            <select id="example" aria-label="Load an example program"></select>
+            <button class="btn primary" id="runBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Run</button>
+            <button class="btn" id="stopBtn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>Stop</button>
+          </div>
+          <div class="undo" id="undo" hidden>Example loaded. <button id="undoBtn">Undo</button> to get your code back.</div>
+          <div class="editor">
+            <div class="gutter" id="gutter" aria-hidden="true"></div>
+            <textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Python program"></textarea>
+          </div>
+          <div class="console-h"><span class="eyebrow">Console</span><span class="sp"></span>
+            <label class="chk" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="autoreset" checked> Reset field on Run</label>
+            <button class="btn ghost" id="clearBtn" style="padding:3px 8px;font-size:13px">Clear</button></div>
+          <div class="console" id="console" role="log" aria-live="polite"></div>
+        </div>
+        <div class="pane" id="pane-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
+          <p class="drive-intro">No code needed. Drive Rover with the controller under the field: drag the joysticks, tap the buttons, use the keyboard, or pair a game controller.</p>
+          <div class="toolbar">
+            <div class="seg" role="group" aria-label="Drive style">
+              <button id="mode-arcade" aria-pressed="true">Arcade</button>
+              <button id="mode-tank" aria-pressed="false">Tank</button>
+            </div>
+            <button class="btn primary" id="driveBtn">Start driving</button>
+            <button class="btn" id="driveReset">Reset field</button>
+          </div>
+          <div class="keys" id="driveKeys"></div>
+          <p class="notice">This runs the Lesson 12 driver-control program. Open it in the Code tab (Examples, "Driver control") to see how it works and change it.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="col field-col">
+      <section class="card">
+        <div class="field-wrap">
+          <canvas id="field" tabindex="0" aria-label="Top-down view of the field and Rover"></canvas>
+          <div class="hud"><span class="pill" id="status"><span class="dot"></span><span id="statusText">Ready</span></span><span class="pill match" id="match" hidden></span></div>
+          <div class="score"><span class="pill" id="score" hidden></span></div>
+          <div class="toast"><span class="pill" id="toast"></span></div>
+        </div>
+        <div class="field-opts">
+          <label class="chk"><input type="checkbox" id="optTrail" checked> Path trail</label>
+          <label class="chk"><input type="checkbox" id="optBeam" checked> Sensor beam</label>
+          <span id="scenarioDesc"></span>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>V5 Controller</h2><span class="sp"></span><span class="eyebrow" id="padStatus">Touch · mouse · keys</span></div>
+        <div class="controller" id="controller" tabindex="0" aria-label="V5 Controller">
+          <div class="shoulders">
+            <div><button class="cbtn" data-b="L1">L1</button><button class="cbtn" data-b="L2">L2</button></div>
+            <div><button class="cbtn" data-b="R2">R2</button><button class="cbtn" data-b="R1">R1</button></div>
+          </div>
+          <div class="cscreen" id="cscreen"></div>
+          <div class="cbody">
+            <div class="dpad">
+              <span></span><button class="cbtn" data-b="Up" aria-label="Up">▲</button><span></span>
+              <button class="cbtn" data-b="Left" aria-label="Left">◀</button><span></span><button class="cbtn" data-b="Right" aria-label="Right">▶</button>
+              <span></span><button class="cbtn" data-b="Down" aria-label="Down">▼</button><span></span>
+            </div>
+            <div><div class="stick" id="stickL" aria-label="Left joystick"><div class="knob"></div></div><div class="stick-l" id="stickLv">axis 3: 0 · axis 4: 0</div></div>
+            <div><div class="stick" id="stickR" aria-label="Right joystick"><div class="knob"></div></div><div class="stick-l" id="stickRv">axis 2: 0 · axis 1: 0</div></div>
+            <div class="face">
+              <span></span><button class="cbtn" data-b="X">X</button><span></span>
+              <button class="cbtn" data-b="Y">Y</button><span></span><button class="cbtn" data-b="A">A</button>
+              <span></span><button class="cbtn" data-b="B">B</button><span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col side">
+      <section class="card">
+        <div class="card-h"><h2>V5 Brain</h2><span class="sp"></span><span class="eyebrow">tap the screen</span></div>
+        <div class="brain">
+          <div class="ports top" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <canvas id="screen" width="480" height="272" aria-label="Brain screen"></canvas>
+          <div class="ports bottom" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Devices</h2><span class="sp"></span><span class="eyebrow">live readings</span></div>
+        <dl class="readouts" id="readouts"></dl>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+<script>
+/* Rover Simulator: world, physics, motors, and sensors (no DOM). Units: mm, degrees, seconds.
+   Heading is a compass heading: 0 = up the field (+y), clockwise positive. */
+(function (root) {
+  const FIELD = 3658;                 // 12 ft square VEX field
+  const TILE = FIELD / 6;
+  const WHEEL_TRAVEL = 319.19;        // 4" wheel circumference, mm
+  const TRACK = 295;                  // real wheel-to-wheel width, mm
+  const BODY = { hw: 165, hl: 200 };  // half width (x) / half length (y) of chassis
+  const CUBE = 127;                   // 5" cube
+  const ARM_RATIO = 7;                // 12T driving 84T
+  const PORTS = { left: 1, right: 10, arm: 8, claw: 3, distance: 5, optical: 6, inertial: 7, radio: 21, bumper: "A" };
+
+  const COLORS = { RED: { hue: 4, rgb: "#e53935" }, BLUE: { hue: 222, rgb: "#1e88e5" },
+                   GREEN: { hue: 122, rgb: "#43a047" }, YELLOW: { hue: 52, rgb: "#fdd835" } };
+
+  // ---------------------------------------------------------------- scenarios
+  const SCENARIOS = {
+    open: { name: "Open field", desc: "An empty field with room to drive.",
+      robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [], zones: [] },
+    wall: { name: "Wall ahead", desc: "A wall in front of Rover for distance-sensor practice.",
+      robot: { x: FIELD / 2, y: 700, h: 0 }, walls: [{ x: 1229, y: 2400, w: 1200, h: 100 }], cubes: [], zones: [] },
+    maze: { name: "Robot vacuum room", desc: "Boxes to bump into, for bumper-switch programs.",
+      robot: { x: FIELD / 2, y: 1500, h: 20 },
+      walls: [{ x: 500, y: 2600, w: 700, h: 260 }, { x: 2500, y: 700, w: 500, h: 500 }, { x: 2600, y: 2500, w: 300, h: 700 }, { x: 600, y: 600, w: 400, h: 300 }],
+      cubes: [], zones: [] },
+    pickup: { name: "Cube pickup", desc: "One red cube right in front of Rover (Lesson 11).",
+      robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [{ x: FIELD / 2, y: 1450, color: "RED" }], zones: [] },
+    sorter: { name: "Color sorter", desc: "A cube already in Rover's claw (Lesson 13).",
+      robot: { x: FIELD / 2, y: 1500, h: 0 }, walls: [], cubes: [{ x: FIELD / 2, y: 1750, color: "BLUE" }],
+      zones: [{ x: 300, y: 1200, w: 610, h: 610, color: "RED", label: "red" }, { x: 2748, y: 1200, w: 610, h: 610, color: "BLUE", label: "blue" }] },
+    rescue: { name: "Rover Rescue (capstone)", desc: "The capstone game: rescue cubes, sort colors, park.",
+      robot: { x: 365, y: 365, h: 0 },
+      walls: [{ x: 1300, y: 1780, w: 1058, h: 100, label: "books" }],
+      cubes: [{ x: 365, y: 915, color: "RED" }, { x: 1100, y: 1250, color: "BLUE" }, { x: 2600, y: 1200, color: "RED" },
+              { x: 2300, y: 2600, color: "BLUE" }, { x: 900, y: 2700, color: "YELLOW" }, { x: 3100, y: 1900, color: "YELLOW" }],
+      zones: [{ x: 60, y: 60, w: 610, h: 610, color: "WHITE", label: "BASE", kind: "base" },
+              { x: 60, y: 2988, w: 610, h: 610, color: "RED", label: "RED ZONE", kind: "red" },
+              { x: 2988, y: 2988, w: 610, h: 610, color: "BLUE", label: "BLUE ZONE", kind: "blue" },
+              { x: 3200, y: 150, w: 305, h: 305, color: "PARK", label: "PARK", kind: "park" }] },
+  };
+
+  // ---------------------------------------------------------------- math helpers
+  const rad = (d) => (d * Math.PI) / 180;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function toWorld(r, lx, ly) {
+    const c = Math.cos(rad(r.h)), s = Math.sin(rad(r.h));
+    return { x: r.x + lx * c + ly * s, y: r.y - lx * s + ly * c };
+  }
+  function toLocal(r, wx, wy) {
+    const dx = wx - r.x, dy = wy - r.y, c = Math.cos(rad(r.h)), s = Math.sin(rad(r.h));
+    return { x: dx * c - dy * s, y: dx * s + dy * c };
+  }
+  function inRect(p, q, pad = 0) { return p.x >= q.x - pad && p.x <= q.x + q.w + pad && p.y >= q.y - pad && p.y <= q.y + q.h + pad; }
+  function cubeRect(c) { return { x: c.x - CUBE / 2, y: c.y - CUBE / 2, w: CUBE, h: CUBE }; }
+  function robotCorners(r, extraFront = 0) {
+    return [[-BODY.hw, -BODY.hl], [BODY.hw, -BODY.hl], [BODY.hw, BODY.hl + extraFront], [-BODY.hw, BODY.hl + extraFront],
+            [0, BODY.hl + extraFront], [-BODY.hw, 0], [BODY.hw, 0], [0, -BODY.hl]].map(([a, b]) => toWorld(r, a, b));
+  }
+  // closest point on the robot's body (in local frame) to a world point -> distance
+  function distToBody(r, p) {
+    const l = toLocal(r, p.x, p.y);
+    const cx = clamp(l.x, -BODY.hw, BODY.hw), cy = clamp(l.y, -BODY.hl, BODY.hl);
+    const dx = l.x - cx, dy = l.y - cy;
+    const inside = dx === 0 && dy === 0;
+    return { d: Math.hypot(dx, dy), inside, l, cx, cy };
+  }
+  // ray vs axis-aligned box (slab method); returns distance or Infinity
+  function rayBox(ox, oy, dx, dy, b) {
+    let tmin = -Infinity, tmax = Infinity;
+    for (const [o, d, lo, hi] of [[ox, dx, b.x, b.x + b.w], [oy, dy, b.y, b.y + b.h]]) {
+      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return Infinity; }
+      else { let t1 = (lo - o) / d, t2 = (hi - o) / d; if (t1 > t2) [t1, t2] = [t2, t1]; tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); }
+    }
+    if (tmax < Math.max(tmin, 0)) return Infinity;
+    return tmin >= 0 ? tmin : (tmax >= 0 ? 0 : Infinity);
+  }
+  function rayField(ox, oy, dx, dy) {
+    let t = Infinity;
+    if (dx > 1e-9) t = Math.min(t, (FIELD - ox) / dx); else if (dx < -1e-9) t = Math.min(t, -ox / dx);
+    if (dy > 1e-9) t = Math.min(t, (FIELD - oy) / dy); else if (dy < -1e-9) t = Math.min(t, -oy / dy);
+    return t;
+  }
+
+  // ---------------------------------------------------------------- motors
+  function makeMotor(port) {
+    return { port, gear: 200, reversed: false, mode: "idle", cmd: 0, target: 0, tvel: 50, raw: 0, zero: 0, vel: 0,
+             stopping: "brake", timeout: null, torque: 100, temp: 22, stalled: false, stallTime: 0, done: true, configured: false };
+  }
+  const motorPos = (m) => m.raw - m.zero;                 // user-frame degrees
+  const physSign = (m) => (m.reversed ? -1 : 1);
+
+  // ---------------------------------------------------------------- simulator
+  class Sim {
+    constructor() { this.realism = true; this.listeners = []; this.load("open"); }
+    load(key) {
+      const sc = SCENARIOS[key] || SCENARIOS.open;
+      this.scenarioKey = key in SCENARIOS ? key : "open";
+      this.scenario = sc;
+      this.walls = sc.walls.map((w) => ({ ...w }));
+      this.zones = sc.zones.map((z) => ({ ...z }));
+      this.reset();
+    }
+    reset() {
+      const sc = this.scenario;
+      this.t = 0;
+      this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null };   // claw starts mostly closed, like a real Clawbot
+      this.cubes = sc.cubes.map((c, i) => ({ id: i, x: c.x, y: c.y, color: c.color, autonZone: null }));
+      this.motors = {};
+      for (let p = 1; p <= 21; p++) this.motors[p] = makeMotor(p);
+      this.motors[PORTS.right].reversed = false;
+      this.inertial = { zero: sc.robot.h, rotZero: sc.robot.h, calibUntil: 0, drift: 0, rotOffset: 0 };
+      this.trail = [{ x: this.robot.x, y: this.robot.y }];
+      this.waiters = [];
+      this.blocked = false;
+      this.frontBlocked = false;
+      this.stallHinted = false;
+      this.phase = null;           // "auton" | "driver" | null (competition)
+      this.events = [];
+    }
+    emit(type, data) { this.events.push({ type, data }); }
+
+    motor(port) { return this.motors[port] || (this.motors[port] = makeMotor(port)); }
+    motorCmd(port, kind, a, b) {
+      const m = this.motor(port);
+      switch (kind) {
+        case "setup": m.gear = a; m.reversed = !!b; m.configured = true; break;
+        case "spin": m.mode = "spin"; m.cmd = clamp(a, -100, 100); m.done = false; break;
+        case "stop": m.mode = "idle"; m.cmd = 0; m.done = true; if (a) m.stopping = a; break;
+        case "target": m.mode = "target"; m.target = a + m.zero; m.tvel = clamp(Math.abs(b), 1, 100); m.done = false; break;
+        case "setpos": m.zero = m.raw - a; break;
+        case "stopping": m.stopping = a; break;
+        case "timeout": m.timeout = a; break;
+        case "torque": m.torque = clamp(a, 0, 100); break;
+        case "reversed": m.reversed = !!a; break;
+      }
+    }
+    motorGet(port, what) {
+      const m = this.motor(port);
+      switch (what) {
+        case "pos": return motorPos(m);
+        case "vel": return (m.vel / (m.gear * 6)) * 100;          // percent
+        case "rpm": return m.vel / 6;
+        case "done": return m.done;
+        case "spinning": return Math.abs(m.vel) > 1;
+        case "temp": return m.temp;
+        case "current": return m.stalled ? 2.4 : Math.min(2.5, Math.abs(m.vel) / (m.gear * 6) * 1.2 + 0.1);
+        case "torque": return m.stalled ? 1.1 : 0.2;
+      }
+      return 0;
+    }
+    waitMotors(ports, timeout) {
+      return new Promise((resolve) => {
+        let to = timeout;
+        if (to == null) for (const p of ports) { const m = this.motor(p); if (m.timeout != null) to = to == null ? m.timeout : Math.min(to, m.timeout); }
+        this.waiters.push({ ports, deadline: to == null ? null : this.t + to, resolve, since: this.t });
+      });
+    }
+
+    // ---------- sensors
+    heading() { return ((this.robot.h - this.inertial.zero) % 360 + 360) % 360; }
+    rotation() { return this.robot.rot - this.inertial.rotZero; }
+    inertialCmd(cmd, v) {
+      if (cmd === "calibrate") { this.inertial.calibUntil = this.t + 2.0; this.inertial.calibStart = { x: this.robot.x, y: this.robot.y, h: this.robot.h }; }
+      if (cmd === "set_heading") this.inertial.zero = this.robot.h - v;
+      if (cmd === "set_rotation") this.inertial.rotZero = this.robot.rot - v;
+    }
+    inertialGet(what) {
+      const cal = this.t < this.inertial.calibUntil;
+      if (what === "calibrating") return cal;
+      if (what === "heading") return cal ? 0 : this.heading();
+      if (what === "rotation") return cal ? 0 : this.rotation();
+      return 0;
+    }
+    distance() {
+      const o = toWorld(this.robot, 0, BODY.hl + 5);
+      const dx = Math.sin(rad(this.robot.h)), dy = Math.cos(rad(this.robot.h));
+      let t = rayField(o.x, o.y, dx, dy);
+      for (const w of this.walls) t = Math.min(t, rayBox(o.x, o.y, dx, dy, w));
+      for (const c of this.cubes) if (this.robot.held !== c) t = Math.min(t, rayBox(o.x, o.y, dx, dy, cubeRect(c)));
+      this.beam = { x1: o.x, y1: o.y, x2: o.x + dx * Math.min(t, 2000), y2: o.y + dy * Math.min(t, 2000), hit: t <= 2000 };
+      return t <= 2000 ? Math.max(20, t) : 9999;
+    }
+    clawCube() {
+      for (const c of this.cubes) {
+        if (this.robot.held === c) continue;
+        const l = toLocal(this.robot, c.x, c.y);
+        if (Math.abs(l.x) < 85 && l.y > BODY.hl - 10 && l.y < BODY.hl + 110) return c;
+      }
+      return null;
+    }
+    optical(what) {
+      const c = this.robot.held || this.clawCube();
+      if (what === "near") return !!c;
+      if (what === "color") return c ? c.color : "NONE";
+      if (what === "hue") return c ? COLORS[c.color].hue : 28;
+      if (what === "brightness") return c ? 62 : 6;
+      return 0;
+    }
+    bumper() {
+      if (this.frontBlocked) return true;                  // pushing into something with the front of the robot
+      for (let lx = -BODY.hw; lx <= BODY.hw; lx += 33) {
+        const p = toWorld(this.robot, lx, BODY.hl + 14);
+        if (p.x < 0 || p.y < 0 || p.x > FIELD || p.y > FIELD) return true;
+        for (const w of this.walls) if (inRect(p, w)) return true;
+        for (const c of this.cubes) if (this.robot.held !== c && inRect(p, cubeRect(c))) return true;
+      }
+      return false;
+    }
+
+    // ---------- physics step
+    blockedAt(r) {
+      for (const p of robotCorners(r)) {
+        if (p.x < 0 || p.y < 0 || p.x > FIELD || p.y > FIELD) return true;
+        for (const w of this.walls) if (inRect(p, w)) return true;
+      }
+      for (const w of this.walls) {          // wall corners poking into the robot
+        for (const q of [[w.x, w.y], [w.x + w.w, w.y], [w.x, w.y + w.h], [w.x + w.w, w.y + w.h]]) {
+          const l = toLocal(r, q[0], q[1]);
+          if (Math.abs(l.x) < BODY.hw && Math.abs(l.y) < BODY.hl) return true;
+        }
+      }
+      return false;
+    }
+    pushCubes(r) {
+      // returns false if a cube can't be pushed out of the way
+      for (const c of this.cubes) {
+        if (this.robot.held === c) continue;
+        const R = CUBE * 0.55;
+        const g = distToBody(r, c);
+        if (g.d >= R && !g.inside) continue;
+        let nx, ny, push;
+        if (g.inside) { // push out the front/back/sides, whichever is nearest
+          const opts = [[BODY.hl - g.l.y, 0, 1], [g.l.y + BODY.hl, 0, -1], [BODY.hw - g.l.x, 1, 0], [g.l.x + BODY.hw, -1, 0]];
+          opts.sort((a, b) => a[0] - b[0]);
+          const [pen, lx, ly] = opts[0];
+          const w = toWorld({ x: 0, y: 0, h: r.h }, lx, ly);
+          nx = w.x; ny = w.y; push = pen + R;
+        } else {
+          const w1 = toWorld(r, g.cx, g.cy);
+          nx = (c.x - w1.x) / (g.d || 1); ny = (c.y - w1.y) / (g.d || 1); push = R - g.d;
+        }
+        const nxp = c.x + nx * push, nyp = c.y + ny * push;
+        const half = CUBE / 2;
+        if (nxp < half || nyp < half || nxp > FIELD - half || nyp > FIELD - half) return false;
+        const cr = { x: nxp - half, y: nyp - half, w: CUBE, h: CUBE };
+        for (const w of this.walls) if (!(cr.x > w.x + w.w || cr.x + cr.w < w.x || cr.y > w.y + w.h || cr.y + cr.h < w.y)) return false;
+        for (const o of this.cubes) if (o !== c && o !== this.robot.held && Math.abs(o.x - nxp) < CUBE && Math.abs(o.y - nyp) < CUBE) return false;
+        c.x = nxp; c.y = nyp;
+      }
+      return true;
+    }
+    step(dt) {
+      this.t += dt;
+      const r = this.robot;
+      // --- motors
+      for (const p in this.motors) {
+        const m = this.motors[p];
+        const maxDps = m.gear * 6;
+        let desired = 0;
+        if (m.mode === "spin") desired = (m.cmd / 100) * maxDps;
+        else if (m.mode === "target") {
+          const err = m.target - m.raw;
+          const vmax = (m.tvel / 100) * maxDps;
+          desired = clamp(err * 9, -vmax, vmax);
+          if (Math.abs(err) < 1.0 && Math.abs(m.vel) < maxDps * 0.08) { m.mode = "idle"; m.done = true; m.raw = m.target; m.vel = 0; desired = 0; }
+        }
+        const acc = maxDps / 0.12;
+        m.vel += clamp(desired - m.vel, -acc * dt, acc * dt);
+        m.want = desired;
+        m.stalled = false;
+      }
+      // --- arm (port 8) and claw (port 3)
+      const arm = this.motors[PORTS.arm], claw = this.motors[PORTS.claw];
+      let armDeg = (arm.raw * physSign(arm)) / ARM_RATIO;
+      let armMove = (arm.vel * physSign(arm)) / ARM_RATIO * dt;
+      if (arm.mode === "idle" && arm.stopping !== "hold") armMove -= (arm.stopping === "coast" ? 45 : (r.held ? 4 : 0)) * dt;
+      if ((armDeg + armMove > 100 && armMove > 0) || (armDeg + armMove < 0 && armMove < 0)) {
+        armMove = clamp(armDeg + armMove, 0, 100) - armDeg; if (Math.abs(arm.want) > 1) { arm.stalled = true; arm.vel = 0; }
+      }
+      arm.raw += (armMove * ARM_RATIO) * physSign(arm);
+      r.arm = clamp(((arm.raw * physSign(arm)) / ARM_RATIO), 0, 100);
+      const clawLimitHi = r.held ? 0.8 : 1.0;
+      let clawMove = (claw.vel * physSign(claw)) / 180 * dt;
+      if ((r.claw + clawMove > clawLimitHi && clawMove > 0) || (r.claw + clawMove < 0 && clawMove < 0)) {
+        clawMove = clamp(r.claw + clawMove, 0, clawLimitHi) - r.claw; if (Math.abs(claw.want) > 1) { claw.stalled = true; claw.vel = 0; }
+      }
+      claw.raw += clawMove * 180 * physSign(claw);
+      r.claw = clamp(r.claw + clawMove, 0, 1);
+      if (!r.held && r.claw > 0.72 && r.arm < 30) {
+        const c = this.clawCube();
+        if (c) { r.held = c; r.claw = Math.min(r.claw, 0.8); this.emit("grab", c.color); }
+      }
+      if (r.held && r.claw < 0.6) { this.emit("drop", r.held.color); this.dropCube(r.held); r.held = null; }
+
+      // --- drivetrain (ports 1 left, 10 right; right motor is mounted mirrored)
+      const L = this.motors[PORTS.left], R = this.motors[PORTS.right];
+      const kL = this.realism ? 1.0 : 1.0, kR = this.realism ? 0.985 : 1.0;          // real robots never drive perfectly straight
+      const vL = (L.vel * physSign(L)) / 360 * WHEEL_TRAVEL * kL;
+      const vR = (-R.vel * physSign(R)) / 360 * WHEEL_TRAVEL * kR;
+      const v = (vL + vR) / 2;
+      const turnScale = this.realism ? 0.97 : 1.0;                                    // a little wheel scrub when turning
+      const dh = ((vL - vR) / TRACK) * (180 / Math.PI) * turnScale * dt;
+      const cand = { ...r, h: r.h + dh, rot: r.rot + dh };
+      cand.x = r.x + v * Math.sin(rad(cand.h)) * dt;
+      cand.y = r.y + v * Math.cos(rad(cand.h)) * dt;
+      this.blocked = false;
+      const wantForward = (L.want * physSign(L) - R.want * physSign(R)) > 1;
+      if (!wantForward) this.frontBlocked = false;
+      if (Math.abs(v) > 0.01 || Math.abs(dh) > 1e-6) {
+        const save = this.cubes.map((c) => ({ x: c.x, y: c.y }));
+        if (this.blockedAt(cand) || !this.pushCubes(cand)) {
+          this.cubes.forEach((c, i) => { c.x = save[i].x; c.y = save[i].y; });
+          this.blocked = true;
+          this.frontBlocked = v > 1;
+          for (const m of [L, R]) if (Math.abs(m.want) > 1) { m.stalled = true; m.vel = 0; }
+        } else {
+          Object.assign(r, { x: cand.x, y: cand.y, h: cand.h, rot: cand.rot });
+        }
+      }
+      if (!this.blocked) { L.raw += L.vel * dt; R.raw += R.vel * dt; }
+      // other motors (no physical load) integrate freely
+      for (const p in this.motors) if (+p !== PORTS.left && +p !== PORTS.right && +p !== PORTS.arm && +p !== PORTS.claw) this.motors[p].raw += this.motors[p].vel * dt;
+      r.h = ((r.h % 360) + 360) % 360;
+      if (r.held) { const c = toWorld(r, 0, BODY.hl + 60); r.held.x = c.x; r.held.y = c.y; }
+      // inertial: moving while calibrating ruins it (slow drift)
+      if (this.t < this.inertial.calibUntil && this.inertial.calibStart) {
+        const s = this.inertial.calibStart;
+        if (Math.hypot(r.x - s.x, r.y - s.y) > 5 || Math.abs(r.h - s.h) > 1) this.inertial.drift = 0.6;
+      }
+      if (this.inertial.drift) this.inertial.zero -= this.inertial.drift * dt;
+      // temperatures
+      for (const p in this.motors) {
+        const m = this.motors[p];
+        if (m.stalled) { m.stallTime += dt; m.temp = Math.min(100, m.temp + 3 * dt); }
+        else { m.stallTime = 0; m.temp = Math.max(22, m.temp - 0.6 * dt); }
+      }
+      // trail
+      const last = this.trail[this.trail.length - 1];
+      if (Math.hypot(r.x - last.x, r.y - last.y) > 25) { this.trail.push({ x: r.x, y: r.y }); if (this.trail.length > 4000) this.trail.shift(); }
+      // waiters
+      this.waiters = this.waiters.filter((w) => {
+        const ms = w.ports.map((p) => this.motor(p));
+        if (ms.every((m) => m.done)) { w.resolve(true); return false; }
+        if (w.deadline != null && this.t >= w.deadline) { ms.forEach((m) => { m.mode = "idle"; m.done = true; m.cmd = 0; }); w.resolve(false); return false; }
+        if (!this.stallHinted && this.t - w.since > 1.5 && ms.some((m) => m.stallTime > 1.2)) {
+          this.stallHinted = true;
+          const m = ms.find((x) => x.stallTime > 1.2);
+          this.emit("hint", m.port === PORTS.claw ? "The claw motor is stalled: it's squeezing something and can't reach its target. Use claw_motor.set_timeout(1, SECONDS) so your program doesn't wait forever."
+            : m.port === PORTS.arm ? "The arm motor is stalled at the end of its travel. Try a smaller target, or set_timeout()."
+            : "Rover is pushing against something and its wheels can't turn, so this move can't finish. Press Stop, or use sensors to stop before obstacles.");
+        }
+        return true;
+      });
+      this.updateAutonZones();
+    }
+    dropCube(c) {
+      const p = toWorld(this.robot, 0, BODY.hl + 70);
+      c.x = clamp(p.x, CUBE / 2, FIELD - CUBE / 2); c.y = clamp(p.y, CUBE / 2, FIELD - CUBE / 2);
+    }
+    updateAutonZones() {
+      if (this.phase !== "auton") return;
+      for (const c of this.cubes) {
+        if (c.autonZone || this.robot.held === c) continue;
+        const z = this.zones.find((z) => z.kind && z.kind !== "park" && inRect(c, z));
+        if (z) c.autonZone = z.kind;
+      }
+    }
+    score() {
+      if (this.scenarioKey !== "rescue") return null;
+      let base = 0, color = 0, auton = 0;
+      for (const c of this.cubes) {
+        if (this.robot.held === c) continue;
+        const z = this.zones.find((z) => z.kind && z.kind !== "park" && inRect(c, z));
+        if (!z) continue;
+        if (z.kind === "base") base++;
+        else if ((z.kind === "red" && c.color === "RED") || (z.kind === "blue" && c.color === "BLUE")) color++;
+        if (c.autonZone) auton++;
+      }
+      const park = this.zones.find((z) => z.kind === "park");
+      const parked = robotCorners(this.robot).every((p) => inRect(p, park));
+      const total = base * 2 + color * 5 + auton * 3 + (parked ? 5 : 0);
+      return { base, color, auton, parked, total };
+    }
+    stopAll() {
+      for (const p in this.motors) { const m = this.motors[p]; m.mode = "idle"; m.cmd = 0; m.done = true; }
+      this.waiters.forEach((w) => w.resolve(false)); this.waiters = [];
+    }
+  }
+
+  root.RoverSim = { Sim, SCENARIOS, FIELD, TILE, BODY, CUBE, COLORS, PORTS, WHEEL_TRAVEL, TRACK, toWorld, toLocal };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Rover Simulator: runs VEXcode-style Python with Skulpt and connects it to the simulator. */
+(function (root) {
+  // ---------------------------------------------------------------- the `vex` module (Python)
+  const VEX_PY = String.raw`
+import _sim
+import math
+
+FORWARD = "FORWARD"; REVERSE = "REVERSE"; LEFT = "LEFT"; RIGHT = "RIGHT"
+MM = "MM"; INCHES = "INCHES"; CM = "CM"; DEGREES = "DEGREES"; TURNS = "TURNS"
+PERCENT = "PERCENT"; RPM = "RPM"; DPS = "DPS"; VOLT = "VOLT"; AMP = "AMP"; CELSIUS = "CELSIUS"; FAHRENHEIT = "FAHRENHEIT"
+SECONDS = "SECONDS"; MSEC = "MSEC"; HOLD = "hold"; BRAKE = "brake"; COAST = "coast"
+PRIMARY = "PRIMARY"; PARTNER = "PARTNER"; XAXIS = "X"; YAXIS = "Y"; ZAXIS = "Z"
+
+class Ports:
+    PORT1 = 1; PORT2 = 2; PORT3 = 3; PORT4 = 4; PORT5 = 5; PORT6 = 6; PORT7 = 7
+    PORT8 = 8; PORT9 = 9; PORT10 = 10; PORT11 = 11; PORT12 = 12; PORT13 = 13; PORT14 = 14
+    PORT15 = 15; PORT16 = 16; PORT17 = 17; PORT18 = 18; PORT19 = 19; PORT20 = 20; PORT21 = 21
+
+class GearSetting:
+    RATIO_36_1 = 100; RATIO_18_1 = 200; RATIO_6_1 = 600
+    RATIO36_1 = 100; RATIO18_1 = 200; RATIO6_1 = 600
+
+class Color:
+    RED = "RED"; GREEN = "GREEN"; BLUE = "BLUE"; YELLOW = "YELLOW"; ORANGE = "ORANGE"; PURPLE = "PURPLE"
+    WHITE = "WHITE"; BLACK = "BLACK"; CYAN = "CYAN"; TRANSPARENT = "TRANSPARENT"
+
+class LedStateType:
+    ON = "ON"; OFF = "OFF"
+
+class FontType:
+    MONO12 = 12; MONO15 = 15; MONO20 = 20; MONO30 = 30; MONO40 = 40; MONO60 = 60
+    PROP20 = 20; PROP30 = 30; PROP40 = 40; PROP60 = 60
+
+def _sign(d):
+    if d == REVERSE or d == LEFT:
+        return -1
+    return 1
+
+def _deg(v, units):
+    if units == TURNS:
+        return v * 360.0
+    return v
+
+def _sec(t, units):
+    if units == MSEC:
+        return t / 1000.0
+    return t
+
+def _mm(v, units):
+    if units == INCHES:
+        return v * 25.4
+    if units == CM:
+        return v * 10.0
+    return v
+
+def wait(t, units=SECONDS):
+    _sim.sleep_ms(_sec(t, units) * 1000.0)
+
+sleep = wait
+
+def _fmt(a):
+    if isinstance(a, float):
+        return "%.2f" % a
+    if a is True:
+        return "True"
+    if a is False:
+        return "False"
+    return str(a)
+
+class Motor:
+    def __init__(self, port, *args):
+        gear = 200
+        rev = False
+        for a in args:
+            if a is True or a is False:
+                rev = a
+            elif a == 100 or a == 200 or a == 600:
+                gear = a
+        self.port = port
+        self._gear = gear
+        self._vel = 50.0
+        _sim.motor_cmd(port, "setup", gear, rev)
+    def _pct(self, v, units):
+        if units == RPM:
+            return v * 100.0 / self._gear
+        return v
+    def set_velocity(self, v, units=PERCENT):
+        self._vel = self._pct(v, units)
+    def set_stopping(self, mode):
+        _sim.motor_cmd(self.port, "stopping", mode, 0)
+    def set_timeout(self, t, units=SECONDS):
+        _sim.motor_cmd(self.port, "timeout", _sec(t, units), 0)
+    def set_max_torque(self, v, units=PERCENT):
+        _sim.motor_cmd(self.port, "torque", v, 0)
+    def set_position(self, v, units=DEGREES):
+        _sim.motor_cmd(self.port, "setpos", _deg(v, units), 0)
+    def reset_position(self):
+        self.set_position(0)
+    def set_reversed(self, r):
+        _sim.motor_cmd(self.port, "reversed", r, 0)
+    def spin(self, direction, velocity=None, units=PERCENT):
+        v = self._vel if velocity is None else self._pct(velocity, units)
+        _sim.motor_cmd(self.port, "spin", _sign(direction) * v, 0)
+    def stop(self, mode=None):
+        _sim.motor_cmd(self.port, "stop", mode, 0)
+    def spin_for(self, direction, amount, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        v = self._vel if velocity is None else self._pct(velocity, units_v)
+        target = self.position(DEGREES) + _sign(direction) * _deg(amount, units)
+        _sim.motor_cmd(self.port, "target", target, v)
+        if wait:
+            return _sim.wait_motors([self.port], None)
+        return True
+    def spin_to_position(self, pos, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        v = self._vel if velocity is None else self._pct(velocity, units_v)
+        _sim.motor_cmd(self.port, "target", _deg(pos, units), v)
+        if wait:
+            return _sim.wait_motors([self.port], None)
+        return True
+    def position(self, units=DEGREES):
+        p = _sim.motor_get(self.port, "pos")
+        if units == TURNS:
+            return p / 360.0
+        return p
+    def velocity(self, units=PERCENT):
+        if units == RPM:
+            return _sim.motor_get(self.port, "rpm")
+        return _sim.motor_get(self.port, "vel")
+    def is_done(self):
+        return _sim.motor_get(self.port, "done")
+    def is_spinning(self):
+        return _sim.motor_get(self.port, "spinning")
+    def temperature(self, units=PERCENT):
+        t = _sim.motor_get(self.port, "temp")
+        if units == CELSIUS:
+            return 20 + t * 0.5
+        return t
+    def current(self, units=AMP):
+        return _sim.motor_get(self.port, "current")
+    def torque(self, units="NM"):
+        return _sim.motor_get(self.port, "torque")
+    def installed(self):
+        return True
+
+class MotorGroup:
+    def __init__(self, *motors):
+        self.motors = list(motors)
+    def spin(self, direction, velocity=None, units=PERCENT):
+        for m in self.motors:
+            m.spin(direction, velocity, units)
+    def stop(self, mode=None):
+        for m in self.motors:
+            m.stop(mode)
+    def set_velocity(self, v, units=PERCENT):
+        for m in self.motors:
+            m.set_velocity(v, units)
+    def set_stopping(self, mode):
+        for m in self.motors:
+            m.set_stopping(mode)
+    def spin_for(self, direction, amount, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        for m in self.motors:
+            m.spin_for(direction, amount, units, velocity, units_v, False)
+        if wait:
+            return _sim.wait_motors([m.port for m in self.motors], None)
+        return True
+    def position(self, units=DEGREES):
+        return self.motors[0].position(units)
+
+class DriveTrain:
+    def __init__(self, left, right, wheel_travel=300, track_width=320, wheel_base=320, units=MM, external_gear_ratio=1.0):
+        self.l = left
+        self.r = right
+        self.wt = _mm(wheel_travel, units)
+        self.tw = _mm(track_width, units)
+        self.ratio = external_gear_ratio
+        self._dv = 50.0
+        self._tv = 50.0
+        self._timeout = None
+    def _ports(self):
+        ps = []
+        for g in (self.l, self.r):
+            if isinstance(g, MotorGroup):
+                ps = ps + [m.port for m in g.motors]
+            else:
+                ps.append(g.port)
+        return ps
+    def set_drive_velocity(self, v, units=PERCENT):
+        self._dv = v
+    def set_turn_velocity(self, v, units=PERCENT):
+        self._tv = v
+    def set_stopping(self, mode):
+        self.l.set_stopping(mode)
+        self.r.set_stopping(mode)
+    def set_timeout(self, t, units=SECONDS):
+        self._timeout = _sec(t, units)
+    def _deg_for(self, mm):
+        return mm / self.wt * 360.0 * self.ratio
+    def drive_for(self, direction, distance, units=INCHES, velocity=None, units_v=PERCENT, wait=True):
+        d = self._deg_for(_mm(distance, units)) * _sign(direction)
+        v = self._dv if velocity is None else velocity
+        self.l.spin_for(FORWARD, d, DEGREES, v, PERCENT, False)
+        self.r.spin_for(FORWARD, d, DEGREES, v, PERCENT, False)
+        if wait:
+            return _sim.wait_motors(self._ports(), self._timeout)
+        return True
+    def turn_for(self, direction, angle, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        arc = angle / 360.0 * math.pi * self.tw
+        d = self._deg_for(arc)
+        if direction == LEFT:
+            d = -d
+        v = self._tv if velocity is None else velocity
+        self.l.spin_for(FORWARD, d, DEGREES, v, PERCENT, False)
+        self.r.spin_for(FORWARD, -d, DEGREES, v, PERCENT, False)
+        if wait:
+            return _sim.wait_motors(self._ports(), self._timeout)
+        return True
+    def drive(self, direction, velocity=None, units=PERCENT):
+        v = self._dv if velocity is None else velocity
+        self.l.spin(direction, v, PERCENT)
+        self.r.spin(direction, v, PERCENT)
+    def turn(self, direction, velocity=None, units=PERCENT):
+        v = self._tv if velocity is None else velocity
+        if direction == RIGHT:
+            self.l.spin(FORWARD, v, PERCENT)
+            self.r.spin(REVERSE, v, PERCENT)
+        else:
+            self.l.spin(REVERSE, v, PERCENT)
+            self.r.spin(FORWARD, v, PERCENT)
+    def arcade(self, drive_power, turn_power, units=PERCENT):
+        self.l.spin(FORWARD, drive_power + turn_power, PERCENT)
+        self.r.spin(FORWARD, drive_power - turn_power, PERCENT)
+    def stop(self, mode=None):
+        self.l.stop(mode)
+        self.r.stop(mode)
+    def is_done(self):
+        return self.l.is_done() and self.r.is_done()
+    def is_moving(self):
+        return not self.is_done()
+    def heading(self, units=DEGREES):
+        diff = (self.l.position(DEGREES) - self.r.position(DEGREES)) / 2.0
+        mm = diff / 360.0 * self.wt / self.ratio
+        return (mm / (math.pi * self.tw) * 360.0) % 360
+    def rotation(self, units=DEGREES):
+        diff = (self.l.position(DEGREES) - self.r.position(DEGREES)) / 2.0
+        mm = diff / 360.0 * self.wt / self.ratio
+        return mm / (math.pi * self.tw) * 360.0
+    def turn_to_heading(self, h, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        err = ((h - self.heading() + 540) % 360) - 180
+        if err >= 0:
+            return self.turn_for(RIGHT, err, DEGREES, velocity, units_v, wait)
+        return self.turn_for(LEFT, -err, DEGREES, velocity, units_v, wait)
+    def turn_to_rotation(self, r, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        err = r - self.rotation()
+        if err >= 0:
+            return self.turn_for(RIGHT, err, DEGREES, velocity, units_v, wait)
+        return self.turn_for(LEFT, -err, DEGREES, velocity, units_v, wait)
+
+class SmartDrive(DriveTrain):
+    def __init__(self, left, right, gyro, wheel_travel=300, track_width=320, wheel_base=320, units=MM, external_gear_ratio=1.0):
+        DriveTrain.__init__(self, left, right, wheel_travel, track_width, wheel_base, units, external_gear_ratio)
+        self.g = gyro
+    def heading(self, units=DEGREES):
+        return self.g.heading()
+    def rotation(self, units=DEGREES):
+        return self.g.rotation()
+    def set_heading(self, v, units=DEGREES):
+        self.g.set_heading(v)
+    def set_rotation(self, v, units=DEGREES):
+        self.g.set_rotation(v)
+    def _turn_to_rot(self, target, velocity):
+        v = self._tv if velocity is None else velocity
+        t0 = _sim.now()
+        while True:
+            err = target - self.g.rotation()
+            if abs(err) < 0.8:
+                break
+            if self._timeout is not None and _sim.now() - t0 > self._timeout:
+                break
+            sp = min(v, max(4.0, abs(err) * 1.1))
+            if err > 0:
+                self.l.spin(FORWARD, sp, PERCENT)
+                self.r.spin(REVERSE, sp, PERCENT)
+            else:
+                self.l.spin(REVERSE, sp, PERCENT)
+                self.r.spin(FORWARD, sp, PERCENT)
+            wait(10, MSEC)
+        self.stop()
+        wait(60, MSEC)
+        return True
+    def turn_for(self, direction, angle, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        d = angle if direction == RIGHT else -angle
+        return self._turn_to_rot(self.g.rotation() + d, velocity)
+    def turn_to_heading(self, h, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        err = ((h - self.g.heading() + 540) % 360) - 180
+        return self._turn_to_rot(self.g.rotation() + err, velocity)
+    def turn_to_rotation(self, r, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        return self._turn_to_rot(r, velocity)
+
+class Inertial:
+    def __init__(self, port=None):
+        self.port = port
+    def calibrate(self):
+        _sim.inertial("calibrate", 0)
+    def is_calibrating(self):
+        return _sim.inertial_get("calibrating")
+    def heading(self, units=DEGREES):
+        return _sim.inertial_get("heading")
+    def rotation(self, units=DEGREES):
+        return _sim.inertial_get("rotation")
+    def set_heading(self, v, units=DEGREES):
+        _sim.inertial("set_heading", v)
+    def set_rotation(self, v, units=DEGREES):
+        _sim.inertial("set_rotation", v)
+    def reset_heading(self):
+        self.set_heading(0)
+    def reset_rotation(self):
+        self.set_rotation(0)
+    def installed(self):
+        return True
+
+Gyro = Inertial
+
+class Distance:
+    def __init__(self, port):
+        self.port = port
+    def object_distance(self, units=MM):
+        d = _sim.sensor("distance", self.port)
+        if d >= 9999:
+            return 9999
+        if units == INCHES:
+            return d / 25.4
+        return d
+    def is_object_detected(self):
+        return _sim.sensor("distance", self.port) < 9999
+    def object_size(self):
+        return "MEDIUM" if self.is_object_detected() else "NONE"
+    def object_velocity(self):
+        return 0
+    def installed(self):
+        return True
+
+class Optical:
+    def __init__(self, port):
+        self.port = port
+    def set_light(self, state):
+        pass
+    def set_light_power(self, value, units=PERCENT):
+        pass
+    def color(self):
+        return _sim.sensor("optical_color", self.port)
+    def hue(self):
+        return _sim.sensor("optical_hue", self.port)
+    def brightness(self):
+        return _sim.sensor("optical_brightness", self.port)
+    def is_near_object(self):
+        return _sim.sensor("optical_near", self.port)
+    def object_detected(self, callback):
+        _sim.on("optical", self.port, callback)
+    def installed(self):
+        return True
+
+class Bumper:
+    def __init__(self, port):
+        self.port = port
+    def pressing(self):
+        return _sim.sensor("bumper", self.port)
+    def pressed(self, callback):
+        _sim.on("bumper", self.port, callback)
+    def released(self, callback):
+        _sim.on("bumper_up", self.port, callback)
+
+Limit = Bumper
+
+class _ThreeWire:
+    a = "A"; b = "B"; c = "C"; d = "D"; e = "E"; f = "F"; g = "G"; h = "H"
+
+class _Screen:
+    def print(self, *args, **kw):
+        _sim.screen("print", [" ".join([_fmt(a) for a in args])])
+    def print_at(self, *args, **kw):
+        x = kw.get("x", 0)
+        y = kw.get("y", 20)
+        _sim.screen("print_at", [" ".join([_fmt(a) for a in args]), x, y])
+    def set_cursor(self, row, col):
+        _sim.screen("cursor", [row, col])
+    def next_row(self):
+        _sim.screen("newline", [])
+    def new_line(self):
+        _sim.screen("newline", [])
+    def clear_screen(self, color=None):
+        _sim.screen("clear", [color])
+    def clear_row(self, row=None, color=None):
+        _sim.screen("clear_row", [row])
+    def clear_line(self, row=None, color=None):
+        _sim.screen("clear_row", [row])
+    def set_pen_color(self, c):
+        _sim.screen("pen", [c])
+    def set_fill_color(self, c):
+        _sim.screen("fill", [c])
+    def set_pen_width(self, w):
+        _sim.screen("width", [w])
+    def set_font(self, f):
+        _sim.screen("font", [f])
+    def draw_pixel(self, x, y):
+        _sim.screen("rect", [x, y, 1, 1, None])
+    def draw_line(self, x1, y1, x2, y2):
+        _sim.screen("line", [x1, y1, x2, y2])
+    def draw_rectangle(self, x, y, w, h, color=None):
+        _sim.screen("rect", [x, y, w, h, color])
+    def draw_circle(self, x, y, r, color=None):
+        _sim.screen("circle", [x, y, r, color])
+    def pressed(self, callback):
+        _sim.on("screen", 0, callback)
+    def released(self, callback):
+        _sim.on("screen_up", 0, callback)
+    def pressing(self):
+        return _sim.screen_get("pressing")
+    def x_position(self):
+        return _sim.screen_get("x")
+    def y_position(self):
+        return _sim.screen_get("y")
+    def render(self):
+        return True
+
+class _Battery:
+    def capacity(self, units=PERCENT):
+        return 96
+    def voltage(self, units=VOLT):
+        return 12.8
+    def current(self, units=AMP):
+        return 1.2
+    def temperature(self, units=PERCENT):
+        return 30
+
+class _Timer:
+    def __init__(self):
+        self._t0 = _sim.now()
+    def time(self, units=MSEC):
+        t = _sim.now() - self._t0
+        if units == SECONDS:
+            return t
+        return t * 1000.0
+    def value(self):
+        return _sim.now() - self._t0
+    def clear(self):
+        self._t0 = _sim.now()
+    def reset(self):
+        self._t0 = _sim.now()
+
+class Brain:
+    def __init__(self):
+        self.screen = _Screen()
+        self.battery = _Battery()
+        self.timer = _Timer()
+        self.three_wire_port = _ThreeWire()
+    def program_stop(self):
+        _sim.stop_program()
+
+class _Axis:
+    def __init__(self, n):
+        self.n = n
+    def position(self, units=PERCENT):
+        return _sim.ctrl("axis", self.n)
+    def value(self):
+        return _sim.ctrl("axis", self.n)
+    def changed(self, callback):
+        pass
+
+class _Button:
+    def __init__(self, name):
+        self.name = name
+    def pressing(self):
+        return _sim.ctrl("button", self.name)
+    def pressed(self, callback):
+        _sim.on("button", self.name, callback)
+    def released(self, callback):
+        _sim.on("button_up", self.name, callback)
+
+class _CtrlScreen:
+    def print(self, *args, **kw):
+        _sim.ctrl_screen("print", " ".join([_fmt(a) for a in args]), 0)
+    def set_cursor(self, row, col):
+        _sim.ctrl_screen("cursor", row, col)
+    def clear_screen(self):
+        _sim.ctrl_screen("clear", "", 0)
+    def clear_row(self, row=None):
+        _sim.ctrl_screen("clear_row", "", row if row is not None else 0)
+    def next_row(self):
+        _sim.ctrl_screen("newline", "", 0)
+    def new_line(self):
+        _sim.ctrl_screen("newline", "", 0)
+
+class Controller:
+    def __init__(self, kind=PRIMARY):
+        self.axis1 = _Axis(1); self.axis2 = _Axis(2); self.axis3 = _Axis(3); self.axis4 = _Axis(4)
+        for n in ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]:
+            setattr(self, "button" + n, _Button(n))
+        self.screen = _CtrlScreen()
+    def rumble(self, pattern):
+        _sim.rumble(pattern)
+
+class Thread:
+    def __init__(self, callback, args=None):
+        _sim.spawn(callback)
+    def stop(self):
+        pass
+    @staticmethod
+    def sleep_for(t, units=MSEC):
+        wait(t, units)
+
+class Competition:
+    def __init__(self, driver_control, autonomous):
+        _sim.competition(driver_control, autonomous)
+    def is_autonomous(self):
+        return _sim.comp_state() == "auton"
+    def is_driver_control(self):
+        return _sim.comp_state() == "driver"
+    def is_enabled(self):
+        return _sim.comp_state() != ""
+    def is_competition_switch(self):
+        return False
+    def is_field_control(self):
+        return False
+`;
+
+  const STOP = { __roverStop: true };
+
+  // ---------------------------------------------------------------- runtime
+  class Runtime {
+    constructor(sim, hooks) {
+      this.sim = sim;
+      this.hooks = hooks;           // { out(text, kind), status(text), screenOp(op,args), ctrlScreen(op,a,b), rumble(p), compPhase(phase, secs) }
+      this.running = false;
+      this.tasks = new Set();
+      this.handlers = [];
+      this.compFns = null;
+      this.ctrl = { axis: { 1: 0, 2: 0, 3: 0, 4: 0 }, button: {} };
+      this.prevButtons = {};
+      this.prevBumper = false;
+      this.prevOptical = false;
+      this.screenState = { pressing: false, x: 0, y: 0 };
+      this.generation = 0;
+      root.__rover = this;
+    }
+    simModule() {
+      return `var $builtinmodule = function (name) {
+        var R = window.__rover, mod = {};
+        var js = Sk.ffi.remapToJs, py = Sk.ffi.remapToPy;
+        function f(fn) { return new Sk.builtin.func(fn); }
+        function pyval(v) { if (v === undefined || v === null) return Sk.builtin.none.none$; return py(v); }
+        mod.sleep_ms = f(function (ms) { return R.sleepSusp(js(ms)); });
+        mod.now = f(function () { return new Sk.builtin.float_(R.sim.t); });
+        mod.motor_cmd = f(function (port, kind, a, b) { R.sim.motorCmd(js(port), js(kind), js(a), js(b)); return Sk.builtin.none.none$; });
+        mod.motor_get = f(function (port, what) { return pyval(R.sim.motorGet(js(port), js(what))); });
+        mod.wait_motors = f(function (ports, timeout) { return R.waitSusp(js(ports), js(timeout)); });
+        mod.sensor = f(function (kind, port) { return pyval(R.sensor(js(kind), js(port))); });
+        mod.inertial = f(function (cmd, v) { R.sim.inertialCmd(js(cmd), js(v)); return Sk.builtin.none.none$; });
+        mod.inertial_get = f(function (what) { return pyval(R.sim.inertialGet(js(what))); });
+        mod.ctrl = f(function (kind, key) { var k = js(kind), n = js(key); return pyval(k === "axis" ? Math.round(R.ctrl.axis[n] || 0) : !!R.ctrl.button[n]); });
+        mod.ctrl_screen = f(function (op, a, b) { R.hooks.ctrlScreen(js(op), js(a), js(b)); return Sk.builtin.none.none$; });
+        mod.screen = f(function (op, args) { R.hooks.screenOp(js(op), js(args)); return Sk.builtin.none.none$; });
+        mod.screen_get = f(function (what) { return pyval(R.screenState[js(what)]); });
+        mod.on = f(function (kind, key, fn) { R.handlers.push({ kind: js(kind), key: js(key), fn: fn }); return Sk.builtin.none.none$; });
+        mod.spawn = f(function (fn) { R.spawn(fn, "thread"); return Sk.builtin.none.none$; });
+        mod.competition = f(function (d, a) { R.compFns = { driver: d, auton: a }; return Sk.builtin.none.none$; });
+        mod.comp_state = f(function () { return pyval(R.sim.phase || ""); });
+        mod.rumble = f(function (p) { R.hooks.rumble(js(p)); return Sk.builtin.none.none$; });
+        mod.stop_program = f(function () { R.stop(); throw R.STOP; });
+        return mod;
+      };`;
+    }
+    get STOP() { return STOP; }
+    sleepSusp(ms) {
+      const gen = this.generation;
+      return new Sk.misceval.promiseToSuspension(new Promise((res, rej) => {
+        setTimeout(() => (gen === this.generation ? res(Sk.builtin.none.none$) : rej(STOP)), Math.max(0, ms));
+      }));
+    }
+    waitSusp(ports, timeout) {
+      const gen = this.generation;
+      return new Sk.misceval.promiseToSuspension(this.sim.waitMotors(ports, timeout).then((ok) => {
+        if (gen !== this.generation) throw STOP;
+        return ok ? Sk.builtin.bool.true$ : Sk.builtin.bool.false$;
+      }));
+    }
+    sensor(kind, port) {
+      const s = this.sim;
+      if (kind === "distance") return s.distance();
+      if (kind === "optical_color") return s.optical("color");
+      if (kind === "optical_hue") return s.optical("hue");
+      if (kind === "optical_brightness") return s.optical("brightness");
+      if (kind === "optical_near") return s.optical("near");
+      if (kind === "bumper") return s.bumper();
+      return 0;
+    }
+    configure() {
+      const self = this;
+      Sk.configure({
+        output: (t) => this.hooks.out(t, "out"),
+        read: (f) => {
+          if (f === "src/lib/_sim.js") return self.simModule();
+          if (f === "src/lib/vex.py" || f === "src/lib/vex/__init__.py") return VEX_PY;
+          if (Sk.builtinFiles && Sk.builtinFiles.files[f] !== undefined) return Sk.builtinFiles.files[f];
+          throw "File not found: '" + f + "'";
+        },
+        __future__: Sk.python3, yieldLimit: 40, killableWhile: true, killableFor: true, execLimit: null,
+      });
+    }
+    handlers_() {
+      const gen = this.generation;
+      return { "*": () => { if (gen !== this.generation) throw STOP; } };
+    }
+    spawn(fn, label, task) {
+      const gen = this.generation;
+      const t = task || { label, killed: false };
+      this.tasks.add(t);
+      const h = { "*": () => { if (gen !== this.generation || t.killed) throw STOP; } };
+      const p = Sk.misceval.asyncToPromise(() => Sk.misceval.callsimOrSuspendArray(fn, []), h)
+        .catch((e) => this.reportError(e))
+        .finally(() => { this.tasks.delete(t); this.checkDone(); });
+      t.promise = p;
+      return t;
+    }
+    reportError(e) {
+      if (e === STOP || (e && e.__roverStop)) return;
+      let msg = e && e.toString ? e.toString() : String(e);
+      let line = null;
+      if (e && e.traceback && e.traceback.length) {
+        const tb = e.traceback.find((x) => x.filename && x.filename.indexOf("main") === 0) || e.traceback[0];
+        line = tb.lineno;
+      }
+      msg = msg.replace(/ on line \d+$/, "");
+      this.hooks.out((line ? "Line " + line + ": " : "") + msg + "\n", "error", line);
+      this.hooks.error && this.hooks.error(line);
+    }
+    run(code) {
+      this.stop(true);
+      this.generation++;
+      this.running = true;
+      this.mainDone = false;
+      this.handlers = [];
+      this.compFns = null;
+      this.sim.phase = null;
+      this.configure();
+      this.hooks.status("running");
+      const gen = this.generation;
+      const t = { label: "main", killed: false };
+      this.tasks.add(t);
+      Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("main", false, code, true), this.handlers_())
+        .then(() => { if (gen === this.generation && this.compFns) this.runMatch(gen); })
+        .catch((e) => this.reportError(e))
+        .finally(() => { this.tasks.delete(t); if (gen === this.generation) { this.mainDone = true; this.checkDone(); } });
+    }
+    async runMatch(gen) {
+      const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
+      const phase = async (name, fnKey, secs) => {
+        if (gen !== this.generation) return;
+        this.sim.phase = name;
+        this.hooks.compPhase(name, secs);
+        const task = this.spawn(this.compFns[fnKey], name);
+        const t0 = Date.now();
+        while (gen === this.generation && Date.now() - t0 < secs * 1000) { await sleep(0.1); this.hooks.compPhase(name, secs - (Date.now() - t0) / 1000); }
+        task.killed = true;
+        this.sim.stopAll();
+      };
+      this.matchActive = true;
+      await phase("auton", "auton", 15);
+      if (gen !== this.generation) return;
+      this.sim.phase = null; this.hooks.compPhase("pause", 0); await sleep(1.2);
+      await phase("driver", "driver", 105);
+      if (gen !== this.generation) return;
+      this.sim.phase = null; this.matchActive = false;
+      this.hooks.compPhase("end", 0);
+      this.hooks.out("Match over!\n", "info");
+      this.checkDone();
+    }
+    checkDone() {
+      if (!this.running) return;
+      if (this.mainDone && this.tasks.size === 0 && !this.matchActive && this.handlers.length === 0) {
+        this.running = false;
+        this.hooks.status("finished");
+      } else if (this.mainDone && this.tasks.size === 0 && !this.matchActive) {
+        this.hooks.status("waiting");
+      }
+    }
+    stop(silent) {
+      this.generation++;
+      this.tasks.forEach((t) => (t.killed = true));
+      this.tasks.clear();
+      this.handlers = [];
+      this.matchActive = false;
+      this.sim.phase = null;
+      this.sim.stopAll();
+      if (this.running && !silent) this.hooks.status("stopped");
+      this.running = false;
+      this.hooks.compPhase(null, 0);
+    }
+    // called every frame by the UI: fire edge-triggered events
+    tick() {
+      if (!this.running) { this.prevButtons = { ...this.ctrl.button }; return; }
+      const fire = (kind, key) => this.handlers.filter((h) => h.kind === kind && (h.key === key || key === undefined)).forEach((h) => this.spawn(h.fn, kind));
+      for (const n of ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]) {
+        const now = !!this.ctrl.button[n], was = !!this.prevButtons[n];
+        if (now && !was) fire("button", n);
+        if (!now && was) fire("button_up", n);
+      }
+      this.prevButtons = { ...this.ctrl.button };
+      const b = this.sim.bumper();
+      if (b && !this.prevBumper) fire("bumper");
+      if (!b && this.prevBumper) fire("bumper_up");
+      this.prevBumper = b;
+      const o = this.sim.optical("near");
+      if (o && !this.prevOptical) fire("optical");
+      this.prevOptical = o;
+    }
+    screenPress(x, y, down) {
+      this.screenState = { pressing: down, x: Math.round(x), y: Math.round(y) };
+      if (!this.running) return;
+      this.handlers.filter((h) => h.kind === (down ? "screen" : "screen_up")).forEach((h) => this.spawn(h.fn, "screen"));
+    }
+  }
+
+  root.RoverRuntime = { Runtime, VEX_PY };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Example programs from the VEX V5 course, each paired with a field scenario. */
+(function (root) {
+  const CONFIG = `from vex import *
+
+brain = Brain()
+
+# ---------- Rover's configuration ----------
+left_motor = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+right_motor = Motor(Ports.PORT10, GearSetting.RATIO_18_1, True)
+drivetrain = DriveTrain(left_motor, right_motor, 319.19, 295, 230, MM, 1)
+arm_motor = Motor(Ports.PORT8, GearSetting.RATIO_18_1, False)
+claw_motor = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
+controller_1 = Controller(PRIMARY)
+# --------------------------------------------
+`;
+  const EXAMPLES = [
+    { id: "hello", title: "Hello, Rover! (Brain screen)", lesson: 9, scenario: "open", code: `from vex import *
+
+brain = Brain()
+
+brain.screen.print("Hello, I'm Rover!")
+brain.screen.new_line()
+brain.screen.print("Beep boop.")
+
+# Draw Rover a face
+brain.screen.set_fill_color(Color.YELLOW)
+brain.screen.draw_circle(380, 150, 70)
+brain.screen.set_fill_color(Color.BLACK)
+brain.screen.draw_circle(355, 130, 9)
+brain.screen.draw_circle(405, 130, 9)
+brain.screen.set_pen_color(Color.BLACK)
+brain.screen.draw_line(350, 180, 410, 180)
+
+for i in range(5):
+    brain.screen.set_cursor(5, 1)
+    brain.screen.print("Blink", i + 1)
+    wait(1, SECONDS)
+` },
+    { id: "square", title: "Drive a square", lesson: 10, scenario: "open", code: CONFIG + `
+drivetrain.set_drive_velocity(50, PERCENT)
+drivetrain.set_turn_velocity(30, PERCENT)
+
+for side in range(4):
+    drivetrain.drive_for(FORWARD, 600, MM)
+    drivetrain.turn_for(RIGHT, 90, DEGREES)
+
+brain.screen.print("I made it! Am I back at the start?")
+` },
+    { id: "pickup", title: "Pick up and move a cube", lesson: 11, scenario: "pickup", code: CONFIG + `
+ARM_RATIO = 7
+
+def arm_to(arm_degrees):
+    arm_motor.spin_to_position(arm_degrees * ARM_RATIO, DEGREES)
+
+def open_claw():
+    claw_motor.spin_for(REVERSE, 90, DEGREES)
+
+def close_claw():
+    claw_motor.spin_for(FORWARD, 90, DEGREES)
+
+# Setup
+arm_motor.set_stopping(HOLD)
+arm_motor.set_velocity(40, PERCENT)
+arm_motor.set_position(0, DEGREES)
+claw_motor.set_stopping(HOLD)
+claw_motor.set_timeout(1, SECONDS)
+drivetrain.set_drive_velocity(40, PERCENT)
+
+# The mission
+open_claw()
+drivetrain.drive_for(FORWARD, 300, MM)    # drive up to the cube
+close_claw()                              # grab it
+arm_to(45)                                # lift it
+drivetrain.turn_for(RIGHT, 180, DEGREES)  # turn around
+drivetrain.drive_for(FORWARD, 300, MM)    # carry it
+arm_to(0)                                 # lower it
+open_claw()                               # let go
+drivetrain.drive_for(REVERSE, 150, MM)    # back away
+
+brain.screen.print("Delivery complete!")
+` },
+    { id: "driver", title: "Driver control (arcade)", lesson: 12, scenario: "open", code: CONFIG + `
+def deadband(value, limit=5):
+    if abs(value) < limit:
+        return 0
+    return value
+
+arm_motor.set_stopping(HOLD)
+claw_motor.set_stopping(HOLD)
+
+while True:
+    # Drive (arcade): left stick up/down, right stick left/right
+    forward = deadband(controller_1.axis3.position())
+    turn = deadband(controller_1.axis1.position())
+    left_motor.spin(FORWARD, forward + turn, PERCENT)
+    right_motor.spin(FORWARD, forward - turn, PERCENT)
+
+    # Arm: R1 up, R2 down
+    if controller_1.buttonR1.pressing():
+        arm_motor.spin(FORWARD, 50, PERCENT)
+    elif controller_1.buttonR2.pressing():
+        arm_motor.spin(REVERSE, 50, PERCENT)
+    else:
+        arm_motor.stop()
+
+    # Claw: L1 close, L2 open
+    if controller_1.buttonL1.pressing():
+        claw_motor.spin(FORWARD, 50, PERCENT)
+    elif controller_1.buttonL2.pressing():
+        claw_motor.spin(REVERSE, 50, PERCENT)
+    else:
+        claw_motor.stop()
+
+    wait(20, MSEC)
+` },
+    { id: "vacuum", title: "Robot vacuum (bumper)", lesson: 13, scenario: "maze", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "bumper_a = Bumper(brain.three_wire_port.a)\n") + `
+drivetrain.set_drive_velocity(40, PERCENT)
+
+for attempt in range(6):
+    drivetrain.drive(FORWARD)
+    while not bumper_a.pressing():
+        wait(20, MSEC)
+    drivetrain.stop()
+
+    brain.screen.print("Bump!", attempt + 1)
+    brain.screen.new_line()
+
+    drivetrain.drive_for(REVERSE, 150, MM)
+    drivetrain.turn_for(RIGHT, 120, DEGREES)
+` },
+    { id: "wall", title: "Stop before the wall", lesson: 13, scenario: "wall", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
+drivetrain.set_drive_velocity(50, PERCENT)
+
+drivetrain.drive(FORWARD)
+while distance_5.object_distance(MM) > 200:
+    wait(20, MSEC)
+drivetrain.stop()
+
+brain.screen.print("Stopped at", distance_5.object_distance(MM), "mm")
+` },
+    { id: "sorter", title: "Color sorter", lesson: 13, scenario: "sorter", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "optical_6 = Optical(Ports.PORT6)\n") + `
+claw_motor.set_timeout(1, SECONDS)
+claw_motor.set_stopping(HOLD)
+optical_6.set_light(LedStateType.ON)
+
+brain.screen.print("Put a cube in my claw!")
+while not optical_6.is_near_object():
+    wait(20, MSEC)
+
+claw_motor.spin_for(FORWARD, 90, DEGREES)   # grab
+wait(0.5, SECONDS)
+
+brain.screen.new_line()
+if optical_6.color() == Color.RED:
+    brain.screen.print("Red! Going left.")
+    drivetrain.turn_for(LEFT, 90, DEGREES)
+elif optical_6.color() == Color.BLUE:
+    brain.screen.print("Blue! Going right.")
+    drivetrain.turn_for(RIGHT, 90, DEGREES)
+else:
+    brain.screen.print("Hmm, not sure. Staying here.")
+
+drivetrain.drive_for(FORWARD, 900, MM)
+claw_motor.spin_for(REVERSE, 90, DEGREES)   # let go
+` },
+    { id: "smartsquare", title: "Perfect square (Inertial + SmartDrive)", lesson: 14, scenario: "open", code: `from vex import *
+
+brain = Brain()
+
+# ---------- Rover's configuration ----------
+left_motor = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+right_motor = Motor(Ports.PORT10, GearSetting.RATIO_18_1, True)
+inertial_7 = Inertial(Ports.PORT7)
+drivetrain = SmartDrive(left_motor, right_motor, inertial_7, 319.19, 295, 230, MM, 1)
+# --------------------------------------------
+
+brain.screen.print("Calibrating... don't touch!")
+inertial_7.calibrate()
+while inertial_7.is_calibrating():
+    wait(50, MSEC)
+brain.screen.clear_screen()
+brain.screen.set_cursor(1, 1)
+brain.screen.print("Ready!")
+
+drivetrain.set_drive_velocity(50, PERCENT)
+drivetrain.set_turn_velocity(30, PERCENT)
+
+for heading in [90, 180, 270, 0]:
+    drivetrain.drive_for(FORWARD, 600, MM)
+    drivetrain.turn_to_heading(heading, DEGREES)
+
+brain.screen.new_line()
+brain.screen.print("Heading:", inertial_7.heading(DEGREES))
+` },
+    { id: "pstop", title: "Smooth stop (P-controller)", lesson: 15, scenario: "wall", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
+TARGET = 200    # mm from the wall
+KP = 0.3        # tune me! Try 0.1, 0.3, 0.6, 1.5
+MAX_SPEED = 60  # percent
+
+while True:
+    error = distance_5.object_distance(MM) - TARGET
+    speed = error * KP
+    speed = max(-MAX_SPEED, min(MAX_SPEED, speed))
+
+    left_motor.spin(FORWARD, speed, PERCENT)
+    right_motor.spin(FORWARD, speed, PERCENT)
+
+    if abs(error) < 5:     # close enough!
+        break
+    wait(20, MSEC)
+
+left_motor.stop()
+right_motor.stop()
+brain.screen.print("Parked perfectly!")
+` },
+    { id: "events", title: "Claw toggle + dashboard thread", lesson: 15, scenario: "pickup", code: CONFIG + `
+claw_closed = False
+
+def toggle_claw():
+    global claw_closed
+    if claw_closed:
+        claw_motor.spin_for(REVERSE, 90, DEGREES)
+        claw_closed = False
+    else:
+        claw_motor.spin_for(FORWARD, 90, DEGREES)
+        claw_closed = True
+
+def dashboard():
+    while True:
+        brain.screen.clear_screen()
+        brain.screen.set_cursor(1, 1)
+        brain.screen.print("Battery:", brain.battery.capacity(), "%")
+        brain.screen.new_line()
+        brain.screen.print("Claw closed:", claw_closed)
+        brain.screen.new_line()
+        brain.screen.print("Arm temp:", arm_motor.temperature(PERCENT), "%")
+        wait(200, MSEC)
+
+claw_motor.set_timeout(1, SECONDS)
+controller_1.buttonA.pressed(toggle_claw)
+Thread(dashboard)
+
+# Driving runs in the main program while the dashboard updates
+while True:
+    forward = controller_1.axis3.position()
+    turn = controller_1.axis1.position()
+    left_motor.spin(FORWARD, forward + turn, PERCENT)
+    right_motor.spin(FORWARD, forward - turn, PERCENT)
+    wait(20, MSEC)
+` },
+    { id: "competition", title: "Competition template (Rover Rescue)", lesson: 17, scenario: "rescue", code: `from vex import *
+
+brain = Brain()
+
+# ---------- Rover's configuration ----------
+left_motor = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+right_motor = Motor(Ports.PORT10, GearSetting.RATIO_18_1, True)
+inertial_7 = Inertial(Ports.PORT7)
+drivetrain = SmartDrive(left_motor, right_motor, inertial_7, 319.19, 295, 230, MM, 1)
+arm_motor = Motor(Ports.PORT8, GearSetting.RATIO_18_1, False)
+claw_motor = Motor(Ports.PORT3, GearSetting.RATIO_18_1, False)
+optical_6 = Optical(Ports.PORT6)
+controller_1 = Controller(PRIMARY)
+# --------------------------------------------
+
+ARM_RATIO = 7
+
+
+def arm_to(arm_degrees):
+    arm_motor.spin_to_position(arm_degrees * ARM_RATIO, DEGREES)
+
+
+def deadband(value, limit=5):
+    if abs(value) < limit:
+        return 0
+    return value
+
+
+def pre_autonomous():
+    brain.screen.print("Calibrating...")
+    inertial_7.calibrate()
+    while inertial_7.is_calibrating():
+        wait(50, MSEC)
+    arm_motor.set_stopping(HOLD)
+    arm_motor.set_position(0, DEGREES)
+    claw_motor.set_stopping(HOLD)
+    claw_motor.set_timeout(1, SECONDS)
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Rover ready!")
+
+
+def autonomous():
+    drivetrain.set_drive_velocity(50, PERCENT)
+    claw_motor.spin_for(REVERSE, 90, DEGREES)      # open
+    drivetrain.drive_for(FORWARD, 500, MM)
+    claw_motor.spin_for(FORWARD, 90, DEGREES)      # grab
+    arm_to(20)
+    if optical_6.color() == Color.RED:
+        drivetrain.drive_for(FORWARD, 2050, MM)     # straight up to the red zone
+    else:
+        drivetrain.turn_to_heading(180, DEGREES)
+        drivetrain.drive_for(FORWARD, 500, MM)      # back to base
+    arm_to(0)
+    claw_motor.spin_for(REVERSE, 90, DEGREES)      # release
+    drivetrain.drive_for(REVERSE, 250, MM)
+
+
+def driver_control():
+    while True:
+        forward = deadband(controller_1.axis3.position())
+        turn = deadband(controller_1.axis1.position())
+        left_motor.spin(FORWARD, forward + turn, PERCENT)
+        right_motor.spin(FORWARD, forward - turn, PERCENT)
+
+        if controller_1.buttonR1.pressing():
+            arm_motor.spin(FORWARD, 50, PERCENT)
+        elif controller_1.buttonR2.pressing():
+            arm_motor.spin(REVERSE, 50, PERCENT)
+        else:
+            arm_motor.stop()
+
+        if controller_1.buttonL1.pressing():
+            claw_motor.spin(FORWARD, 50, PERCENT)
+        elif controller_1.buttonL2.pressing():
+            claw_motor.spin(REVERSE, 50, PERCENT)
+        else:
+            claw_motor.stop()
+
+        wait(20, MSEC)
+
+
+# Tell VEX which function is which
+competition = Competition(driver_control, autonomous)
+
+pre_autonomous()
+` },
+  ];
+
+  const DRIVE_PROGRAMS = {
+    arcade: EXAMPLES.find((e) => e.id === "driver").code,
+    tank: EXAMPLES.find((e) => e.id === "driver").code
+      .replace("# Drive (arcade): left stick up/down, right stick left/right\n    forward = deadband(controller_1.axis3.position())\n    turn = deadband(controller_1.axis1.position())\n    left_motor.spin(FORWARD, forward + turn, PERCENT)\n    right_motor.spin(FORWARD, forward - turn, PERCENT)",
+               "# Drive (tank): each stick drives one side\n    left_motor.spin(FORWARD, deadband(controller_1.axis3.position()), PERCENT)\n    right_motor.spin(FORWARD, deadband(controller_1.axis2.position()), PERCENT)"),
+  };
+
+  root.RoverExamples = { EXAMPLES, DRIVE_PROGRAMS };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Rover Simulator: page UI (editor, field drawing, Brain screen, controller, readouts). */
+(function () {
+  const { Sim, SCENARIOS, FIELD, TILE, BODY, CUBE, COLORS, toWorld } = window.RoverSim;
+  const { EXAMPLES, DRIVE_PROGRAMS } = window.RoverExamples;
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("rover-sim:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("rover-sim:" + k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  // rounded rectangles on older Safari (before iPadOS 16)
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      r = Math.min(Math.abs(+r || 0), Math.abs(w) / 2, Math.abs(h) / 2);
+      this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
+    };
+  }
+  const sim = new Sim();
+  sim.load(store.get("scenario", "open"));
+
+  // ---------------------------------------------------------------- console
+  const consoleEl = $("console");
+  let pending = "";
+  function out(text, kind = "out", line) {
+    if (kind === "out") {          // Skulpt sends print() output in pieces; join until newline
+      pending += text;
+      if (!pending.includes("\n")) return;
+      text = pending; pending = "";
+    }
+    const span = document.createElement("span");
+    span.className = kind; span.textContent = text;
+    consoleEl.appendChild(span);
+    while (consoleEl.childNodes.length > 600) consoleEl.removeChild(consoleEl.firstChild);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  // ---------------------------------------------------------------- brain screen
+  const scr = $("screen"), sx = scr.getContext("2d");
+  const PALETTE = { RED: "#e53935", GREEN: "#43a047", BLUE: "#1e88e5", YELLOW: "#fdd835", ORANGE: "#fb8c00", PURPLE: "#8e24aa",
+                    WHITE: "#ffffff", BLACK: "#000000", CYAN: "#00bcd4", TRANSPARENT: "rgba(0,0,0,0)" };
+  const colorOf = (c, d) => (c == null ? d : PALETTE[String(c).toUpperCase()] || (typeof c === "string" ? c : d));
+  const bs = { row: 1, col: 1, pen: "#ffffff", fill: "#000000", width: 1, font: 20 };
+  function screenClear(color) { sx.fillStyle = colorOf(color, "#000000"); sx.fillRect(0, 0, 480, 272); }
+  function screenReset() { Object.assign(bs, { row: 1, col: 1, pen: "#ffffff", fill: "#000000", width: 1, font: 20 }); screenClear(); }
+  function screenOp(op, a) {
+    const cw = bs.font * 0.5, rh = bs.font;
+    sx.font = `${bs.font}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
+    sx.textBaseline = "alphabetic";
+    switch (op) {
+      case "print": { const t = String(a[0]); sx.fillStyle = bs.pen; sx.fillText(t, (bs.col - 1) * cw + 2, bs.row * rh - 4); bs.col += t.length; break; }
+      case "print_at": sx.fillStyle = bs.pen; sx.fillText(String(a[0]), a[1], a[2]); break;
+      case "cursor": bs.row = Math.max(1, a[0]); bs.col = Math.max(1, a[1]); break;
+      case "newline": bs.row += 1; bs.col = 1; break;
+      case "clear": screenClear(a[0]); break;
+      case "clear_row": { const r = a[0] || bs.row; sx.fillStyle = "#000"; sx.fillRect(0, (r - 1) * rh, 480, rh); break; }
+      case "pen": bs.pen = colorOf(a[0], "#ffffff"); break;
+      case "fill": bs.fill = colorOf(a[0], "#000000"); break;
+      case "width": bs.width = Math.max(1, a[0]); break;
+      case "font": bs.font = [12, 15, 20, 30, 40, 60].includes(a[0]) ? a[0] : 20; break;
+      case "line": sx.strokeStyle = bs.pen; sx.lineWidth = bs.width; sx.beginPath(); sx.moveTo(a[0], a[1]); sx.lineTo(a[2], a[3]); sx.stroke(); break;
+      case "rect": sx.fillStyle = colorOf(a[4], bs.fill); sx.fillRect(a[0], a[1], a[2], a[3]); sx.strokeStyle = bs.pen; sx.lineWidth = bs.width; sx.strokeRect(a[0], a[1], a[2], a[3]); break;
+      case "circle": sx.beginPath(); sx.arc(a[0], a[1], Math.max(0, a[2]), 0, Math.PI * 2); sx.fillStyle = colorOf(a[3], bs.fill); sx.fill(); sx.strokeStyle = bs.pen; sx.lineWidth = bs.width; sx.stroke(); break;
+    }
+  }
+  function screenPoint(e) { const r = scr.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 480, ((e.clientY - r.top) / r.height) * 272]; }
+  scr.addEventListener("pointerdown", (e) => { const [x, y] = screenPoint(e); rt.screenPress(x, y, true); });
+  scr.addEventListener("pointerup", (e) => { const [x, y] = screenPoint(e); rt.screenPress(x, y, false); });
+
+  // ---------------------------------------------------------------- controller screen
+  const cs = { rows: ["", "", ""], row: 1, col: 1 };
+  function ctrlScreen(op, a, b) {
+    if (op === "clear") { cs.rows = ["", "", ""]; cs.row = 1; cs.col = 1; }
+    else if (op === "cursor") { cs.row = Math.min(3, Math.max(1, a)); cs.col = Math.max(1, b); }
+    else if (op === "newline") { cs.row = Math.min(3, cs.row + 1); cs.col = 1; }
+    else if (op === "clear_row") { cs.rows[(b || cs.row) - 1] = ""; }
+    else if (op === "print") {
+      let line = cs.rows[cs.row - 1].padEnd(cs.col - 1, " ");
+      line = (line.slice(0, cs.col - 1) + a + line.slice(cs.col - 1 + a.length)).slice(0, 19);
+      cs.rows[cs.row - 1] = line; cs.col += a.length;
+    }
+    $("cscreen").textContent = cs.rows.join("\n");
+  }
+
+  // ---------------------------------------------------------------- runtime
+  const statusEl = $("status"), statusText = $("statusText");
+  let lastStatus = "ready";
+  function status(s) {
+    if (lastStatus === "error" && (s === "finished" || s === "waiting")) return;
+    lastStatus = s;
+    const map = { running: "Running", waiting: "Running (waiting for events)", finished: "Finished", stopped: "Stopped", ready: "Ready", error: "Error" };
+    statusText.textContent = map[s] || s;
+    statusEl.className = "pill" + (s === "running" || s === "waiting" ? " running" : s === "error" ? " error" : "");
+  }
+  const matchEl = $("match");
+  function compPhase(p, secs) {
+    if (!p) { matchEl.hidden = true; return; }
+    matchEl.hidden = false;
+    const s = Math.max(0, Math.ceil(secs)), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, "0");
+    matchEl.className = "pill match " + (p === "auton" ? "auton" : p === "driver" ? "driver" : "");
+    matchEl.textContent = p === "auton" ? `Autonomous ${mm}:${ss} · hands off!` : p === "driver" ? `Driver control ${mm}:${ss}` : p === "pause" ? "Get ready to drive!" : "Match over";
+  }
+  const rt = new window.RoverRuntime.Runtime(sim, {
+    out, status, screenOp, ctrlScreen, compPhase,
+    rumble: () => { const c = $("controller"); c.classList.remove("rumble"); void c.offsetWidth; c.classList.add("rumble"); },
+    error: (line) => { status("error"); markError(line); },
+  });
+
+  // ---------------------------------------------------------------- editor
+  const code = $("code"), gutter = $("gutter");
+  let errLine = null;
+  function renderGutter() {
+    const n = code.value.split("\n").length;
+    let html = "";
+    for (let i = 1; i <= n; i++) html += i === errLine ? `<div class="err">${i}</div>` : `<div>${i}</div>`;
+    gutter.innerHTML = html;
+    gutter.scrollTop = code.scrollTop;
+  }
+  function markError(line) { errLine = line || null; renderGutter(); }
+  code.addEventListener("input", () => { if (errLine) errLine = null; renderGutter(); store.set("code", code.value); });
+  code.addEventListener("scroll", () => (gutter.scrollTop = code.scrollTop));
+  code.addEventListener("keydown", (e) => {
+    const s = code.selectionStart, en = code.selectionEnd, v = code.value;
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const ls = v.lastIndexOf("\n", s - 1) + 1;
+      if (e.shiftKey) { if (v.slice(ls, ls + 4) === "    ") { code.value = v.slice(0, ls) + v.slice(ls + 4); code.selectionStart = code.selectionEnd = Math.max(ls, s - 4); } }
+      else { code.setRangeText("    ", s, en, "end"); }
+      code.dispatchEvent(new Event("input"));
+    } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+      const ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s);
+      let ind = line.match(/^\s*/)[0];
+      if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+      e.preventDefault(); code.setRangeText("\n" + ind, s, en, "end"); code.dispatchEvent(new Event("input"));
+    } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); runCode(); }
+  });
+
+  // examples
+  const exSel = $("example");
+  exSel.innerHTML = `<option value="">Examples from the lessons…</option>` + EXAMPLES.map((x) => `<option value="${x.id}">Lesson ${x.lesson}: ${x.title}</option>`).join("");
+  let undoCode = null, undoTimer = null;
+  exSel.addEventListener("change", () => {
+    const ex = EXAMPLES.find((x) => x.id === exSel.value);
+    if (!ex) return;
+    undoCode = code.value;
+    code.value = ex.code; markError(null); store.set("code", code.value);
+    setScenario(ex.scenario);
+    $("undo").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => ($("undo").hidden = true), 12000);
+    exSel.value = "";
+    out(`Loaded "${ex.title}" and the "${SCENARIOS[ex.scenario].name}" field. Press Run!\n`, "info");
+  });
+  $("undoBtn").addEventListener("click", () => { if (undoCode != null) { code.value = undoCode; renderGutter(); store.set("code", code.value); } $("undo").hidden = true; });
+
+  // ---------------------------------------------------------------- run / stop
+  function resetField() { rt.stop(true); sim.reset(); screenReset(); ctrlScreen("clear"); compPhase(null); status("ready"); }
+  function runCode(src, label) {
+    if (rt.running) rt.stop(true);
+    if ($("autoreset").checked || src) { sim.reset(); }
+    screenReset(); ctrlScreen("clear"); markError(null);
+    out(`\n— ${label || "Run"} at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} —\n`, "info");
+    rt.run(src || code.value);
+  }
+  $("runBtn").addEventListener("click", () => runCode());
+  $("stopBtn").addEventListener("click", () => { rt.stop(); out("Stopped.\n", "info"); });
+  $("clearBtn").addEventListener("click", () => (consoleEl.textContent = ""));
+
+  // drive tab
+  let driveMode = "arcade";
+  function setMode(m) { driveMode = m; $("mode-arcade").setAttribute("aria-pressed", m === "arcade"); $("mode-tank").setAttribute("aria-pressed", m === "tank"); renderKeys(); }
+  $("mode-arcade").addEventListener("click", () => setMode("arcade"));
+  $("mode-tank").addEventListener("click", () => setMode("tank"));
+  $("driveBtn").addEventListener("click", () => {
+    if (rt.running && rt._driving) { rt.stop(); $("driveBtn").textContent = "Start driving"; rt._driving = false; return; }
+    runCode(DRIVE_PROGRAMS[driveMode], driveMode === "arcade" ? "Arcade drive" : "Tank drive");
+    rt._driving = true; $("driveBtn").textContent = "Stop driving";
+    $("controller").focus({ preventScroll: true });
+  });
+  $("driveReset").addEventListener("click", () => { resetField(); $("driveBtn").textContent = "Start driving"; rt._driving = false; });
+  function renderKeys() {
+    const drive = driveMode === "arcade"
+      ? [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]]
+      : [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
+    const rows = [...drive, ["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]];
+    $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
+  }
+  renderKeys();
+  // tabs
+  function showTab(t) {
+    for (const n of ["code", "drive"]) { $("tab-" + n).setAttribute("aria-selected", n === t); $("pane-" + n).hidden = n !== t; }
+    store.set("tab", t);
+  }
+  $("tab-code").addEventListener("click", () => showTab("code"));
+  $("tab-drive").addEventListener("click", () => showTab("drive"));
+
+  // scenario select
+  const scSel = $("scenario");
+  scSel.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
+  function setScenario(k) { scSel.value = k; rt.stop(true); rt._driving = false; $("driveBtn").textContent = "Start driving"; sim.load(k); store.set("scenario", k); $("scenarioDesc").textContent = sim.scenario.desc; screenReset(); compPhase(null); status("ready"); }
+  scSel.addEventListener("change", () => setScenario(scSel.value));
+  $("realism").addEventListener("change", (e) => { sim.realism = e.target.checked; store.set("realism", sim.realism); });
+  $("helpBtn").addEventListener("click", () => { const h = $("help"); h.hidden = !h.hidden; $("helpBtn").setAttribute("aria-expanded", !h.hidden); });
+
+  // ---------------------------------------------------------------- controller input
+  const input = { touch: { 1: 0, 2: 0, 3: 0, 4: 0 }, keys: new Set(), btnTouch: {} };
+  function setupStick(el, ax, ay, label) {
+    const knob = el.querySelector(".knob");
+    let id = null;
+    const move = (e) => {
+      const r = el.getBoundingClientRect(), R = r.width / 2 - 14;
+      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      input.touch[ax] = Math.round((dx / R) * 100); input.touch[ay] = Math.round((-dy / R) * 100);
+    };
+    el.addEventListener("pointerdown", (e) => { id = e.pointerId; el.setPointerCapture(id); move(e); e.preventDefault(); });
+    el.addEventListener("pointermove", (e) => { if (e.pointerId === id) move(e); });
+    const end = (e) => { if (e.pointerId !== id) return; id = null; knob.style.transform = ""; input.touch[ax] = 0; input.touch[ay] = 0; };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  }
+  setupStick($("stickL"), 4, 3); setupStick($("stickR"), 1, 2);
+  document.querySelectorAll(".cbtn").forEach((b) => {
+    const n = b.dataset.b;
+    b.addEventListener("pointerdown", (e) => { input.btnTouch[n] = true; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+    const up = () => (input.btnTouch[n] = false);
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+  });
+  const KEYMAP = { KeyQ: "L1", KeyZ: "L2", KeyE: "R1", KeyC: "R2", KeyI: "X", KeyJ: "Y", KeyL: "A", KeyK: "B", KeyT: "Up", KeyG: "Down", KeyF: "Left", KeyH: "Right" };
+  const DRIVEKEYS = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", ...Object.keys(KEYMAP)];
+  window.addEventListener("keydown", (e) => {
+    if (e.target === code || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    if (DRIVEKEYS.includes(e.code)) { input.keys.add(e.code); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", (e) => input.keys.delete(e.code));
+  window.addEventListener("blur", () => input.keys.clear());
+  $("field").addEventListener("pointerdown", () => $("field").focus({ preventScroll: true }));
+
+  function readGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = Array.from(pads || []).find((p) => p && p.connected);
+    if (!gp) return null;
+    const dz = (v) => (Math.abs(v) < 0.08 ? 0 : v);
+    const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4));
+    return {
+      axis: { 4: dz(gp.axes[0] || 0) * 100, 3: -dz(gp.axes[1] || 0) * 100, 1: dz(gp.axes[2] || 0) * 100, 2: -dz(gp.axes[3] || 0) * 100 },
+      button: { L1: b(4), L2: b(6), R1: b(5), R2: b(7), Up: b(12), Down: b(13), Left: b(14), Right: b(15), X: b(3), Y: b(2), A: b(1), B: b(0) },
+      id: gp.id,
+    };
+  }
+  function updateController() {
+    const k = input.keys, gp = readGamepad();
+    const key = { 3: (k.has("KeyW") ? 100 : 0) - (k.has("KeyS") ? 100 : 0), 4: (k.has("KeyD") ? 100 : 0) - (k.has("KeyA") ? 100 : 0),
+                  2: (k.has("ArrowUp") ? 100 : 0) - (k.has("ArrowDown") ? 100 : 0), 1: (k.has("ArrowRight") ? 100 : 0) - (k.has("ArrowLeft") ? 100 : 0) };
+    for (const a of [1, 2, 3, 4]) rt.ctrl.axis[a] = Math.max(-100, Math.min(100, input.touch[a] + key[a] + (gp ? gp.axis[a] : 0)));
+    for (const n of ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]) {
+      const kb = Object.entries(KEYMAP).some(([code, name]) => name === n && k.has(code));
+      rt.ctrl.button[n] = !!(input.btnTouch[n] || kb || (gp && gp.button[n]));
+    }
+    document.querySelectorAll(".cbtn").forEach((b) => b.classList.toggle("on", !!rt.ctrl.button[b.dataset.b]));
+    $("stickLv").textContent = `axis 3: ${Math.round(rt.ctrl.axis[3])} · axis 4: ${Math.round(rt.ctrl.axis[4])}`;
+    $("stickRv").textContent = `axis 2: ${Math.round(rt.ctrl.axis[2])} · axis 1: ${Math.round(rt.ctrl.axis[1])}`;
+    $("padStatus").textContent = gp ? "Game controller connected" : "Touch · mouse · keys";
+    // show keyboard/gamepad stick positions on the knobs when not touching
+    for (const [el, ax, ay] of [[$("stickL"), 4, 3], [$("stickR"), 1, 2]]) {
+      if (input.touch[ax] || input.touch[ay]) continue;
+      const R = el.getBoundingClientRect().width / 2 - 14;
+      el.querySelector(".knob").style.transform = `translate(${(rt.ctrl.axis[ax] / 100) * R}px, ${(-rt.ctrl.axis[ay] / 100) * R}px)`;
+    }
+  }
+
+  // ---------------------------------------------------------------- field drawing
+  const fc = $("field"), fx = fc.getContext("2d");
+  let theme = {};
+  function readTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ["tile-a", "tile-b", "seam", "wall", "ink", "panel"]) theme[k] = cs.getPropertyValue("--" + k).trim();
+  }
+  readTheme();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
+  new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  function sizeCanvas() {
+    const r = fc.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.max(200, Math.round(r.width * dpr));
+    if (fc.width !== w) { fc.width = w; fc.height = w; }
+  }
+  new ResizeObserver(sizeCanvas).observe(fc);
+  sizeCanvas();
+
+  function drawField() {
+    const W = fc.width, k = W / FIELD;
+    const X = (x) => x * k, Y = (y) => (FIELD - y) * k;
+    fx.setTransform(1, 0, 0, 1, 0, 0);
+    // tiles
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"];
+      fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1);
+    }
+    fx.strokeStyle = theme.seam; fx.lineWidth = Math.max(1, W / 500);
+    for (let i = 1; i < 6; i++) { fx.beginPath(); fx.moveTo(X(i * TILE), 0); fx.lineTo(X(i * TILE), W); fx.moveTo(0, Y(i * TILE)); fx.lineTo(W, Y(i * TILE)); fx.stroke(); }
+    // zones
+    for (const z of sim.zones) {
+      const col = z.color === "RED" ? "rgba(229,57,53," : z.color === "BLUE" ? "rgba(30,136,229," : z.color === "PARK" ? "rgba(255,179,0," : "rgba(255,255,255,";
+      fx.fillStyle = col + "0.28)"; fx.fillRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k);
+      fx.strokeStyle = col + "0.9)"; fx.lineWidth = Math.max(2, W / 260); fx.setLineDash([W / 90, W / 140]);
+      fx.strokeRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k); fx.setLineDash([]);
+      fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle";
+      fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
+    }
+    // walls
+    for (const w of sim.walls) {
+      fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k);
+      fx.strokeStyle = "rgba(0,0,0,.25)"; fx.lineWidth = Math.max(1, W / 600);
+      for (let x = w.x + 60; x < w.x + w.w; x += 120) { fx.beginPath(); fx.moveTo(X(x), Y(w.y + w.h)); fx.lineTo(X(x), Y(w.y)); fx.stroke(); }
+    }
+    // trail
+    if ($("optTrail").checked && sim.trail.length > 1) {
+      fx.strokeStyle = "rgba(255,179,0,.85)"; fx.lineWidth = Math.max(2, W / 300); fx.setLineDash([W / 160, W / 220]);
+      fx.beginPath(); sim.trail.forEach((p, i) => (i ? fx.lineTo(X(p.x), Y(p.y)) : fx.moveTo(X(p.x), Y(p.y)))); fx.lineTo(X(sim.robot.x), Y(sim.robot.y)); fx.stroke(); fx.setLineDash([]);
+    }
+    // cubes (not held)
+    const drawCube = (c, lift) => {
+      const s = CUBE * k * (1 + lift * 0.0025), x = X(c.x), y = Y(c.y);
+      if (lift) { fx.fillStyle = "rgba(0,0,0,.25)"; fx.fillRect(x - s / 2 + lift * k * 0.6, y - s / 2 + lift * k * 0.6, s, s); }
+      fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
+      fx.fillStyle = "rgba(255,255,255,.28)"; fx.beginPath(); fx.roundRect(x - s / 2 + s * 0.12, y - s / 2 + s * 0.12, s * 0.4, s * 0.4, s * 0.1); fx.fill();
+      fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.stroke();
+    };
+    for (const c of sim.cubes) if (c !== sim.robot.held) drawCube(c, 0);
+    // distance beam
+    if ($("optBeam").checked) {
+      sim.distance();
+      const b = sim.beam;
+      fx.strokeStyle = b.hit ? "rgba(229,57,53,.9)" : "rgba(229,57,53,.35)"; fx.lineWidth = Math.max(1.5, W / 450); fx.setLineDash([W / 120, W / 160]);
+      fx.beginPath(); fx.moveTo(X(b.x1), Y(b.y1)); fx.lineTo(X(b.x2), Y(b.y2)); fx.stroke(); fx.setLineDash([]);
+      if (b.hit) { fx.fillStyle = "#e53935"; fx.beginPath(); fx.arc(X(b.x2), Y(b.y2), Math.max(3, W / 180), 0, Math.PI * 2); fx.fill(); }
+    }
+    // robot
+    const r = sim.robot;
+    fx.save();
+    fx.translate(X(r.x), Y(r.y)); fx.rotate((r.h * Math.PI) / 180); fx.scale(k, k);   // local: +y up the screen is forward
+    const hw = BODY.hw, hl = BODY.hl;
+    fx.fillStyle = "rgba(0,0,0,.25)"; fx.beginPath(); fx.roundRect(-hw - 30 + 14, -hl + 18, hw * 2 + 60, hl * 2, 30); fx.fill();
+    fx.fillStyle = "#212121";
+    for (const [wx, wy] of [[-hw - 26, -hl + 20], [hw + 2, -hl + 20], [-hw - 26, hl - 120], [hw + 2, hl - 120]]) { fx.beginPath(); fx.roundRect(wx, wy, 24, 100, 8); fx.fill(); }
+    fx.fillStyle = "#b0bec5"; fx.strokeStyle = "#78909c"; fx.lineWidth = 6;
+    fx.beginPath(); fx.roundRect(-hw, -hl, hw * 2, hl * 2, 22); fx.fill(); fx.stroke();
+    fx.fillStyle = "#90a4ae";
+    for (let yy = -hl + 30; yy < hl - 20; yy += 36) { fx.fillRect(-hw + 14, yy, 12, 12); fx.fillRect(hw - 26, yy, 12, 12); }
+    // brain with a face
+    fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-100, -40, 200, 150, 18); fx.fill();
+    fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-84, -26, 168, 110, 10); fx.fill();
+    fx.fillStyle = "#263238"; for (const ex of [-30, 30]) { fx.beginPath(); fx.arc(ex, 12, 10, 0, Math.PI * 2); fx.fill(); }
+    fx.strokeStyle = "#263238"; fx.lineWidth = 8; fx.beginPath(); fx.arc(0, 30, 34, 0.15 * Math.PI, 0.85 * Math.PI); fx.stroke();
+    // bumper
+    fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.beginPath(); fx.roundRect(-hw + 10, -hl - 14, hw * 2 - 20, 14, 6); fx.fill();
+    // arm + claw (higher arm = bigger, with a longer shadow)
+    const lift = r.arm;
+    const reach = 250 + lift * 0.4;
+    fx.save();
+    fx.fillStyle = "rgba(0,0,0,.22)"; fx.fillRect(-18 + lift * 0.5, -(hl + reach - 120) + lift * 0.5, 36, reach - 40);
+    const armShade = 150 + Math.round(lift);
+    fx.fillStyle = `rgb(${armShade - 20},${armShade},${armShade + 10})`; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5;
+    fx.beginPath(); fx.roundRect(-20, -(hl + reach - 120), 40, reach - 40, 8); fx.fill(); fx.stroke();
+    const tipY = -(hl + reach - 120);
+    const open = (1 - r.claw) * 0.9;
+    fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
+    for (const sgn of [-1, 1]) { fx.beginPath(); fx.moveTo(sgn * 18, tipY + 10); fx.lineTo(sgn * (34 + open * 70), tipY - 70); fx.lineTo(sgn * (24 + open * 40), tipY - 120); fx.stroke(); }
+    fx.restore();
+    fx.fillStyle = "#ff7043"; fx.beginPath(); fx.moveTo(0, -hl + 6); fx.lineTo(18, -hl + 34); fx.lineTo(-18, -hl + 34); fx.fill();
+    fx.restore();
+    if (r.held) drawCube(r.held, 10 + r.arm);
+  }
+
+  // ---------------------------------------------------------------- readouts
+  const ro = $("readouts");
+  function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d) : "—"; }
+  function renderReadouts() {
+    const m = (p) => sim.motors[p];
+    const d = sim.distance();
+    const rows = [
+      ["grp", "Drive motors (ports 1 and 10)"],
+      ["Left position", fmt(sim.motorGet(1, "pos")) + "°"], ["Right position", fmt(sim.motorGet(10, "pos")) + "°"],
+      ["Left / right speed", fmt(sim.motorGet(1, "vel")) + "% / " + fmt(sim.motorGet(10, "vel")) + "%"],
+      ["grp", "Arm and claw (ports 8 and 3)"],
+      ["Arm angle", fmt(sim.robot.arm) + "°"], ["Claw", sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"],
+      ["Arm motor temp", fmt(m(8).temp) + "%"],
+      ["grp", "Sensors"],
+      ["Inertial heading (7)", sim.inertialGet("calibrating") ? "calibrating…" : fmt(sim.heading(), 1) + "°"],
+      ["Distance (5)", d >= 9999 ? "nothing in range" : fmt(d) + " mm"],
+      ["Optical (6)", sim.optical("near") ? sim.optical("color").toLowerCase() + ", hue " + sim.optical("hue") : "nothing near"],
+      ["Bumper (A)", sim.bumper() ? "PRESSED" : "not pressed"],
+    ];
+    ro.innerHTML = rows.map(([a, b]) => (a === "grp" ? `<dt class="grp eyebrow">${b}</dt>` : `<dt>${a}</dt><dd>${b}</dd>`)).join("");
+    const sc = sim.score();
+    $("score").hidden = !sc;
+    if (sc) $("score").textContent = `Score ${sc.total} · base ${sc.base} · color ${sc.color} · auton bonus ${sc.auton} · ${sc.parked ? "parked" : "not parked"}`;
+  }
+
+  // ---------------------------------------------------------------- main loop
+  let last = performance.now(), roTimer = 0, toastTimer = null;
+  function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
+  function frame(now) {
+    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    updateController();
+    while (dt > 1e-6) { const s = Math.min(dt, 0.004); sim.step(s); dt -= s; }
+    rt.tick();
+    for (const e of sim.events) {
+      if (e.type === "hint") out("Hint: " + e.data + "\n", "hint");
+      if (e.type === "grab") toast("Grabbed a " + e.data.toLowerCase() + " cube");
+      if (e.type === "drop") toast("Dropped the " + e.data.toLowerCase() + " cube");
+    }
+    sim.events = [];
+    drawField();
+    roTimer += 1; if (roTimer % 6 === 0) renderReadouts();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- start
+  sim.realism = store.get("realism", true); $("realism").checked = sim.realism;
+  scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
+  code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
+  if (!store.get("code", null)) setScenario("open");
+  renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
+  showTab(store.get("tab", "code"));
+  if (!window.Sk) out("Python couldn't load (Skulpt didn't download). Check your internet connection and reload the page.\n", "error");
+  else out("Welcome! Pick an example from the lessons, or write your own program, then press Run (⌘/Ctrl + Enter).\n", "info");
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

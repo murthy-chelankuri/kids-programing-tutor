@@ -12,6 +12,11 @@ Brain, and **run** it. VEXcode supports three languages:
 | 🐍 **Python** | **This course!** Readable, and matches the Python curriculum |
 | ⚙️ **C++** | Advanced teams who want the most speed and control |
 
+> 🤖 **No robot yet?** Every program in Lessons 9–17 also runs in the
+> course's **[Rover Simulator](simulator/)**, on a virtual field with an
+> on-screen V5 Controller. Pick a lesson from its Examples menu and press
+> Run.
+
 ## Analogy: Writing a Recipe, Then Handing It to the Chef
 
 You write a recipe at home (your computer). Then you hand a copy to the
