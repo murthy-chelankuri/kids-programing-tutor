@@ -76,8 +76,12 @@ VEXcode's Devices screen does on a real robot.
 Press **Driver Skills 60 s** in the Override practice panel and drive
 with the on-screen controller, the keyboard, or a game controller:
 
-- **L1 / L2:** arm up / down
-- **R1 / R2:** pick up / let go (letting go over a goal scores it)
+- **R1 / R2:** arm up / down
+- **L1 / L2:** pick up / let go (letting go over a goal scores it)
+
+> 💡 The controller only works while a driver program is running, just
+> like a real V5. **Driver Skills** and **Practice match** start one for
+> you; in the Drive tab, press **Start driving**.
 
 Do 5 runs and write each score in a table. Your score should climb!
 

@@ -250,13 +250,13 @@
       "", "    # Claw: L1 close, L2 open", "    if controller_1.buttonL1.pressing():", "        claw_motor.spin(FORWARD, 50, PERCENT)",
       "    elif controller_1.buttonL2.pressing():", "        claw_motor.spin(REVERSE, 50, PERCENT)", "    else:", "        claw_motor.stop()");
     if (r.front.type === "intake") mech.push(
-      "", "    # Intake: R1 pulls in, R2 pushes out", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
-      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+      "", "    # Intake: L1 pulls in, L2 pushes out", "    if controller_1.buttonL1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
     if (r.front.type === "manip") mech.push(
-      "", "    # Arm: L1 up, L2 down", "    if controller_1.buttonL1.pressing():", "        arm_motor.spin(FORWARD, 70, PERCENT)",
-      "    elif controller_1.buttonL2.pressing():", "        arm_motor.spin(REVERSE, 70, PERCENT)", "    else:", "        arm_motor.stop()",
-      "", "    # Intake: R1 picks up, R2 lets go (over a goal = score)", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
-      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+      "", "    # Arm: R1 up, R2 down", "    if controller_1.buttonR1.pressing():", "        arm_motor.spin(FORWARD, 70, PERCENT)",
+      "    elif controller_1.buttonR2.pressing():", "        arm_motor.spin(REVERSE, 70, PERCENT)", "    else:", "        arm_motor.stop()",
+      "", "    # Intake: L1 picks up, L2 lets go (over a goal = score)", "    if controller_1.buttonL1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
     const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : r.front.type === "manip" ? ["arm_motor.set_stopping(HOLD)", ""] : [];
     return ["from vex import *", "", "brain = Brain()", "", configCode(r), "",
             "def deadband(value, limit=5):", "    if abs(value) < limit:", "        return 0", "    return value", "",

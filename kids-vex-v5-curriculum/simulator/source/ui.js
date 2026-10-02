@@ -186,8 +186,8 @@
     else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]];
     else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
     if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
-    if (robot.front.type === "intake") rows.push(["R1 / R2", "Intake in / out", "E C"]);
-    if (robot.front.type === "manip") rows.push(["L1 / L2", "Arm up / down", "Q Z"], ["R1 / R2", "Pick up / let go (over a goal = score)", "E C"]);
+    if (robot.front.type === "intake") rows.push(["L1 / L2", "Intake in / out", "Q Z"]);
+    if (robot.front.type === "manip") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Pick up / let go (over a goal = score)", "Q Z"]);
     $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
     $("pane-drive").querySelector(".notice").textContent = `This runs a driver-control program made for "${robot.name}". The Robot tab's config code plus the Lesson 12 example show how it works.`;
   }
@@ -478,6 +478,13 @@
       rt.ctrl.button[n] = !!(input.btnTouch[n] || kb || (gp && gp.button[n]));
     }
     document.querySelectorAll(".cbtn").forEach((b) => b.classList.toggle("on", !!rt.ctrl.button[b.dataset.b]));
+    // using the controller with no program running does nothing (like a real V5): say what to do
+    const active = [1, 2, 3, 4].some((a) => Math.abs(rt.ctrl.axis[a]) > 20) || Object.values(rt.ctrl.button).some(Boolean);
+    if (active && !rt.running && performance.now() - (updateController.hintAt || -1e9) > 8000) {
+      updateController.hintAt = performance.now();
+      toast("Press Start driving first!");
+      out("The controller only works while a driver program is running, just like a real V5. Open the Drive tab and press \"Start driving\" (or Run a program that reads the controller, like the Lesson 12 example).\n", "hint");
+    }
     $("stickLv").textContent = `axis 3: ${Math.round(rt.ctrl.axis[3])} · axis 4: ${Math.round(rt.ctrl.axis[4])}`;
     $("stickRv").textContent = `axis 2: ${Math.round(rt.ctrl.axis[2])} · axis 1: ${Math.round(rt.ctrl.axis[1])}`;
     $("padStatus").textContent = gp ? "Game controller connected" : "Touch · mouse · keys";

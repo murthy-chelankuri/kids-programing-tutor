@@ -283,7 +283,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
           <div class="console" id="console" role="log" aria-live="polite"></div>
         </div>
         <div class="pane" id="pane-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
-          <p class="drive-intro">No code needed. Drive Rover with the controller under the field: drag the joysticks, tap the buttons, use the keyboard, or pair a game controller.</p>
+          <p class="drive-intro">No code needed. <b>Press "Start driving" first</b>, then drive with the controller under the field: drag the joysticks, tap the buttons, use the keyboard (click the field first), or pair a game controller.</p>
           <div class="toolbar">
             <div class="seg" role="group" aria-label="Drive style">
               <button id="mode-arcade" aria-pressed="true">Arcade</button>
@@ -639,13 +639,13 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
       "", "    # Claw: L1 close, L2 open", "    if controller_1.buttonL1.pressing():", "        claw_motor.spin(FORWARD, 50, PERCENT)",
       "    elif controller_1.buttonL2.pressing():", "        claw_motor.spin(REVERSE, 50, PERCENT)", "    else:", "        claw_motor.stop()");
     if (r.front.type === "intake") mech.push(
-      "", "    # Intake: R1 pulls in, R2 pushes out", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
-      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+      "", "    # Intake: L1 pulls in, L2 pushes out", "    if controller_1.buttonL1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
     if (r.front.type === "manip") mech.push(
-      "", "    # Arm: L1 up, L2 down", "    if controller_1.buttonL1.pressing():", "        arm_motor.spin(FORWARD, 70, PERCENT)",
-      "    elif controller_1.buttonL2.pressing():", "        arm_motor.spin(REVERSE, 70, PERCENT)", "    else:", "        arm_motor.stop()",
-      "", "    # Intake: R1 picks up, R2 lets go (over a goal = score)", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
-      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+      "", "    # Arm: R1 up, R2 down", "    if controller_1.buttonR1.pressing():", "        arm_motor.spin(FORWARD, 70, PERCENT)",
+      "    elif controller_1.buttonR2.pressing():", "        arm_motor.spin(REVERSE, 70, PERCENT)", "    else:", "        arm_motor.stop()",
+      "", "    # Intake: L1 picks up, L2 lets go (over a goal = score)", "    if controller_1.buttonL1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
     const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : r.front.type === "manip" ? ["arm_motor.set_stopping(HOLD)", ""] : [];
     return ["from vex import *", "", "brain = Brain()", "", configCode(r), "",
             "def deadband(value, limit=5):", "    if abs(value) < limit:", "        return 0", "    return value", "",
@@ -2650,17 +2650,17 @@ def driver_control():
         turn = deadband(controller_1.axis1.position())
         left_drive.spin(FORWARD, forward + turn, PERCENT)
         right_drive.spin(FORWARD, forward - turn, PERCENT)
-        # Arm: L1 up, L2 down
-        if controller_1.buttonL1.pressing():
+        # Arm: R1 up, R2 down
+        if controller_1.buttonR1.pressing():
             arm_motor.spin(FORWARD, 70, PERCENT)
-        elif controller_1.buttonL2.pressing():
+        elif controller_1.buttonR2.pressing():
             arm_motor.spin(REVERSE, 70, PERCENT)
         else:
             arm_motor.stop()
-        # Intake: R1 picks up, R2 lets go (over a goal = score)
-        if controller_1.buttonR1.pressing():
+        # Intake: L1 picks up, L2 lets go (over a goal = score)
+        if controller_1.buttonL1.pressing():
             intake_motor.spin(FORWARD, 100, PERCENT)
-        elif controller_1.buttonR2.pressing():
+        elif controller_1.buttonL2.pressing():
             intake_motor.spin(REVERSE, 100, PERCENT)
         else:
             intake_motor.stop()
@@ -3228,8 +3228,8 @@ pre_autonomous()
     else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]];
     else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
     if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
-    if (robot.front.type === "intake") rows.push(["R1 / R2", "Intake in / out", "E C"]);
-    if (robot.front.type === "manip") rows.push(["L1 / L2", "Arm up / down", "Q Z"], ["R1 / R2", "Pick up / let go (over a goal = score)", "E C"]);
+    if (robot.front.type === "intake") rows.push(["L1 / L2", "Intake in / out", "Q Z"]);
+    if (robot.front.type === "manip") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Pick up / let go (over a goal = score)", "Q Z"]);
     $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
     $("pane-drive").querySelector(".notice").textContent = `This runs a driver-control program made for "${robot.name}". The Robot tab's config code plus the Lesson 12 example show how it works.`;
   }
@@ -3520,6 +3520,13 @@ pre_autonomous()
       rt.ctrl.button[n] = !!(input.btnTouch[n] || kb || (gp && gp.button[n]));
     }
     document.querySelectorAll(".cbtn").forEach((b) => b.classList.toggle("on", !!rt.ctrl.button[b.dataset.b]));
+    // using the controller with no program running does nothing (like a real V5): say what to do
+    const active = [1, 2, 3, 4].some((a) => Math.abs(rt.ctrl.axis[a]) > 20) || Object.values(rt.ctrl.button).some(Boolean);
+    if (active && !rt.running && performance.now() - (updateController.hintAt || -1e9) > 8000) {
+      updateController.hintAt = performance.now();
+      toast("Press Start driving first!");
+      out("The controller only works while a driver program is running, just like a real V5. Open the Drive tab and press \"Start driving\" (or Run a program that reads the controller, like the Lesson 12 example).\n", "hint");
+    }
     $("stickLv").textContent = `axis 3: ${Math.round(rt.ctrl.axis[3])} · axis 4: ${Math.round(rt.ctrl.axis[4])}`;
     $("stickRv").textContent = `axis 2: ${Math.round(rt.ctrl.axis[2])} · axis 1: ${Math.round(rt.ctrl.axis[1])}`;
     $("padStatus").textContent = gp ? "Game controller connected" : "Touch · mouse · keys";

@@ -425,17 +425,17 @@ def driver_control():
         turn = deadband(controller_1.axis1.position())
         left_drive.spin(FORWARD, forward + turn, PERCENT)
         right_drive.spin(FORWARD, forward - turn, PERCENT)
-        # Arm: L1 up, L2 down
-        if controller_1.buttonL1.pressing():
+        # Arm: R1 up, R2 down
+        if controller_1.buttonR1.pressing():
             arm_motor.spin(FORWARD, 70, PERCENT)
-        elif controller_1.buttonL2.pressing():
+        elif controller_1.buttonR2.pressing():
             arm_motor.spin(REVERSE, 70, PERCENT)
         else:
             arm_motor.stop()
-        # Intake: R1 picks up, R2 lets go (over a goal = score)
-        if controller_1.buttonR1.pressing():
+        # Intake: L1 picks up, L2 lets go (over a goal = score)
+        if controller_1.buttonL1.pressing():
             intake_motor.spin(FORWARD, 100, PERCENT)
-        elif controller_1.buttonR2.pressing():
+        elif controller_1.buttonL2.pressing():
             intake_motor.spin(REVERSE, 100, PERCENT)
         else:
             intake_motor.stop()
