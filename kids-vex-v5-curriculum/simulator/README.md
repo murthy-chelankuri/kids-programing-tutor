@@ -39,6 +39,17 @@ Design your own VEX V5 robot and practice the course's Python code
   and a **Devices** panel with live motor and sensor readings
 - **Examples from Lessons 9–17**, each with its matching field
 
+## More room for the field
+
+- **Focus field** (above the field) hides both side panels, makes the
+  field as big as the screen, and floats the controller over the field
+  (tap **Controller** to hide it). **Esc** exits.
+- **Fullscreen** does the same and also fills the whole screen (on an
+  iPad this depends on Safari).
+- **Panels: Code / Brain** in the header hide just one side.
+- **Start driving / Practice match / Stop** buttons sit right above the
+  field, so you don't need the side panels while driving.
+
 ## Opening it
 
 Open **[index.html](index.html)** in Safari or Chrome on a Mac or iPad

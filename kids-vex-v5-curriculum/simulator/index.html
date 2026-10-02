@@ -181,6 +181,34 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
 .small { font-size: 12.5px; color: var(--soft); }
 .importbox { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; background: var(--code-bg); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; }
 
+/* layout: collapsible panels and focus mode */
+.small-seg button { padding: 4px 10px; font-size: 13px; }
+.quickbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px 0; }
+.quickbar .btn { padding: 5px 12px; font-size: 14px; }
+main.grid.hide-left > .col:first-child { display: none; }
+main.grid.hide-right > .col.side { display: none !important; }
+main.grid.hide-left:not(.hide-right) { grid-template-columns: minmax(360px, 1.6fr) minmax(250px, .72fr); }
+main.grid.hide-right:not(.hide-left) { grid-template-columns: minmax(330px, 1fr) minmax(360px, 1.4fr); }
+main.grid.hide-left.hide-right { grid-template-columns: minmax(0, 1fr); }
+main.grid.focus #compCard, main.grid.focus #ctlCard { display: none; }
+main.grid.focus canvas#field3d { aspect-ratio: auto; width: 100%; height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 320px; }
+main.grid.focus canvas#field { width: min(100%, calc(100vh - 190px)); width: min(100%, calc(100dvh - 190px)); margin-inline: auto; }
+main.grid.focus .field-opts { display: none; }
+.app.is-fullscreen header.bar, .app.is-fullscreen #help { display: none; }
+.app.is-fullscreen main.grid.focus canvas#field3d { height: calc(100vh - 110px); height: calc(100dvh - 110px); }
+.app.is-fullscreen main.grid.focus canvas#field { width: min(100%, calc(100vh - 110px)); width: min(100%, calc(100dvh - 110px)); }
+.ctl-overlay { position: absolute; left: 50%; bottom: 10px; width: min(560px, 96%); transform: translateX(-50%) scale(.78); transform-origin: bottom center; opacity: .94; z-index: 3; }
+.ctl-overlay .controller { margin: 0; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.mini-score { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 0; border-radius: 999px; overflow: hidden; font-family: var(--font-display); font-weight: 700; font-size: 18px; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; z-index: 2; }
+.mini-score span { padding: 4px 14px; color: #fff; font-variant-numeric: tabular-nums; }
+.mini-score .r { background: #c62828; } .mini-score .b { background: #1565c0; }
+@media (max-width: 1180px) {
+  main.grid.hide-left:not(.hide-right) { grid-template-columns: minmax(0, 1fr); }
+  main.grid.hide-left:not(.hide-right) > .col.side { grid-column: auto; }
+  main.grid.hide-right:not(.hide-left) { grid-template-columns: minmax(320px, 1fr) minmax(340px, 1fr); }
+}
+@media (max-width: 760px) { main.grid.hide-right:not(.hide-left) { grid-template-columns: 1fr; } }
+
 /* competition */
 .comp { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -225,6 +253,8 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     <label class="ctl" for="scenario">Field
       <select id="scenario"></select></label>
     <label class="chk ctl" title="Real robots never drive perfectly straight. Turn this off for a perfect robot."><input type="checkbox" id="realism" checked> Real-world wobble</label>
+    <div class="ctl" role="group" aria-label="Show panels">Panels
+      <div class="seg small-seg"><button id="panelLeft" aria-pressed="true" title="Show or hide the Robot / Code / Drive panel">Code</button><button id="panelRight" aria-pressed="true" title="Show or hide the Brain and Devices panel">Brain</button></div></div>
     <button class="btn ghost" id="helpBtn" aria-expanded="false" aria-controls="help">How it works</button>
   </header>
 
@@ -322,8 +352,16 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
             <button id="view-chase" aria-pressed="false">Chase cam</button>
             <button id="view-2d" aria-pressed="false">2D map</button>
           </div>
+          <button class="btn" id="focusBtn" aria-pressed="false" title="Hide the side panels and make the field as big as possible (Esc to exit)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Focus field</button>
+          <button class="btn ghost" id="fsBtn" title="Fill the whole screen">Fullscreen</button>
+          <button class="btn ghost" id="ctlToggle" aria-pressed="true" hidden title="Show or hide the floating controller">Controller</button>
           <span class="sp"></span>
           <button class="btn ghost" id="camReset" style="padding:4px 8px;font-size:13px">Reset camera</button>
+        </div>
+        <div class="quickbar">
+          <button class="btn primary" id="quickDrive">Start driving</button>
+          <button class="btn" id="quickMatch" hidden>Practice match</button>
+          <button class="btn" id="quickStop">Stop</button>
         </div>
         <div class="field-wrap">
           <canvas id="field3d" tabindex="0" aria-label="3D view of the field and robot"></canvas>
@@ -331,6 +369,8 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
           <div class="hud"><span class="pill" id="status"><span class="dot"></span><span id="statusText">Ready</span></span><span class="pill match" id="match" hidden></span></div>
           <div class="score"><span class="pill" id="score" hidden></span></div>
           <div class="toast"><span class="pill" id="toast"></span></div>
+          <div class="mini-score" id="miniScore" hidden></div>
+          <div class="ctl-overlay" id="ctlOverlay" hidden></div>
         </div>
         <div class="field-opts">
           <label class="chk"><input type="checkbox" id="optTrail" checked> Path trail</label>
@@ -339,7 +379,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
           <span id="scenarioDesc"></span>
         </div>
       </section>
-      <section class="card">
+      <section class="card" id="ctlCard">
         <div class="card-h"><h2>V5 Controller</h2><span class="sp"></span><span class="eyebrow" id="padStatus">Touch · mouse · keys</span></div>
         <div class="controller" id="controller" tabindex="0" aria-label="V5 Controller">
           <div class="shoulders">
@@ -3547,6 +3587,7 @@ pre_autonomous()
     $("field3d").hidden = v === "2d"; $("field").hidden = v !== "2d";
     if (v3d && v !== "2d") v3d.setMode(v);
     $("camReset").hidden = v !== "orbit";
+    if (typeof fitField === "function") setTimeout(fitField, 0);
   }
   for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
   $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
@@ -3737,6 +3778,66 @@ pre_autonomous()
       row("Midfield (8 per robot)", sc.red.park, sc.blue.park) + row("Autonomous bonus", sc.red.auto, sc.blue.auto);
     $("compNote").textContent = finalScore ? "Final score of the last run." : sim.phase ? "Live score." : "Live score (midfield counts robots inside it right now).";
   }
+
+  // ---------------------------------------------------------------- layout: panels, focus mode, fullscreen
+  const grid = document.querySelector("main.grid"), app = document.querySelector(".app");
+  const ctlEl = $("controller"), ctlHome = ctlEl.parentElement;
+  let layout = Object.assign({ left: true, right: true, focus: false, overlay: true }, store.get("layout", {}));
+  function applyLayout() {
+    const left = layout.focus ? false : layout.left, right = layout.focus ? false : layout.right;
+    grid.classList.toggle("hide-left", !left); grid.classList.toggle("hide-right", !right); grid.classList.toggle("focus", layout.focus);
+    $("panelLeft").setAttribute("aria-pressed", left); $("panelRight").setAttribute("aria-pressed", right);
+    $("focusBtn").setAttribute("aria-pressed", layout.focus);
+    $("focusBtn").lastChild.textContent = layout.focus ? "Exit focus" : "Focus field";
+    $("ctlToggle").hidden = !layout.focus; $("ctlToggle").setAttribute("aria-pressed", layout.overlay);
+    const overlayOn = layout.focus && layout.overlay;
+    $("ctlOverlay").hidden = !overlayOn;
+    if (overlayOn && ctlEl.parentElement !== $("ctlOverlay")) $("ctlOverlay").appendChild(ctlEl);
+    if (!overlayOn && ctlEl.parentElement !== ctlHome) ctlHome.appendChild(ctlEl);
+    store.set("layout", layout);
+    fitField();
+  }
+  // in focus mode, make the field exactly as tall as the space left on screen (works in any orientation)
+  function fitField() {
+    const c3 = $("field3d"), c2 = $("field");
+    if (!layout.focus) { c3.style.height = ""; c2.style.width = ""; return; }
+    const el = view === "2d" ? c2 : c3;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const h = Math.max(300, Math.floor(window.innerHeight - top - 14));
+    c3.style.height = h + "px";
+    c2.style.width = Math.min(c2.parentElement.clientWidth - 20, h) + "px";
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(fitField));
+  window.addEventListener("orientationchange", () => setTimeout(fitField, 300));
+  document.addEventListener("fullscreenchange", () => setTimeout(fitField, 100));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(fitField, 100));
+  $("panelLeft").addEventListener("click", () => { if (layout.focus) layout.focus = false; layout.left = !grid.classList.contains("hide-left") ? false : true; applyLayout(); });
+  $("panelRight").addEventListener("click", () => { if (layout.focus) layout.focus = false; layout.right = !grid.classList.contains("hide-right") ? false : true; applyLayout(); });
+  $("focusBtn").addEventListener("click", () => { layout.focus = !layout.focus; applyLayout(); if (!layout.focus) exitFullscreen(); });
+  $("ctlToggle").addEventListener("click", () => { layout.overlay = !layout.overlay; applyLayout(); });
+  function exitFullscreen() { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+  $("fsBtn").addEventListener("click", () => {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { exitFullscreen(); return; }
+    layout.focus = true; applyLayout();
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) { toast("Fullscreen isn't available here, but focus mode is on"); return; }
+    try { const r = req.call(el); if (r && r.catch) r.catch(() => toast("Fullscreen isn't available here, but focus mode is on")); } catch (e) { toast("Fullscreen isn't available here, but focus mode is on"); }
+  });
+  const onFs = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); app.classList.toggle("is-fullscreen", on); $("fsBtn").textContent = on ? "Exit fullscreen" : "Fullscreen"; };
+  document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && layout.focus && !(document.fullscreenElement || document.webkitFullscreenElement)) { layout.focus = false; applyLayout(); } });
+  // quick actions above the field
+  $("quickDrive").addEventListener("click", () => $("driveBtn").click());
+  $("quickStop").addEventListener("click", () => { rt.stop(); rt._driving = false; $("driveBtn").textContent = "Start driving"; compMode = null; out("Stopped.\n", "info"); });
+  $("quickMatch").addEventListener("click", () => startMatch("match"));
+  function renderQuick() {
+    $("quickDrive").textContent = rt.running && rt._driving ? "Stop driving" : "Start driving";
+    $("quickMatch").hidden = sim.scenarioKey !== "override";
+    const ms = $("miniScore");
+    ms.hidden = !(layout.focus && sim.scenarioKey === "override");
+    if (!ms.hidden) { const sc = finalScore || sim.overrideScore(); ms.innerHTML = `<span class="r">RED ${sc.red.total}</span><span class="b">BLUE ${sc.blue.total}</span>`; }
+  }
   // ---------------------------------------------------------------- main loop
   let last = performance.now(), tick = 0, toastTimer = null;
   function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
@@ -3754,7 +3855,7 @@ pre_autonomous()
     sim.events = [];
     if (view === "2d" || !v3d) draw2D();
     else v3d.update(sim, { trail: $("optTrail").checked, beam: $("optBeam").checked, follow: $("optFollow").checked });
-    if (++tick % 6 === 0) { renderDevices(); renderComp(); }
+    if (++tick % 6 === 0) { renderDevices(); renderComp(); renderQuick(); }
     requestAnimationFrame(frame);
   }
 
@@ -3763,7 +3864,7 @@ pre_autonomous()
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
-  renderRobotList(); renderBuilder(); renderKeys(); setView(view);
+  renderRobotList(); renderBuilder(); renderKeys(); setView(view); applyLayout();
   showTab(store.get("tab", "code"));
   if (!window.Sk) out("Python couldn't load (Skulpt didn't download). Check your internet connection and reload the page.\n", "error");
   else out(`Welcome! You're using "${robot.name}". Build your own robot in the Robot tab, pick an example, or write a program, then press Run (⌘/Ctrl + Enter).\n`, "info");

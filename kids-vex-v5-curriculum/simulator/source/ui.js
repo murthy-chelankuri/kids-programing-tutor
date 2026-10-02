@@ -505,6 +505,7 @@
     $("field3d").hidden = v === "2d"; $("field").hidden = v !== "2d";
     if (v3d && v !== "2d") v3d.setMode(v);
     $("camReset").hidden = v !== "orbit";
+    if (typeof fitField === "function") setTimeout(fitField, 0);
   }
   for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
   $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
@@ -695,6 +696,66 @@
       row("Midfield (8 per robot)", sc.red.park, sc.blue.park) + row("Autonomous bonus", sc.red.auto, sc.blue.auto);
     $("compNote").textContent = finalScore ? "Final score of the last run." : sim.phase ? "Live score." : "Live score (midfield counts robots inside it right now).";
   }
+
+  // ---------------------------------------------------------------- layout: panels, focus mode, fullscreen
+  const grid = document.querySelector("main.grid"), app = document.querySelector(".app");
+  const ctlEl = $("controller"), ctlHome = ctlEl.parentElement;
+  let layout = Object.assign({ left: true, right: true, focus: false, overlay: true }, store.get("layout", {}));
+  function applyLayout() {
+    const left = layout.focus ? false : layout.left, right = layout.focus ? false : layout.right;
+    grid.classList.toggle("hide-left", !left); grid.classList.toggle("hide-right", !right); grid.classList.toggle("focus", layout.focus);
+    $("panelLeft").setAttribute("aria-pressed", left); $("panelRight").setAttribute("aria-pressed", right);
+    $("focusBtn").setAttribute("aria-pressed", layout.focus);
+    $("focusBtn").lastChild.textContent = layout.focus ? "Exit focus" : "Focus field";
+    $("ctlToggle").hidden = !layout.focus; $("ctlToggle").setAttribute("aria-pressed", layout.overlay);
+    const overlayOn = layout.focus && layout.overlay;
+    $("ctlOverlay").hidden = !overlayOn;
+    if (overlayOn && ctlEl.parentElement !== $("ctlOverlay")) $("ctlOverlay").appendChild(ctlEl);
+    if (!overlayOn && ctlEl.parentElement !== ctlHome) ctlHome.appendChild(ctlEl);
+    store.set("layout", layout);
+    fitField();
+  }
+  // in focus mode, make the field exactly as tall as the space left on screen (works in any orientation)
+  function fitField() {
+    const c3 = $("field3d"), c2 = $("field");
+    if (!layout.focus) { c3.style.height = ""; c2.style.width = ""; return; }
+    const el = view === "2d" ? c2 : c3;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const h = Math.max(300, Math.floor(window.innerHeight - top - 14));
+    c3.style.height = h + "px";
+    c2.style.width = Math.min(c2.parentElement.clientWidth - 20, h) + "px";
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(fitField));
+  window.addEventListener("orientationchange", () => setTimeout(fitField, 300));
+  document.addEventListener("fullscreenchange", () => setTimeout(fitField, 100));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(fitField, 100));
+  $("panelLeft").addEventListener("click", () => { if (layout.focus) layout.focus = false; layout.left = !grid.classList.contains("hide-left") ? false : true; applyLayout(); });
+  $("panelRight").addEventListener("click", () => { if (layout.focus) layout.focus = false; layout.right = !grid.classList.contains("hide-right") ? false : true; applyLayout(); });
+  $("focusBtn").addEventListener("click", () => { layout.focus = !layout.focus; applyLayout(); if (!layout.focus) exitFullscreen(); });
+  $("ctlToggle").addEventListener("click", () => { layout.overlay = !layout.overlay; applyLayout(); });
+  function exitFullscreen() { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+  $("fsBtn").addEventListener("click", () => {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { exitFullscreen(); return; }
+    layout.focus = true; applyLayout();
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) { toast("Fullscreen isn't available here, but focus mode is on"); return; }
+    try { const r = req.call(el); if (r && r.catch) r.catch(() => toast("Fullscreen isn't available here, but focus mode is on")); } catch (e) { toast("Fullscreen isn't available here, but focus mode is on"); }
+  });
+  const onFs = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); app.classList.toggle("is-fullscreen", on); $("fsBtn").textContent = on ? "Exit fullscreen" : "Fullscreen"; };
+  document.addEventListener("fullscreenchange", onFs); document.addEventListener("webkitfullscreenchange", onFs);
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && layout.focus && !(document.fullscreenElement || document.webkitFullscreenElement)) { layout.focus = false; applyLayout(); } });
+  // quick actions above the field
+  $("quickDrive").addEventListener("click", () => $("driveBtn").click());
+  $("quickStop").addEventListener("click", () => { rt.stop(); rt._driving = false; $("driveBtn").textContent = "Start driving"; compMode = null; out("Stopped.\n", "info"); });
+  $("quickMatch").addEventListener("click", () => startMatch("match"));
+  function renderQuick() {
+    $("quickDrive").textContent = rt.running && rt._driving ? "Stop driving" : "Start driving";
+    $("quickMatch").hidden = sim.scenarioKey !== "override";
+    const ms = $("miniScore");
+    ms.hidden = !(layout.focus && sim.scenarioKey === "override");
+    if (!ms.hidden) { const sc = finalScore || sim.overrideScore(); ms.innerHTML = `<span class="r">RED ${sc.red.total}</span><span class="b">BLUE ${sc.blue.total}</span>`; }
+  }
   // ---------------------------------------------------------------- main loop
   let last = performance.now(), tick = 0, toastTimer = null;
   function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
@@ -712,7 +773,7 @@
     sim.events = [];
     if (view === "2d" || !v3d) draw2D();
     else v3d.update(sim, { trail: $("optTrail").checked, beam: $("optBeam").checked, follow: $("optFollow").checked });
-    if (++tick % 6 === 0) { renderDevices(); renderComp(); }
+    if (++tick % 6 === 0) { renderDevices(); renderComp(); renderQuick(); }
     requestAnimationFrame(frame);
   }
 
@@ -721,7 +782,7 @@
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
-  renderRobotList(); renderBuilder(); renderKeys(); setView(view);
+  renderRobotList(); renderBuilder(); renderKeys(); setView(view); applyLayout();
   showTab(store.get("tab", "code"));
   if (!window.Sk) out("Python couldn't load (Skulpt didn't download). Check your internet connection and reload the page.\n", "error");
   else out(`Welcome! You're using "${robot.name}". Build your own robot in the Robot tab, pick an example, or write a program, then press Run (⌘/Ctrl + Enter).\n`, "info");
