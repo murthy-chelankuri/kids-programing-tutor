@@ -187,6 +187,7 @@
     else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
     if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
     if (robot.front.type === "intake") rows.push(["R1 / R2", "Intake in / out", "E C"]);
+    if (robot.front.type === "manip") rows.push(["L1 / L2", "Arm up / down", "Q Z"], ["R1 / R2", "Pick up / let go (over a goal = score)", "E C"]);
     $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
     $("pane-drive").querySelector(".notice").textContent = `This runs a driver-control program made for "${robot.name}". The Robot tab's config code plus the Lesson 12 example show how it works.`;
   }
@@ -199,7 +200,7 @@
   // scenario select
   const scSel = $("scenario");
   scSel.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
-  function setScenario(k) { scSel.value = k; rt.stop(true); rt._driving = false; $("driveBtn").textContent = "Start driving"; sim.load(k); store.set("scenario", k); $("scenarioDesc").textContent = sim.scenario.desc; screenReset(); compPhase(null); status("ready"); }
+  function setScenario(k) { scSel.value = k; rt.stop(true); finalScore = null; sim.noOpponents = false; rt._driving = false; $("driveBtn").textContent = "Start driving"; sim.load(k); store.set("scenario", k); $("scenarioDesc").textContent = sim.scenario.desc; screenReset(); compPhase(null); status("ready"); }
   scSel.addEventListener("change", () => setScenario(scSel.value));
   $("realism").addEventListener("change", (e) => { sim.realism = e.target.checked; store.set("realism", sim.realism); });
   $("helpBtn").addEventListener("click", () => { const h = $("help"); h.hidden = !h.hidden; $("helpBtn").setAttribute("aria-expanded", !h.hidden); });
@@ -271,15 +272,16 @@
       </div>
       <div class="bsec">
         <h3>Front mechanism</h3>
-        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
-        ${f.type === "claw" ? `
+        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
+        ${f.type === "claw" || f.type === "manip" ? `
         <div class="brow"><b style="min-width:3.5em">Arm</b><select data-k="aport" class="${bad(f.arm.port)}" aria-label="Arm port">${portOpts(f.arm.port)}</select><select data-k="acart" aria-label="Arm cartridge">${cartOpts(f.arm.cart)}</select>
           <label>motor <select data-k="adriving">${gearOpts(f.arm.driving)}</select> → arm <select data-k="adriven">${gearOpts(f.arm.driven)}</select></label>
-          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>` : ""}
+        ${f.type === "claw" ? `
         <div class="brow"><b style="min-width:3.5em">Claw</b><select data-k="cport" class="${bad(f.claw.port)}" aria-label="Claw port">${portOpts(f.claw.port)}</select><select data-k="ccart" aria-label="Claw cartridge">${cartOpts(f.claw.cart)}</select></div>` : ""}
-        ${f.type === "intake" ? `
+        ${f.type === "intake" || f.type === "manip" ? `
         <div class="brow"><b style="min-width:3.5em">Intake</b><select data-k="iport" class="${bad(f.intake.port)}" aria-label="Intake port">${portOpts(f.intake.port)}</select><select data-k="icart" aria-label="Intake cartridge">${cartOpts(f.intake.cart)}</select>
-          <span class="small">Spin FORWARD to pull cubes in (holds 2), REVERSE to push them out.</span></div>` : ""}
+          <span class="small">${f.type === "manip" ? "At the end of the arm. Spin FORWARD with the arm down to pick up a pin or cup (holds 1 of each); REVERSE to let go. Over a goal with the arm high enough, that scores it." : "Spin FORWARD to pull pieces in, REVERSE to push them out."}</span></div>` : ""}
       </div>
       <div class="bsec">
         <h3>Sensors</h3>
@@ -523,16 +525,50 @@
       fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle"; fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
     }
     for (const w of sim.walls) { fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k); }
+    if (sim.midfield) {
+      const mf = sim.midfield;
+      fx.strokeStyle = "rgba(255,255,255,.9)"; fx.lineWidth = Math.max(2, W / 250); fx.strokeRect(X(mf.x), Y(mf.y + mf.h), mf.w * k, mf.h * k);
+      fx.setLineDash([W / 100, W / 120]); fx.beginPath(); fx.moveTo(X(sim.autonLine), 0); fx.lineTo(X(sim.autonLine), W); fx.stroke(); fx.setLineDash([]);
+      for (const g of sim.goals) {
+        fx.fillStyle = g.color === "red" ? "#e53935" : g.color === "blue" ? "#1e88e5" : "#616161";
+        fx.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; const px = X(g.x) + Math.cos(a) * g.r * k, py = Y(g.y) + Math.sin(a) * g.r * k; i ? fx.lineTo(px, py) : fx.moveTo(px, py); } fx.closePath(); fx.fill();
+        fx.fillStyle = "#fff"; fx.font = `700 ${Math.max(9, W / 60)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle";
+        fx.fillText(`${g.stack.length}/${g.cap}`, X(g.x), Y(g.y));
+      }
+      for (const t of sim.toggles) { fx.fillStyle = t.state === "red" ? "#e53935" : t.state === "blue" ? "#1e88e5" : "#fdd835"; fx.fillRect(X(t.x) - 100 * k, Y(t.y) - 45 * k, 200 * k, 90 * k); fx.strokeStyle = "#263238"; fx.lineWidth = 2; fx.strokeRect(X(t.x) - 100 * k, Y(t.y) - 45 * k, 200 * k, 90 * k); }
+    }
     if ($("optTrail").checked && sim.trail.length > 1) {
       fx.strokeStyle = "rgba(255,179,0,.85)"; fx.lineWidth = Math.max(2, W / 300); fx.setLineDash([W / 160, W / 220]);
       fx.beginPath(); sim.trail.forEach((p, i) => (i ? fx.lineTo(X(p.x), Y(p.y)) : fx.moveTo(X(p.x), Y(p.y)))); fx.lineTo(X(sim.robot.x), Y(sim.robot.y)); fx.stroke(); fx.setLineDash([]);
     }
+    const HALF = { red: "#e53935", blue: "#1e88e5", yellow: "#fdd835" };
     const drawCube = (c, lift) => {
-      const s = CUBE * k * (1 + lift * 0.0025), x = X(c.x), y = Y(c.y);
+      const x = X(c.x), y = Y(c.y);
+      if (c.kind === "pin") {
+        const h = window.RoverSim.PIN_HALVES[c.color], R = 26 * k * (1 + lift * 0.003);
+        fx.fillStyle = HALF[h[0]]; fx.beginPath(); fx.arc(x, y, R, Math.PI / 2, Math.PI * 1.5); fx.fill();
+        fx.fillStyle = HALF[h[1]]; fx.beginPath(); fx.arc(x, y, R, -Math.PI / 2, Math.PI / 2); fx.fill();
+        fx.strokeStyle = "rgba(0,0,0,.45)"; fx.lineWidth = Math.max(1, W / 600); fx.beginPath(); fx.arc(x, y, R, 0, Math.PI * 2); fx.stroke();
+        return;
+      }
+      if (c.kind === "cup") {
+        const R = 40 * k;
+        fx.fillStyle = c.side === "solid" ? "#78909c" : "rgba(227,242,253,.85)"; fx.beginPath(); fx.arc(x, y, R, 0, Math.PI * 2); fx.fill();
+        fx.strokeStyle = "rgba(0,0,0,.4)"; fx.lineWidth = Math.max(1, W / 600); fx.stroke();
+        fx.beginPath(); fx.arc(x, y, R * 0.45, 0, Math.PI * 2); fx.stroke();
+        return;
+      }
+      const s = CUBE * k * (1 + lift * 0.0025);
       fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
       fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.stroke();
     };
-    for (const c of sim.cubes) if (c !== sim.robot.held && !c.stored) drawCube(c, 0);
+    for (const c of sim.cubes) if (c !== sim.robot.held && !c.stored && c.goal == null) drawCube(c, 0);
+    for (const op of sim.opponents) {
+      fx.save(); fx.translate(X(op.x), Y(op.y)); fx.rotate((op.h * Math.PI) / 180);
+      fx.fillStyle = "#1e88e5"; fx.strokeStyle = "#0d47a1"; fx.lineWidth = 3; fx.beginPath(); fx.roundRect(-op.hw * k, -op.hl * k, op.hw * 2 * k, op.hl * 2 * k, 10 * k); fx.fill(); fx.stroke();
+      fx.fillStyle = "#fff"; fx.beginPath(); fx.moveTo(0, -op.hl * k + 4); fx.lineTo(14 * k, -op.hl * k + 30 * k); fx.lineTo(-14 * k, -op.hl * k + 30 * k); fx.fill();
+      fx.restore();
+    }
     if ($("optBeam").checked) for (const s of robot.sensors) {
       if (s.type !== "distance") continue;
       sim.distance(s.port); const b = sim.beams[s.port]; if (!b) continue;
@@ -556,6 +592,11 @@
       for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }
     }
     if (robot.front.type === "intake") { fx.fillStyle = "#2e7d32"; fx.beginPath(); fx.roundRect(-hw * 0.7, -hl - 60, hw * 1.4, 40, 14); fx.fill(); }
+    if (robot.front.type === "manip") {
+      const reach = 160 + r.arm * 0.6, tip = -(hl + reach - 120);
+      fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-22, tip, 44, reach - 40, 8); fx.fill(); fx.stroke();
+      fx.fillStyle = "#2e7d32"; fx.beginPath(); fx.roundRect(-70, tip - 40, 140, 36, 12); fx.fill();
+    }
     if (robot.sensors.some((s) => (s.type === "bumper" || s.type === "limit") && s.mount === "front")) { fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.fillRect(-hw + 10, -hl - 14, hw * 2 - 20, 12); }
     fx.fillStyle = "#ff7043"; fx.beginPath(); fx.moveTo(0, -hl + 6); fx.lineTo(18, -hl + 34); fx.lineTo(-18, -hl + 34); fx.fill();
     fx.restore();
@@ -588,13 +629,65 @@
     }
     if (robot.front.type === "claw") rows.push(`<dt class="grp eyebrow">Arm and claw</dt>`, `<dt>Arm angle</dt><dd>${fmt(sim.robot.arm)}°</dd>`,
       `<dt>Claw</dt><dd>${sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"}</dd>`);
-    if (robot.front.type === "intake") rows.push(`<dt class="grp eyebrow">Intake</dt>`, `<dt>Cubes inside</dt><dd>${sim.robot.stored.length} / 2</dd>`);
+    if (robot.front.type === "intake" || robot.front.type === "manip") rows.push(`<dt class="grp eyebrow">${robot.front.type === "manip" ? "Arm + intake" : "Intake"}</dt>`,
+      ...(robot.front.type === "manip" ? [`<dt>Arm angle</dt><dd>${fmt(sim.robot.arm)}°</dd>`] : []),
+      `<dt>Holding</dt><dd>${sim.robot.stored.length ? sim.robot.stored.map((c) => sim.pieceName(c)).join(", ") : "nothing"}</dd>`);
     ro.innerHTML = rows.join("");
     const sc = sim.score();
     $("score").hidden = !sc;
     if (sc) $("score").textContent = `Score ${sc.total} · base ${sc.base} · color ${sc.color} · auton bonus ${sc.auton} · ${sc.parked ? "parked" : "not parked"}`;
   }
 
+
+  // ---------------------------------------------------------------- competition panel (Override)
+  const compCard = $("compCard");
+  let finalScore = null, compMode = null;
+  sim.aiLevel = store.get("ai", "medium"); $("aiLevel").value = sim.aiLevel;
+  $("aiLevel").addEventListener("change", (e) => { store.set("ai", e.target.value); rt.stop(true); sim.noOpponents = false; sim.setAI(e.target.value); finalScore = null; });
+  function hasCompetition(src) { return /Competition\s*\(/.test(src); }
+  function startMatch(kind) {
+    finalScore = null; compMode = kind;
+    if (sim.scenarioKey !== "override") setScenario("override");
+    sim.noOpponents = kind !== "match";
+    sim.load("override");
+    const src = code.value;
+    if (kind === "match") {
+      const prog = hasCompetition(src) ? src : RB.competitionProgram(robot, driveMode);
+      if (!hasCompetition(src)) out("Your program has no Competition(...), so this match uses a driving-only program: drive with the controller.\n", "info");
+      screenReset(); out(`\n— Practice match: "${robot.name}" vs ${sim.aiLevel === "off" ? "no opponent" : sim.aiLevel + " computer opponent"} —\n`, "info");
+      rt.run(prog, {});
+    } else if (kind === "driver") {
+      screenReset(); out(`\n— Driver Skills (60 s): "${robot.name}" —\n`, "info");
+      rt.run(RB.driveProgram(robot, driveMode), { timeLimit: { phase: "driver", secs: 60 } });
+      $("controller").focus({ preventScroll: true });
+    } else {
+      screenReset(); out(`\n— Autonomous Coding Skills (60 s): "${robot.name}" —\n`, "info");
+      rt.run(src, hasCompetition(src) ? { phases: [{ name: "auton", fn: "auton", secs: 60 }] } : { timeLimit: { phase: "auton", secs: 60 } });
+    }
+    status("running");
+  }
+  $("matchBtn").addEventListener("click", () => startMatch("match"));
+  $("dskillsBtn").addEventListener("click", () => startMatch("driver"));
+  $("askillsBtn").addEventListener("click", () => startMatch("auto"));
+  $("compStop").addEventListener("click", () => { rt.stop(); compMode = null; out("Stopped.\n", "info"); });
+  rt.hooks.matchOver = () => {
+    const sc = sim.overrideScore(); finalScore = sc;
+    if (compMode === "match") out(`Match over! Red ${sc.red.total} – Blue ${sc.blue.total}. ${sc.red.total > sc.blue.total ? "Red wins! 🎉" : sc.red.total < sc.blue.total ? "Blue wins this time." : "It's a tie."}\n`, "info");
+    else if (compMode) out(`Time's up! Your ${compMode === "driver" ? "Driver" : "Autonomous"} Skills practice score: ${sc.red.total}.\n`, "info");
+    compMode = null;
+  };
+  function renderComp() {
+    compCard.hidden = sim.scenarioKey !== "override";
+    if (compCard.hidden) return;
+    const sc = finalScore || sim.overrideScore();
+    const row = (label, r, b) => `<tr><td>${label}</td><td class="r">${r}</td><td class="b">${b}</td></tr>`;
+    $("scoreboard").innerHTML = `
+      <div class="sb red"><span>RED</span><b>${sc.red.total}</b></div>
+      <div class="sb blue"><span>BLUE</span><b>${sc.blue.total}</b></div>`;
+    $("scoreRows").innerHTML = row("Pin halves (5 each)", sc.red.pins, sc.blue.pins) + row("Yellow halves (toggles)", sc.red.yellow, sc.blue.yellow) +
+      row("Midfield (8 per robot)", sc.red.park, sc.blue.park) + row("Autonomous bonus", sc.red.auto, sc.blue.auto);
+    $("compNote").textContent = finalScore ? "Final score of the last run." : sim.phase ? "Live score." : "Live score (midfield counts robots inside it right now).";
+  }
   // ---------------------------------------------------------------- main loop
   let last = performance.now(), tick = 0, toastTimer = null;
   function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
@@ -612,7 +705,7 @@
     sim.events = [];
     if (view === "2d" || !v3d) draw2D();
     else v3d.update(sim, { trail: $("optTrail").checked, beam: $("optBeam").checked, follow: $("optFollow").checked });
-    if (++tick % 6 === 0) renderDevices();
+    if (++tick % 6 === 0) { renderDevices(); renderComp(); }
     requestAnimationFrame(frame);
   }
 

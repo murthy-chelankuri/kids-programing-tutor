@@ -8,19 +8,19 @@ const { Sim } = window.RoverSim;
 const { EXAMPLES } = window.RoverExamples;
 const robotById = (id) => RB.PRESETS.find((p) => p.id === id);
 
-function run({ code, scenario = "open", robot = robotById("preset-rover"), seconds = 20, setup }) {
+function run({ code, scenario = "open", robot = robotById("preset-rover"), seconds = 20, setup, opts, ai = "off" }) {
   return new Promise((resolve) => {
-    const sim = new Sim(robot); sim.load(scenario);
+    const sim = new Sim(robot); sim.aiLevel = ai; sim.load(scenario);
     let out = "", screen = [], errors = [], warns = [];
     const rt = new window.RoverRuntime.Runtime(sim, {
       out: (t, kind) => { out += t; if (kind === "error") errors.push(t.trim()); },
       status: (s) => { rt._status = s; },
       screenOp: (op, args) => { if (op === "print") screen.push(args[0]); },
-      ctrlScreen: () => {}, rumble: () => {}, compPhase: () => {}, error: () => {},
+      ctrlScreen: () => {}, rumble: () => {}, compPhase: (p) => { rt._phase = p; }, error: () => {},
     });
     if (setup) setup(sim, rt);
     const start = { x: sim.robot.x, y: sim.robot.y, h: sim.robot.h };
-    rt.run(code);
+    rt.run(code, opts || {});
     let last = Date.now(); const t0 = last;
     const iv = setInterval(() => {
       const now = Date.now(); let dt = (now - last) / 1000; last = now;
@@ -33,7 +33,10 @@ function run({ code, scenario = "open", robot = robotById("preset-rover"), secon
         resolve({ status: rt._status, errors, warns, screen,
           moved: Math.round(Math.hypot(r.x - start.x, r.y - start.y)), dx: Math.round(r.x - start.x), dy: Math.round(r.y - start.y), h: +r.h.toFixed(1),
           arm: +r.arm.toFixed(1), held: r.held ? r.held.color : null, stored: r.stored.length,
-          cubes: sim.cubes.map((c) => [Math.round(c.x), Math.round(c.y)]), heading: +sim.heading().toFixed(1), score: sim.score() });
+          cubes: sim.cubes.length > 12 ? sim.cubes.length : sim.cubes.map((c) => [Math.round(c.x), Math.round(c.y)]), heading: +sim.heading().toFixed(1), score: sim.score(),
+          ovr: sim.goals.length ? (({ red, blue, midfield }) => ({ red, blue, midfield }))(sim.overrideScore()) : null,
+          stacks: sim.goals.filter((g) => g.stack.length).map((g) => g.id + ":" + g.stack.map((c) => c.kind === "pin" ? c.color : c.side + "cup").join("+")),
+          toggles: sim.toggles.map((t) => t.quad + "=" + t.state).join(" "), opp: sim.opponents.map((o) => [Math.round(o.x), Math.round(o.y), o.parked]) });
       }
     }, 5);
   });
@@ -108,6 +111,23 @@ brain.screen.print("done", drivetrain.heading())
       const r = await run({ code: RB.driveProgram(bot, "arcade"), robot: bot, seconds: 2.5, setup: (sim, rt) => { rt.ctrl.axis[3] = 70; rt.ctrl.button.R1 = true; } });
       show("drive " + id.replace("preset-", ""), r, ["status", "errors", "warns", "moved", "arm", "stored"]);
     }
+  }
+  if (T("ovr-auto")) {
+    const e = ex("override");
+    const r = await run({ code: e.code, scenario: "override", robot: robotById(e.robot), seconds: 21, opts: { phases: [{ name: "auton", fn: "auton", secs: 15 }] } });
+    show("override auton", r, ["status", "errors", "warns", "stacks", "ovr"]);
+  }
+  if (T("ovr-ai")) {
+    const e = ex("override");
+    const r = await run({ code: e.code, scenario: "override", robot: robotById(e.robot), ai: "hard", seconds: 50,
+      opts: { phases: [{ name: "auton", fn: "auton", secs: 15 }, { name: "pause", secs: 1 }, { name: "driver", fn: "driver", secs: 30 }] } });
+    show("override vs hard AI", r, ["status", "errors", "stacks", "toggles", "opp", "ovr"]);
+  }
+  if (T("ovr-skills")) {
+    const bot = robotById("preset-override");
+    const r = await run({ code: RB.driveProgram(bot, "arcade"), scenario: "override", robot: bot, seconds: 8, opts: { timeLimit: { phase: "driver", secs: 5 } },
+      setup: (sim, rt) => { sim.noOpponents = true; rt.ctrl.axis[3] = 60; } });
+    show("driver skills 5s", r, ["status", "errors", "moved", "ovr"]);
   }
   process.exit(0);
 })();

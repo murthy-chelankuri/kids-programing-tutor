@@ -61,10 +61,63 @@
       }
       const wallM = mat(0x8d6e63, { roughness: 0.8 });
       for (const w of sim.walls) { const b = box(w.w / 1000, 0.16, w.h / 1000, wallM); b.position.set(X(w.x + w.w / 2), 0.08, Z(w.y + w.h / 2)); scenarioGroup.add(b); }
-      for (const c of sim.cubes) {
-        const m = box(0.127, 0.127, 0.127, mat(COLORHEX[c.color], { roughness: 0.5 }));
-        scenarioGroup.add(m); cubeMeshes.set(c.id, m);
+      // Override: midfield, autonomous line, goals, toggles
+      goalMeshes.clear(); toggleMeshes.clear();
+      if (sim.midfield) {
+        const mf = sim.midfield, lineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (const [w, d, x, z] of [[mf.w, 25, mf.x + mf.w / 2, mf.y], [mf.w, 25, mf.x + mf.w / 2, mf.y + mf.h], [25, mf.h, mf.x, mf.y + mf.h / 2], [25, mf.h, mf.x + mf.w, mf.y + mf.h / 2]]) {
+          const l = new THREE.Mesh(new THREE.PlaneGeometry(w / 1000, d / 1000), lineM); l.rotation.x = -Math.PI / 2; l.position.set(X(x), 0.004, Z(z)); scenarioGroup.add(l);
+        }
+        const al = new THREE.Mesh(new THREE.PlaneGeometry(0.02, F), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+        al.rotation.x = -Math.PI / 2; al.position.set(X(sim.autonLine), 0.004, 0); scenarioGroup.add(al);
       }
+      for (const g of sim.goals) {
+        const H = { alliance: 0.083, neutral: 0.147, center: 0.223 }[g.kind];
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(g.r / 1000, g.r / 1000 * 1.08, 0.025, 8), mat(g.color === "red" ? 0xe53935 : g.color === "blue" ? 0x1e88e5 : 0x616161));
+        base.position.set(X(g.x), 0.0125, Z(g.y)); base.castShadow = true; base.receiveShadow = true; scenarioGroup.add(base);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, H, 12), mat(0xcfd8dc, { metalness: 0.4 }));
+        post.position.set(X(g.x), H / 2 + 0.02, Z(g.y)); post.castShadow = true; scenarioGroup.add(post);
+        goalMeshes.set(g.id, { base, H });
+      }
+      for (const t of sim.toggles) {
+        const tg = new THREE.Group(); tg.position.set(X(t.x), 0, Z(t.y));
+        const tb = box(0.2, 0.05, 0.1, mat(0x37474f)); tb.position.y = 0.025; tg.add(tb);
+        const lever = box(0.04, 0.16, 0.04, mat(0xfdd835)); lever.position.y = 0.11; tg.add(lever);
+        scenarioGroup.add(tg); toggleMeshes.set(t.id, { tg, lever });
+      }
+      for (const c of sim.cubes) { const m = pieceMesh(c); scenarioGroup.add(m); cubeMeshes.set(c.id, m); }
+    }
+    const goalMeshes = new Map(), toggleMeshes = new Map();
+    const HALF = { red: 0xe53935, blue: 0x1e88e5, yellow: 0xfdd835 };
+    function pieceMesh(c) {
+      if (c.kind === "cube") return box(0.127, 0.127, 0.127, mat(COLORHEX[c.color], { roughness: 0.5 }));
+      const g = new THREE.Group();
+      if (c.kind === "pin") {
+        const halves = root.RoverSim.PIN_HALVES[c.color];
+        halves.forEach((col, i) => {
+          const h = new THREE.Mesh(new THREE.CylinderGeometry(0.021, i ? 0.021 : 0.014, 0.0825, 6), mat(HALF[col], { roughness: 0.5 }));
+          h.position.y = i ? 0.041 : 0.124; h.castShadow = true; g.add(h);
+        });
+      } else {
+        const pts = [[0.04, 0], [0.022, 0.06], [0.018, 0.0825], [0.022, 0.105], [0.04, 0.165]].map(([r, y]) => new THREE.Vector2(r, y));
+        const solid = mat(0x78909c, { roughness: 0.6, side: THREE.DoubleSide });
+        const clear = new THREE.MeshStandardMaterial({ color: 0xe3f2fd, transparent: true, opacity: 0.45, roughness: 0.1, side: THREE.DoubleSide });
+        const lower = new THREE.Mesh(new THREE.LatheGeometry(pts.slice(0, 3), 20), c.side === "solid" ? clear : solid);
+        const upper = new THREE.Mesh(new THREE.LatheGeometry(pts.slice(2), 20), c.side === "solid" ? solid : clear);
+        lower.castShadow = upper.castShadow = true; g.add(lower); g.add(upper);
+      }
+      return g;
+    }
+    const oppMeshes = [];
+    function opponentMesh() {
+      const g = new THREE.Group(), blue = mat(0x1e88e5), metal = mat(0xb0bec5, { metalness: 0.35 });
+      const body = box(0.4, 0.08, 0.42, metal); body.position.y = 0.09; g.add(body);
+      const top = box(0.3, 0.05, 0.25, blue); top.position.y = 0.16; g.add(top);
+      const plate = box(0.12, 0.06, 0.01, mat(0x1e88e5)); plate.position.set(0, 0.2, 0.2); g.add(plate);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.03, 16), mat(0x212121)); w.rotation.z = Math.PI / 2; w.position.set(sx * 0.215, 0.041, sz * 0.14); g.add(w); }
+      const arm = box(0.05, 0.03, 0.22, metal); arm.position.set(0, 0.2, -0.24); g.add(arm);
+      g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      return g;
     }
 
     // ---------------------------------------------------------------- robot
@@ -149,6 +202,25 @@
         parts.pivot = pivot; parts.tip = tip; parts.fingers = fingers;
         parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.075) / L));
       }
+      if (cfg.front.type === "manip") {
+        const towerH = 0.24, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.08);
+        for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.07, deck + towerH / 2, pz); robot.add(t); }
+        const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.11, deck + towerH - 0.02, pz); robot.add(armMotor);
+        const pivot = new THREE.Group(); pivot.position.set(0, deck + towerH - 0.01, pz); robot.add(pivot);
+        for (const sx of [-1, 1]) { const a = box(0.022, 0.03, L, metal); a.position.set(sx * 0.05, 0, -L / 2); pivot.add(a); }
+        const tip = new THREE.Group(); tip.position.set(0, 0, -L); pivot.add(tip);
+        for (const y of [-0.02, 0.04]) {
+          const roll = new THREE.Group(); roll.position.set(0, y, -0.03);
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.14, 14), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+          for (let i = 0; i < 5; i++) { const fl = box(0.13, 0.006, 0.025, mat(0x66bb6a)); const a = (i / 5) * Math.PI * 2; fl.position.set(0, Math.cos(a) * 0.024, Math.sin(a) * 0.024); fl.rotation.x = -a; roll.add(fl); }
+          tip.add(roll); parts.rollers.push(roll);
+        }
+        const im = motorMesh(cfg.front.intake.cart); im.scale.setScalar(0.7); im.position.set(0.09, 0.01, 0); tip.add(im);
+        parts.pivot = pivot; parts.tip = tip; parts.fingers = [];
+        parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.06) / L));
+        parts.storedSpots = [new THREE.Vector3(0, -0.02, -0.08), new THREE.Vector3(0, 0.07, -0.08)];
+        parts.storedOnTip = true;
+      }
       if (cfg.front.type === "intake") {
         const fz = -(hl + 0.035);
         for (const sx of [-1, 1]) { const p = box(0.012, 0.16, 0.12, metal); p.position.set(sx * (hw * 0.7), 0.1, fz + 0.02); robot.add(p); }
@@ -218,12 +290,29 @@
       }
       for (const [b, port] of parts.bumpers) b.material.color.setHex(sim.bumper(port) ? 0xffb300 : 0x546e7a);
       robot.updateMatrixWorld(true);
+      if (cubeMeshes.size !== sim.cubes.length) buildScenario(sim);
+      const baseY = (c) => (c.kind === "cube" ? 0.0635 : 0);
       for (const c of sim.cubes) {
         const m = cubeMeshes.get(c.id); if (!m) continue;
-        if (r.held === c && parts.tip) { parts.tip.getWorldPosition(v); m.position.set(v.x, v.y - 0.04, v.z); v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - 0.035, v.z); m.rotation.y = robot.rotation.y; m.visible = true; }
-        else if (c.stored && parts.storedSpots) { const i = r.stored.indexOf(c); v.copy(parts.storedSpots[Math.max(0, i)]); robot.localToWorld(v); m.position.copy(v); m.rotation.y = robot.rotation.y; m.visible = true; }
-        else { m.position.set(X(c.x), 0.0635, Z(c.y)); m.rotation.y = 0; m.visible = true; }
+        m.visible = true;
+        if (r.held === c && parts.tip) { v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - (c.kind === "cube" ? 0.035 : 0.09), v.z); m.rotation.y = robot.rotation.y; }
+        else if (c.stored && r.stored.includes(c) && parts.storedSpots) {
+          const i = r.stored.indexOf(c); v.copy(parts.storedSpots[Math.max(0, Math.min(1, i))]);
+          (parts.storedOnTip ? parts.tip : robot).localToWorld(v); m.position.set(v.x, v.y - (parts.storedOnTip ? 0.08 : 0), v.z); m.rotation.y = robot.rotation.y;
+        }
+        else if (c.stored) {                                     // carried by an opponent
+          const op = sim.opponents.find((o) => o.held.includes(c));
+          if (op) { const k = op.held.indexOf(c); m.position.set(X(op.x), 0.19 + k * 0.17, Z(op.y)); } else m.visible = false;
+        }
+        else if (c.goal != null) {
+          const g = sim.goals.find((g) => g.id === c.goal), k = g.stack.indexOf(c);
+          m.position.set(X(g.x), 0.026 + k * 0.07, Z(g.y)); m.rotation.y = 0;
+        }
+        else { m.position.set(X(c.x), baseY(c), Z(c.y)); m.rotation.y = 0; }
       }
+      for (const t of sim.toggles) { const tm = toggleMeshes.get(t.id); if (!tm) continue; tm.lever.material.color.setHex(t.state === "red" ? 0xe53935 : t.state === "blue" ? 0x1e88e5 : 0xfdd835); tm.lever.rotation.z = t.state === "red" ? 0.5 : t.state === "blue" ? -0.5 : 0; }
+      while (oppMeshes.length < sim.opponents.length) { const om = opponentMesh(); scene.add(om); oppMeshes.push(om); }
+      oppMeshes.forEach((om, i) => { const op = sim.opponents[i]; om.visible = !!op; if (op) { om.position.set(X(op.x), 0, Z(op.y)); om.rotation.y = -(op.h * Math.PI) / 180; } });
       // trail
       const pts = opts.trail ? sim.trail : [];
       const arr = trailGeo.attributes.position.array; let n = 0;

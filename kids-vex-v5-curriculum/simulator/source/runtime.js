@@ -655,7 +655,8 @@ class Competition:
       return t;
     }
     reportError(e) {
-      if (e === STOP || (e && e.__roverStop)) return;
+      const inner = e && (e.nativeError || (e.args && e.args.v && e.args.v[0] && e.args.v[0].nativeError));
+      if (e === STOP || (e && e.__roverStop) || inner === STOP || (inner && inner.__roverStop) || /\[object Object\]/.test(String(e))) return;
       let msg = e && e.toString ? e.toString() : String(e);
       let line = null;
       if (e && e.traceback && e.traceback.length) {
@@ -666,8 +667,9 @@ class Competition:
       this.hooks.out((line ? "Line " + line + ": " : "") + msg + "\n", "error", line);
       this.hooks.error && this.hooks.error(line);
     }
-    run(code) {
+    run(code, opts = {}) {
       this.stop(true);
+      this.opts = opts;
       this.generation++;
       this.running = true;
       this.mainDone = false;
@@ -680,33 +682,54 @@ class Competition:
       const gen = this.generation;
       const t = { label: "main", killed: false };
       this.tasks.add(t);
+      if (opts.timeLimit) this.startTimeLimit(gen, opts.timeLimit);
       Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("main", false, code, true), this.handlers_())
-        .then(() => { if (gen === this.generation && this.compFns) this.runMatch(gen); })
+        .then(() => { if (gen === this.generation && this.compFns && !opts.timeLimit) this.runMatch(gen, opts.phases); })
         .catch((e) => this.reportError(e))
         .finally(() => { this.tasks.delete(t); if (gen === this.generation) { this.mainDone = true; this.checkDone(); } });
     }
-    async runMatch(gen) {
+    async runMatch(gen, phases) {
+      phases = phases || [{ name: "auton", fn: "auton", secs: 15 }, { name: "pause", secs: 1.2 }, { name: "driver", fn: "driver", secs: 105 }];
       const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
-      const phase = async (name, fnKey, secs) => {
+      this.matchActive = true;
+      for (const ph of phases) {
         if (gen !== this.generation) return;
-        this.sim.phase = name;
-        this.hooks.compPhase(name, secs);
-        const task = this.spawn(this.compFns[fnKey], name);
+        if (!ph.fn) { this.sim.phase = null; this.hooks.compPhase(ph.name, ph.secs); await sleep(ph.secs); continue; }
+        this.sim.phase = ph.name; this.sim.phaseLeft = ph.secs;
+        this.hooks.compPhase(ph.name, ph.secs);
+        const task = this.spawn(this.compFns[ph.fn], ph.name);
         const t0 = Date.now();
-        while (gen === this.generation && Date.now() - t0 < secs * 1000) { await sleep(0.1); this.hooks.compPhase(name, secs - (Date.now() - t0) / 1000); }
+        while (gen === this.generation && Date.now() - t0 < ph.secs * 1000) {
+          await sleep(0.1);
+          this.sim.phaseLeft = ph.secs - (Date.now() - t0) / 1000;
+          this.hooks.compPhase(ph.name, this.sim.phaseLeft);
+        }
         task.killed = true;
         this.sim.stopAll();
-      };
-      this.matchActive = true;
-      await phase("auton", "auton", 15);
-      if (gen !== this.generation) return;
-      this.sim.phase = null; this.hooks.compPhase("pause", 0); await sleep(1.2);
-      await phase("driver", "driver", 105);
+      }
+      if (gen === this.generation) this.matchEnd(gen);
+    }
+    startTimeLimit(gen, lim) {
+      // for programs without Competition(): run them as one timed phase (e.g. Driver Skills)
+      this.sim.phase = lim.phase; this.sim.phaseLeft = lim.secs; this.matchActive = true;
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        if (gen !== this.generation) { clearInterval(iv); return; }
+        const left = lim.secs - (Date.now() - t0) / 1000;
+        this.sim.phaseLeft = left; this.hooks.compPhase(lim.phase, left);
+        if (left <= 0) { clearInterval(iv); this.matchEnd(gen); }
+      }, 100);
+    }
+    matchEnd(gen) {
       if (gen !== this.generation) return;
       this.sim.phase = null; this.matchActive = false;
+      this.generation++;                       // stop every running task
+      this.tasks.forEach((t) => (t.killed = true)); this.tasks.clear(); this.handlers = [];
+      this.sim.stopAll();
+      this.running = false;
       this.hooks.compPhase("end", 0);
-      this.hooks.out("Match over!\n", "info");
-      this.checkDone();
+      this.hooks.matchOver && this.hooks.matchOver();
+      this.hooks.status("finished");
     }
     checkDone() {
       if (!this.running) return;

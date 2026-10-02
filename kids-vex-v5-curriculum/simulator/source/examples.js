@@ -366,6 +366,86 @@ pre_autonomous()
 ` },
   ];
 
+
+  const OVR = root.RoverRobots ? root.RoverRobots.PRESETS.find((p) => p.id === "preset-override") : null;
+  if (OVR) EXAMPLES.push({ id: "override", title: "Override: competition template (auto scores 2 pins)", lesson: 17, scenario: "override", robot: "preset-override", code:
+`from vex import *
+
+brain = Brain()
+
+${root.RoverRobots.configCode(OVR)}
+
+
+def arm_to(arm_degrees):
+    arm_motor.spin_to_position(arm_degrees * ARM_RATIO, DEGREES)
+
+
+def pre_autonomous():
+    brain.screen.print("Calibrating...")
+    inertial_7.calibrate()
+    while inertial_7.is_calibrating():
+        wait(50, MSEC)
+    arm_motor.set_stopping(HOLD)
+    arm_motor.set_position(0, DEGREES)
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Override bot ready!")
+
+
+def autonomous():
+    drivetrain.set_drive_velocity(50, PERCENT)
+    drivetrain.set_turn_velocity(40, PERCENT)
+    # 1. Score the preloaded red pin on our alliance goal, straight ahead
+    drivetrain.drive_for(FORWARD, 500, MM)
+    arm_to(15)                                # alliance goals are short
+    intake_motor.spin_for(REVERSE, 1, TURNS)  # let go = score
+    arm_to(0)
+    # 2. Back up, turn left, and pick up the red pin in front of us
+    #    (the Inertial Sensor's 0 degrees is the way we faced at the start)
+    drivetrain.drive_for(REVERSE, 650, MM)
+    drivetrain.turn_to_heading(270, DEGREES)
+    intake_motor.spin_for(FORWARD, 1, TURNS)
+    # 3. Stack it on the short neutral goal
+    drivetrain.turn_to_heading(321, DEGREES)
+    drivetrain.drive_for(FORWARD, 360, MM)
+    arm_to(35)                                # neutral goals are taller
+    intake_motor.spin_for(REVERSE, 1, TURNS)
+    arm_to(0)
+
+
+def deadband(value, limit=5):
+    if abs(value) < limit:
+        return 0
+    return value
+
+
+def driver_control():
+    while True:
+        forward = deadband(controller_1.axis3.position())
+        turn = deadband(controller_1.axis1.position())
+        left_drive.spin(FORWARD, forward + turn, PERCENT)
+        right_drive.spin(FORWARD, forward - turn, PERCENT)
+        # Arm: L1 up, L2 down
+        if controller_1.buttonL1.pressing():
+            arm_motor.spin(FORWARD, 70, PERCENT)
+        elif controller_1.buttonL2.pressing():
+            arm_motor.spin(REVERSE, 70, PERCENT)
+        else:
+            arm_motor.stop()
+        # Intake: R1 picks up, R2 lets go (over a goal = score)
+        if controller_1.buttonR1.pressing():
+            intake_motor.spin(FORWARD, 100, PERCENT)
+        elif controller_1.buttonR2.pressing():
+            intake_motor.spin(REVERSE, 100, PERCENT)
+        else:
+            intake_motor.stop()
+        wait(20, MSEC)
+
+
+competition = Competition(driver_control, autonomous)
+
+pre_autonomous()
+` });
   const DRIVE_PROGRAMS = {
     arcade: EXAMPLES.find((e) => e.id === "driver").code,
     tank: EXAMPLES.find((e) => e.id === "driver").code

@@ -234,6 +234,10 @@ That's exactly what V5RC teams do all season long!
 
 ## Where to Go Next 🚀
 
+- **Get ready for this season's game:** the
+  [Override practice guide](override-practice.md) shows how to prepare
+  for a VEX V5 competition using the Rover Simulator.
+
 - **Join or start a V5RC team.** Find events and teams at
   https://www.robotevents.com. Ask your school or a local library,
   makerspace, or 4-H club.

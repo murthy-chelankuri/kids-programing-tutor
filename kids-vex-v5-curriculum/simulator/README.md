@@ -18,6 +18,13 @@ Design your own VEX V5 robot and practice the course's Python code
 - **Saved robots.** Robots are saved in your browser, and you can
   **export/import robot files** to keep them or share them
 - **A 3D view** of your robot on the field (orbit, chase cam, or a 2D map)
+- **Override (2026–27) competition practice:** a practice layout of this
+  season's field with pins, cups, goals, toggles, and the midfield; an
+  "Arm + intake" mechanism that picks up and stacks pieces; live red vs.
+  blue scoring (simplified); **Practice match** (15 s autonomous + 1:45
+  driver) against an Easy, Medium, or Hard computer opponent; and 60 s
+  **Driver Skills** and **Auto Skills** runs. See the
+  [Override practice guide](../override-practice.md)
 
 - **A code editor** that runs VEXcode V5-style Python, with the same
   commands as the lessons (`drivetrain.drive_for(...)`, `turn_for`,

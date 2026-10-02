@@ -51,6 +51,14 @@ the Rover Rescue capstone game.
 
 **Open it:** https://murthy-chelankuri.github.io/kids-programing-tutor/kids-vex-v5-curriculum/simulator/
 
+## 🏆 Competition Season: Override (2026–27)
+
+Getting ready for this season's VEX V5 game? The
+**[Override practice guide](override-practice.md)** takes you through
+competition prep from start to finish: design your robot, practice
+driving, write a reliable autonomous, and play practice matches against
+a computer opponent in the Rover Simulator.
+
 ## 📘 Prefer Paper? Get the Book
 
 The whole course is also a printable, illustrated book:

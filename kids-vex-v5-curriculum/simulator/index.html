@@ -181,6 +181,19 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
 .small { font-size: 12.5px; color: var(--soft); }
 .importbox { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; background: var(--code-bg); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; }
 
+/* competition */
+.comp { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb { border-radius: 12px; padding: 8px 12px; color: #fff; display: flex; align-items: baseline; justify-content: space-between; }
+.sb span { font-family: var(--font-display); font-weight: 600; letter-spacing: 1.5px; font-size: 13px; opacity: .9; }
+.sb b { font-family: var(--font-display); font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sb.red { background: #c62828; } .sb.blue { background: #1565c0; }
+table.srows { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.srows th { font-size: 12px; color: var(--soft); text-align: left; font-weight: 700; }
+table.srows td { padding: 3px 4px; border-top: 1px solid var(--line); }
+table.srows .r, table.srows .b { text-align: right; font-variant-numeric: tabular-nums; width: 4em; }
+table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color: #1565c0; font-weight: 700; }
+
 /* help */
 .help { padding: 4px 16px 14px; font-size: 14px; }
 .help h3 { font-family: var(--font-display); font-weight: 600; font-size: 15px; margin: 12px 0 4px; }
@@ -286,6 +299,22 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     </div>
 
     <div class="col field-col">
+      <section class="card" id="compCard" hidden>
+        <div class="card-h"><h2>Override practice</h2><span class="sp"></span>
+          <label class="ctl" for="aiLevel">Opponent <select id="aiLevel"><option value="off">None</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard (2 robots)</option></select></label></div>
+        <div class="comp">
+          <div class="scoreboard" id="scoreboard"></div>
+          <table class="srows"><thead><tr><th></th><th class="r">Red</th><th class="b">Blue</th></tr></thead><tbody id="scoreRows"></tbody></table>
+          <div class="toolbar">
+            <button class="btn primary" id="matchBtn">Practice match</button>
+            <button class="btn" id="dskillsBtn">Driver Skills 60 s</button>
+            <button class="btn" id="askillsBtn">Auto Skills 60 s</button>
+            <button class="btn ghost" id="compStop">Stop</button>
+          </div>
+          <p class="small" id="compNote" style="margin:0"></p>
+          <p class="small" style="margin:0">Practice field and simplified scoring: your robot is red. Check the official Override game manual and Q&amp;A before competing.</p>
+        </div>
+      </section>
       <section class="card">
         <div class="viewbar">
           <div class="seg" role="group" aria-label="View">
@@ -400,6 +429,12 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
                         { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
       front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
       sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
+    { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
+      drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 48,
+               motors: [{ role: "LF", port: 1, cart: "blue", flipped: false }, { role: "LB", port: 2, cart: "blue", flipped: false },
+                        { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
+      front: { type: "manip", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 14 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "green" } },
+      sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
     { id: "preset-mecanum", preset: true, name: "Mecanum explorer", color: "#43a047", width: 16, length: 16,
       drive: { type: "mecanum", wheel: "4", wheelKind: "mecanum", driving: 36, driven: 36,
                motors: [{ role: "FL", port: 1, cart: "green", flipped: false }, { role: "FR", port: 10, cart: "green", flipped: false },
@@ -438,12 +473,16 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       add(r.front.claw.port, { kind: "motor", role: "CLAW", cart: r.front.claw.cart, flipped: false, group: "claw" });
     }
     if (r.front.type === "intake") add(r.front.intake.port, { kind: "motor", role: "INTAKE", cart: r.front.intake.cart, flipped: false, group: "intake" });
+    if (r.front.type === "manip") {
+      add(r.front.arm.port, { kind: "motor", role: "ARM", cart: r.front.arm.cart, flipped: false, group: "arm" });
+      add(r.front.intake.port, { kind: "motor", role: "INTAKE", cart: r.front.intake.cart, flipped: false, group: "intake" });
+    }
     for (const s of r.sensors) add(s.port, { kind: "sensor", type: s.type, mount: s.mount });
     add(21, { kind: "radio" });
     return map;
   }
   function mass(r) {
-    const motors = r.drive.motors.length + (r.front.type === "claw" ? 2 : r.front.type === "intake" ? 1 : 0);
+    const motors = r.drive.motors.length + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0);
     return 2.6 + motors * 0.155 + (r.width * r.length) / 250 * 0.6 + r.sensors.length * 0.06;
   }
   function stats(r) {
@@ -454,9 +493,9 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     const nDrive = r.drive.motors.length;
     const torqueAtWheel = r.drive.motors.reduce((a, m) => a + CARTS[m.cart].torque, 0) * g.ratio;
     const push = torqueAtWheel / (g.wheelD / 2000);                   // newtons at the ground (rough)
-    const motors = nDrive + (r.front.type === "claw" ? 2 : r.front.type === "intake" ? 1 : 0);
+    const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0);
     let arm = null;
-    if (r.front.type === "claw") {
+    if (r.front.type === "claw" || r.front.type === "manip") {
       const a = r.front.arm, L = a.length * IN / 1000;
       const avail = CARTS[a.cart].torque * (a.driven / a.driving);
       const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
@@ -479,6 +518,7 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", text: "Port 21 is where Rover's radio is. Move that device to another port." });
     const st = stats(r);
     if (st.mixedCarts) issues.push({ level: "warn", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
+    if (r.drive.motors.length * 11 > 55) issues.push({ level: "warn", text: `Override rule: the drivetrain may use at most 55 W (5 motors). Yours uses ${r.drive.motors.length * 11} W.` });
     if (st.watts > 88) issues.push({ level: "warn", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
     if (r.width > 18 || r.length > 18) issues.push({ level: "warn", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
     if (st.arm && !st.arm.ok) issues.push({ level: "warn", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
@@ -519,12 +559,13 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       lines.push(motorLine("claw_motor", r.front.claw, false));
     }
     if (r.front.type === "intake") lines.push(motorLine("intake_motor", r.front.intake, false));
+    if (r.front.type === "manip") { lines.push(motorLine("arm_motor", r.front.arm, false)); lines.push(motorLine("intake_motor", r.front.intake, false)); }
     for (const s of r.sensors) {
       if (s.type === "inertial" && r.drive.type !== "mecanum") continue;
       lines.push(`${sensorVar(s)} = ${SENSOR_TYPES[s.type].cls}(${portExpr(s.port)})`);
     }
     lines.push(`controller_1 = Controller(PRIMARY)`);
-    if (r.front.type === "claw") lines.push(`ARM_RATIO = ${+(r.front.arm.driven / r.front.arm.driving).toFixed(3)}   # ${r.front.arm.driving}T driving ${r.front.arm.driven}T`);
+    if (r.front.type === "claw" || r.front.type === "manip") lines.push(`ARM_RATIO = ${+(r.front.arm.driven / r.front.arm.driving).toFixed(3)}   # ${r.front.arm.driving}T driving ${r.front.arm.driven}T`);
     lines.push(`# ---------- end of robot configuration ----------`);
     return lines.join("\n");
   }
@@ -600,31 +641,86 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     if (r.front.type === "intake") mech.push(
       "", "    # Intake: R1 pulls in, R2 pushes out", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
       "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
-    const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : [];
+    if (r.front.type === "manip") mech.push(
+      "", "    # Arm: L1 up, L2 down", "    if controller_1.buttonL1.pressing():", "        arm_motor.spin(FORWARD, 70, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        arm_motor.spin(REVERSE, 70, PERCENT)", "    else:", "        arm_motor.stop()",
+      "", "    # Intake: R1 picks up, R2 lets go (over a goal = score)", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+    const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : r.front.type === "manip" ? ["arm_motor.set_stopping(HOLD)", ""] : [];
     return ["from vex import *", "", "brain = Brain()", "", configCode(r), "",
             "def deadband(value, limit=5):", "    if abs(value) < limit:", "        return 0", "    return value", "",
             ...setup, "while True:", ...drive, ...mech, "", "    wait(20, MSEC)", ""].join("\n");
   }
+
+  // a full competition program: empty autonomous + the driver program, for driving-only practice matches
+  function competitionProgram(r, mode) {
+    const drive = driveProgram(r, mode).split("\n");
+    const start = drive.findIndex((l) => l.startsWith("while True:"));
+    const head = drive.slice(0, start), loop = drive.slice(start + 1);
+    return [...head, "def autonomous():", "    brain.screen.print(\"Autonomous: no program, sitting still\")", "",
+            "def driver_control():", "    while True:", ...loop.map((l) => (l ? "    " + l : l)), "",
+            "competition = Competition(driver_control, autonomous)", ""].join("\n");
+  }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram };
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
 <script>
-/* Rover Simulator: world, physics, motors, and sensors for any robot design (no DOM).
+/* Rover Simulator: world, physics, motors, sensors, game pieces, and the Override practice game (no DOM).
    Units: mm, degrees, seconds. Heading is a compass heading: 0 = up the field (+y), clockwise positive. */
 (function (root) {
   const RB = root.RoverRobots;
   const FIELD = 3658;                 // 12 ft square VEX field
+  const C = FIELD / 2;
   const TILE = FIELD / 6;
   const CUBE = 127;                   // 5" cube
   const COLORS = { RED: { hue: 4, rgb: "#e53935" }, BLUE: { hue: 222, rgb: "#1e88e5" },
                    GREEN: { hue: 122, rgb: "#43a047" }, YELLOW: { hue: 52, rgb: "#fdd835" } };
+  // pins have two colored halves: [top, bottom]
+  const PIN_HALVES = { red: ["red", "yellow"], blue: ["blue", "yellow"], yellow: ["yellow", "yellow"], redblue: ["red", "blue"] };
+  const RADIUS = { cube: CUBE * 0.55, pin: 28, cup: 42 };
+  const GOAL_R = { alliance: 70, neutral: 70, center: 95 };
+  const GOAL_CAP = { alliance: 2, neutral: 3, center: 4 };
+  const GOAL_ARM = { alliance: 12, neutral: 30, center: 55 };      // arm angle needed to reach the top of each goal
+  const AI_LEVELS = { easy: { speed: 420, turn: 160, act: 1.3 }, medium: { speed: 720, turn: 250, act: 0.8 }, hard: { speed: 980, turn: 330, act: 0.5 } };
+
+  // ---------------------------------------------------------------- Override practice layout (not an official field drawing)
+  function overrideLayout() {
+    const goals = [
+      { id: "R-TL", kind: "alliance", color: "red", x: 650, y: FIELD - 650, quad: "TL" },
+      { id: "R-BL", kind: "alliance", color: "red", x: 650, y: 650, quad: "BL" },
+      { id: "B-TR", kind: "alliance", color: "blue", x: FIELD - 650, y: FIELD - 650, quad: "TR" },
+      { id: "B-BR", kind: "alliance", color: "blue", x: FIELD - 650, y: 650, quad: "BR" },
+      { id: "N-TL", kind: "neutral", x: 1100, y: FIELD - 1100, quad: "TL" },
+      { id: "N-BL", kind: "neutral", x: 1100, y: 1100, quad: "BL" },
+      { id: "N-TR", kind: "neutral", x: FIELD - 1100, y: FIELD - 1100, quad: "TR" },
+      { id: "N-BR", kind: "neutral", x: FIELD - 1100, y: 1100, quad: "BR" },
+      { id: "CENTER", kind: "center", x: C, y: C, quad: "MID" },
+    ];
+    const toggles = [
+      { id: "T-TL", quad: "TL", x: 1000, y: FIELD - 60 }, { id: "T-BL", quad: "BL", x: 1000, y: 60 },
+      { id: "T-TR", quad: "TR", x: FIELD - 1000, y: FIELD - 60 }, { id: "T-BR", quad: "BR", x: FIELD - 1000, y: 60 },
+    ];
+    const pieces = [];
+    for (const x of [350, 950, 1400]) for (const y of [1050, 1650, 2250, 2850]) {
+      pieces.push({ kind: "pin", color: "red", x, y }); pieces.push({ kind: "pin", color: "blue", x: FIELD - x, y });
+    }
+    for (const [x, y] of [[C, 650], [C, FIELD - 650], [C - 380, C], [C + 380, C], [C, C - 380], [C, C + 380], [900, C - 120], [FIELD - 900, C + 120], [C - 260, 980], [C + 260, FIELD - 980]])
+      pieces.push({ kind: "pin", color: "yellow", x, y });
+    for (const [x, y] of [[C - 250, C - 700], [C + 250, C + 700], [C - 250, C + 700], [C + 250, C - 700]]) pieces.push({ kind: "pin", color: "redblue", x, y });
+    for (let i = 0; i < 12; i++) { const x = 560 + i * 231; pieces.push({ kind: "cup", side: "solid", x, y: 300 }); pieces.push({ kind: "cup", side: "solid", x, y: FIELD - 300 }); }
+    for (const y of [470, 720, 2938, 3188, 1000, 2658]) for (const dx of [-160, 160]) pieces.push({ kind: "cup", side: "clear", x: C + dx, y });
+    return { goals, toggles, pieces, midfield: { x: C - 610, y: C - 610, w: 1220, h: 1220 }, autonLine: C };
+  }
 
   // ---------------------------------------------------------------- scenarios
   const SCENARIOS = {
     open: { name: "Open field", desc: "An empty field with room to drive.",
       robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [], zones: [] },
+    override: { name: "Override (2026–27 practice)", desc: "Practice layout of this season's game: stack pins and cups on goals, flip toggles, park in the midfield. Simplified scoring.",
+      robot: { x: 650, y: 1500, h: 180 }, walls: [], cubes: [], zones: [], override: true,
+      opponents: [{ x: FIELD - 650, y: 2158, h: 0 }, { x: FIELD - 650, y: 1500, h: 180 }] },
     wall: { name: "Wall ahead", desc: "A wall in front of the robot for distance-sensor practice.",
       robot: { x: FIELD / 2, y: 700, h: 0 }, walls: [{ x: 1229, y: 2400, w: 1200, h: 100 }], cubes: [], zones: [] },
     maze: { name: "Robot vacuum room", desc: "Boxes to bump into, for bumper-switch programs.",
@@ -659,7 +755,8 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     return { x: dx * c - dy * s, y: dx * s + dy * c };
   }
   function inRect(p, q, pad = 0) { return p.x >= q.x - pad && p.x <= q.x + q.w + pad && p.y >= q.y - pad && p.y <= q.y + q.h + pad; }
-  function cubeRect(c) { return { x: c.x - CUBE / 2, y: c.y - CUBE / 2, w: CUBE, h: CUBE }; }
+  const pieceR = (c) => RADIUS[c.kind] || RADIUS.cube;
+  function pieceRect(c) { const r = c.kind === "cube" ? CUBE / 2 : pieceR(c); return { x: c.x - r, y: c.y - r, w: r * 2, h: r * 2 }; }
   function rayBox(ox, oy, dx, dy, b) {
     let tmin = -Infinity, tmax = Infinity;
     for (const [o, d, lo, hi] of [[ox, dx, b.x, b.x + b.w], [oy, dy, b.y, b.y + b.h]]) {
@@ -692,6 +789,7 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
   class Sim {
     constructor(robot) {
       this.realism = true;
+      this.aiLevel = "medium";
       this.warned = new Set();
       this.setRobot(robot || RB.PRESETS[0]);
       this.load("open");
@@ -705,6 +803,7 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       this.driveMotors = this.cfg.drive.motors.map((m) => m.port);
       if (this.scenario) this.reset();
     }
+    setAI(level) { this.aiLevel = level; if (this.scenario && this.scenario.override) this.resetOpponents(); }
     dev(port) { const d = this.devmap[String(port)]; return d ? d[0] : null; }
     sensorAt(port, type) {
       const d = this.dev(port);
@@ -723,9 +822,23 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     reset() {
       const sc = this.scenario;
       this.t = 0;
-      this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null, stored: [], wheelL: 0, wheelR: 0, intakeSpin: 0 };
-      this.cubes = sc.cubes.map((c, i) => ({ id: i, x: c.x, y: c.y, color: c.color, autonZone: null, stored: false }));
-      if (sc.cubeInClaw && this.cubes[0]) {        // put the cube where this robot's claw or intake is
+      this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null, stored: [], wheelL: 0, wheelR: 0, intakeSpin: 0, alliance: "red" };
+      this.cubes = sc.cubes.map((c, i) => ({ id: i, kind: "cube", x: c.x, y: c.y, color: c.color, autonZone: null, stored: false, goal: null }));
+      this.goals = []; this.toggles = []; this.midfield = null; this.autonLine = null; this.autonSnap = null;
+      if (sc.override) {
+        const L = overrideLayout();
+        this.goals = L.goals.map((g) => ({ ...g, stack: [], cap: GOAL_CAP[g.kind], r: GOAL_R[g.kind] }));
+        this.toggles = L.toggles.map((t) => ({ ...t, state: "yellow", touching: {} }));
+        this.midfield = L.midfield; this.autonLine = L.autonLine;
+        this.cubes = L.pieces.map((p, i) => ({ id: i, ...p, stored: false, goal: null }));
+        // preload: one alliance-colored pin, if the robot can carry one
+        if (["intake", "manip", "claw"].includes(this.cfg.front.type)) {
+          const pin = { id: this.cubes.length, kind: "pin", color: "red", x: this.robot.x, y: this.robot.y, stored: false, goal: null };
+          this.cubes.push(pin);
+          if (this.cfg.front.type === "claw") { this.robot.held = pin; this.robot.claw = 0.8; } else { pin.stored = true; this.robot.stored.push(pin); }
+        }
+      }
+      if (sc.cubeInClaw && this.cubes[0]) {
         const p = toWorld(this.robot, 0, this.hl + 55);
         this.cubes[0].x = p.x; this.cubes[0].y = p.y;
       }
@@ -736,10 +849,23 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       this.waiters = [];
       this.blocked = false; this.frontBlocked = false; this.backBlocked = false;
       this.stallHinted = false;
-      this.phase = null;
+      this.phase = null; this._lastPhase = null; this.phaseLeft = 0;
       this.events = [];
       this.beams = {};
       this.warned = new Set();
+      this.resetOpponents();
+    }
+    resetOpponents() {
+      this.opponents = [];
+      const sc = this.scenario;
+      if (!sc.override || this.aiLevel === "off" || this.noOpponents) return;
+      const n = this.aiLevel === "hard" ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const s = sc.opponents[i];
+        const pin = { id: this.cubes.length, kind: "pin", color: "blue", x: s.x, y: s.y, stored: true, goal: null };
+        this.cubes.push(pin);
+        this.opponents.push({ id: i, x: s.x, y: s.y, h: s.h, hw: 200, hl: 210, alliance: "blue", held: [pin], task: null, timer: 0, stuck: 0, parked: false, wheel: 0 });
+      }
     }
     emit(type, data) { this.events.push({ type, data }); }
     warnOnce(key, msg) { if (this.warned.has(key)) return; this.warned.add(key); this.emit("warn", msg); }
@@ -759,7 +885,7 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
         }
         return;
       }
-      if (!m.present) return;                                   // nothing plugged in: commands do nothing
+      if (!m.present) return;
       switch (kind) {
         case "spin": m.mode = "spin"; m.cmd = clamp(a, -100, 100); m.done = false; break;
         case "stop": m.mode = "idle"; m.cmd = 0; m.done = true; if (a) m.stopping = a; break;
@@ -823,36 +949,44 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       const h = rad(r.h + local[2]);
       return { o, dx: Math.sin(h), dy: Math.cos(h) };
     }
-    firstSensor(type) {
-      const s = this.cfg.sensors.find((x) => x.type === type || (type === "bumper" && x.type === "limit"));
-      return s ? { ...s } : null;
-    }
+    firstSensor(type) { const s = this.cfg.sensors.find((x) => x.type === type || (type === "bumper" && x.type === "limit")); return s ? { ...s } : null; }
+    floorPieces() { return this.cubes.filter((c) => !c.stored && c.goal == null && this.robot.held !== c); }
     distance(port) {
       const s = port == null ? this.firstSensor("distance") : this.sensorAt(port, "distance");
       if (!s) return 0;
       const { o, dx, dy } = this.mountRay(s.mount);
       let t = rayField(o.x, o.y, dx, dy);
       for (const w of this.walls) t = Math.min(t, rayBox(o.x, o.y, dx, dy, w));
-      for (const c of this.cubes) if (this.robot.held !== c && !c.stored) t = Math.min(t, rayBox(o.x, o.y, dx, dy, cubeRect(c)));
+      for (const c of this.floorPieces()) t = Math.min(t, rayBox(o.x, o.y, dx, dy, pieceRect(c)));
+      for (const g of this.goals) t = Math.min(t, rayBox(o.x, o.y, dx, dy, { x: g.x - g.r, y: g.y - g.r, w: g.r * 2, h: g.r * 2 }));
+      for (const op of this.opponents) t = Math.min(t, rayBox(o.x, o.y, dx, dy, { x: op.x - op.hw, y: op.y - op.hw, w: op.hw * 2, h: op.hw * 2 }));
       this.beams[s.port] = { x1: o.x, y1: o.y, x2: o.x + dx * Math.min(t, 2000), y2: o.y + dy * Math.min(t, 2000), hit: t <= 2000 };
       return t <= 2000 ? Math.max(20, t) : 9999;
     }
-    frontCube() {
-      for (const c of this.cubes) {
-        if (this.robot.held === c || c.stored) continue;
+    frontCube(kinds) {
+      let best = null, bd = Infinity;
+      for (const c of this.floorPieces()) {
+        if (kinds && !kinds.includes(c.kind)) continue;
         const l = toLocal(this.robot, c.x, c.y);
-        if (Math.abs(l.x) < 85 && l.y > this.hl - 10 && l.y < this.hl + 110) return c;
+        if (Math.abs(l.x) < 90 && l.y > this.hl - 10 && l.y < this.hl + 120 && l.y < bd) { best = c; bd = l.y; }
       }
-      return null;
+      return best;
+    }
+    pieceColor(c) {
+      if (!c) return "NONE";
+      if (c.kind === "cube") return c.color;
+      if (c.kind === "pin") return { red: "RED", blue: "BLUE", yellow: "YELLOW", redblue: "RED" }[c.color];
+      return "NONE";
     }
     optical(what, port) {
       const s = port == null ? this.firstSensor("optical") : this.sensorAt(port, "optical");
       if (!s) return what === "near" ? false : what === "color" ? "NONE" : 0;
       const c = this.robot.held || this.frontCube() || (s.mount === "front" ? this.robot.stored[this.robot.stored.length - 1] : null);
+      const col = this.pieceColor(c);
       if (what === "near") return !!c;
-      if (what === "color") return c ? c.color : "NONE";
-      if (what === "hue") return c ? COLORS[c.color].hue : 28;
-      if (what === "brightness") return c ? 62 : 6;
+      if (what === "color") return col;
+      if (what === "hue") return COLORS[col] ? COLORS[col].hue : 28;
+      if (what === "brightness") return c ? (c.kind === "cup" ? 40 : 62) : 6;
       return 0;
     }
     bumper(port) {
@@ -865,15 +999,21 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
         const p = toWorld(this.robot, lx, y);
         if (p.x < 0 || p.y < 0 || p.x > FIELD || p.y > FIELD) return true;
         for (const w of this.walls) if (inRect(p, w)) return true;
-        for (const c of this.cubes) if (this.robot.held !== c && !c.stored && inRect(p, cubeRect(c))) return true;
+        for (const c of this.floorPieces()) if (inRect(p, pieceRect(c))) return true;
+        for (const g of this.goals) if (Math.hypot(p.x - g.x, p.y - g.y) < g.r) return true;
       }
       return false;
     }
 
     // ---------- collisions
-    corners(r) {
-      const hw = this.hw + 25, hl = this.hl;                      // include the wheels
+    corners(r, hwIn, hlIn) {
+      const hw = (hwIn || this.hw) + 25, hl = hlIn || this.hl;
       return [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl], [0, hl], [-hw, 0], [hw, 0], [0, -hl]].map(([a, b]) => toWorld(r, a, b));
+    }
+    overlapsBox(r, hw, hl, cx, cy, rad_) {   // circle (cx, cy, rad_) vs robot rectangle
+      const l = toLocal(r, cx, cy);
+      const dx = l.x - clamp(l.x, -hw, hw), dy = l.y - clamp(l.y, -hl, hl);
+      return Math.hypot(dx, dy) < rad_;
     }
     blockedAt(r) {
       for (const p of this.corners(r)) {
@@ -886,13 +1026,23 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
           if (Math.abs(l.x) < this.hw + 25 && Math.abs(l.y) < this.hl) return true;
         }
       }
+      for (const g of this.goals) if (this.overlapsBox(r, this.hw + 25, this.hl, g.x, g.y, g.r)) return true;
+      for (const op of this.opponents) if (this.overlapsBox(r, this.hw + 25, this.hl, op.x, op.y, op.hw)) return true;
       return false;
+    }
+    pieceFree(c, x, y) {
+      const R = pieceR(c);
+      if (x < R || y < R || x > FIELD - R || y > FIELD - R) return false;
+      const cr = { x: x - R, y: y - R, w: R * 2, h: R * 2 };
+      for (const w of this.walls) if (!(cr.x > w.x + w.w || cr.x + cr.w < w.x || cr.y > w.y + w.h || cr.y + cr.h < w.y)) return false;
+      for (const g of this.goals) if (Math.hypot(x - g.x, y - g.y) < g.r + R) return false;
+      for (const o of this.floorPieces()) if (o !== c && Math.hypot(o.x - x, o.y - y) < (pieceR(o) + R) * 0.9) return false;
+      return true;
     }
     pushCubes(r) {
       const hw = this.hw + 25, hl = this.hl;
-      for (const c of this.cubes) {
-        if (this.robot.held === c || c.stored) continue;
-        const R = CUBE * 0.55;
+      for (const c of this.floorPieces()) {
+        const R = pieceR(c);
         const l = toLocal(r, c.x, c.y);
         const cx = clamp(l.x, -hw, hw), cy = clamp(l.y, -hl, hl);
         const dx = l.x - cx, dy = l.y - cy, d = Math.hypot(dx, dy), inside = dx === 0 && dy === 0;
@@ -906,14 +1056,48 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
           const w1 = toWorld(r, cx, cy);
           nx = (c.x - w1.x) / (d || 1); ny = (c.y - w1.y) / (d || 1); push = R - d;
         }
-        const nxp = c.x + nx * push, nyp = c.y + ny * push, half = CUBE / 2;
-        if (nxp < half || nyp < half || nxp > FIELD - half || nyp > FIELD - half) return false;
-        const cr = { x: nxp - half, y: nyp - half, w: CUBE, h: CUBE };
-        for (const w of this.walls) if (!(cr.x > w.x + w.w || cr.x + cr.w < w.x || cr.y > w.y + w.h || cr.y + cr.h < w.y)) return false;
-        for (const o of this.cubes) if (o !== c && o !== this.robot.held && !o.stored && Math.abs(o.x - nxp) < CUBE && Math.abs(o.y - nyp) < CUBE) return false;
+        const nxp = c.x + nx * push, nyp = c.y + ny * push;
+        if (!this.pieceFree(c, nxp, nyp)) {
+          // a piece that's already under the robot must never freeze it in place: let it slide through
+          if (this.overlapsBox(this.robot, hw, hl, c.x, c.y, R * 0.8)) continue;
+          return false;
+        }
         c.x = nxp; c.y = nyp;
       }
       return true;
+    }
+
+    // ---------- scoring a held piece onto a goal (Override)
+    goalInFront(r, hl) {
+      let best = null, bd = Infinity;
+      for (const g of this.goals) {
+        const l = toLocal(r, g.x, g.y);
+        if (Math.abs(l.x) < 170 && l.y > hl - 30 && l.y < hl + 300 && l.y < bd) { best = g; bd = l.y; }
+      }
+      return best;
+    }
+    placePiece(c, opts = {}) {
+      const r = opts.robot || this.robot, hl = opts.hl || this.hl, arm = opts.arm != null ? opts.arm : (this.cfg.front.type === "intake" ? 12 : this.robot.arm);
+      const alliance = opts.alliance || "red";
+      const g = (c.kind === "pin" || c.kind === "cup") ? this.goalInFront(r, hl) : null;
+      if (g && arm >= GOAL_ARM[g.kind] && g.stack.length < g.cap) {
+        g.stack.push(c); c.goal = g.id; c.stored = false; c.x = g.x; c.y = g.y; c.auton = this.phase === "auton";
+        this.emit("score", `${c.kind === "pin" ? c.color + " pin" : c.side + " cup"} on the ${g.kind === "center" ? "center" : g.kind} goal`);
+        if (g.kind === "alliance" && g.color !== alliance) this.emit("warn", `That was the ${g.color} alliance's goal. In Override you may not touch the other alliance's goals.`);
+        return true;
+      }
+      if (g && opts.player !== false) {
+        if (g.stack.length >= g.cap) this.emit("hint", `That goal is full (${g.cap} pieces in this practice field).`);
+        else if (arm < GOAL_ARM[g.kind]) this.emit("hint", `Raise the arm higher to reach that goal (about ${GOAL_ARM[g.kind]}° for a ${g.kind} goal).`);
+      }
+      const p = toWorld(r, 0, hl + 70);
+      c.stored = false; c.goal = null;
+      c.x = clamp(p.x, pieceR(c), FIELD - pieceR(c)); c.y = clamp(p.y, pieceR(c), FIELD - pieceR(c));
+      return false;
+    }
+    canTake(list, c) {
+      if (c.kind === "cube") return list.length < 2;
+      return !list.some((x) => x.kind === c.kind);          // possession limit: 1 pin + 1 cup
     }
 
     // ---------- physics step
@@ -922,7 +1106,6 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       const r = this.robot, cfg = this.cfg, geo = this.geo;
       const driveSet = new Set(this.driveMotors);
       const nDrive = Math.max(1, this.driveMotors.length);
-      // 1. every motor tries to reach the speed it's told
       for (const p in this.motors) {
         const m = this.motors[p];
         if (!m.present) { m.vel = 0; m.want = 0; continue; }
@@ -941,23 +1124,22 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
         m.want = desired;
         m.stalled = false;
       }
-      // 2. drivetrain: motors on the same side share an axle or chain, so they turn together
-      const gr = geo.ratio;                                      // driven / driving
+      // drivetrain: motors on the same side share an axle or chain, so they turn together
+      const gr = geo.ratio;
       const dirOf = (m) => revSign(m) * (m.dev.side === "R" ? -1 : 1) * (m.dev.flipped ? -1 : 1);
       const dms = cfg.drive.motors.map((d) => this.motors[d.port]).filter((m) => m && m.present && m.dev && m.dev.group === "drive");
       const groupKey = cfg.drive.type === "mecanum" ? (m) => m.dev.role : (m) => m.dev.side;
       const groups = {}, wheelOf = {};
       for (const m of dms) (groups[groupKey(m)] = groups[groupKey(m)] || []).push(m);
       for (const [g, list] of Object.entries(groups)) {
-        const mean = list.reduce((a, m) => a + (m.vel * dirOf(m)) / gr, 0) / list.length;   // wheel deg/s
+        const mean = list.reduce((a, m) => a + (m.vel * dirOf(m)) / gr, 0) / list.length;
         wheelOf[g] = mean;
         for (const m of list) {
           const v = (mean * gr) / dirOf(m);
-          if (Math.abs(m.want) > m.rpm * 0.6 && Math.abs(v - m.want) > m.rpm * 6 * 0.35) m.stalled = true;   // fighting another motor
+          if (Math.abs(m.want) > m.rpm * 0.6 && Math.abs(v - m.want) > m.rpm * 6 * 0.35) m.stalled = true;
           m.vel = v;
         }
       }
-      // both sides told to go the same way, but the wheels turn opposite ways: a missing reversed=True
       if (cfg.drive.type !== "mecanum" && groups.L && groups.R && !this.warned.has("spinhint")) {
         const wl = groups.L[0].want, wr = groups.R[0].want;
         if (Math.abs(wl) > 60 && Math.abs(wr) > 60 && Math.sign(wl) === Math.sign(wr) && Math.abs(wl - wr) < Math.abs(wl) * 0.2 &&
@@ -1001,18 +1183,19 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
         }
       }
       for (const m of dms) m.raw += m.vel * dt;
-      // 3. arm + claw
-      const arm = cfg.front.type === "claw" ? this.motors[cfg.front.arm.port] : null;
-      const claw = cfg.front.type === "claw" ? this.motors[cfg.front.claw.port] : null;
+      // arm (claw robots and manipulators)
+      const hasArm = cfg.front.type === "claw" || cfg.front.type === "manip";
+      const arm = hasArm ? this.motors[cfg.front.arm.port] : null;
       if (arm && arm.present && arm.dev.group === "arm") {
         const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000;
+        const load = r.held ? (r.held.kind === "cube" ? 0.11 : 0.06) : r.stored.length * 0.06;
         const avail = arm.torque * armRatio * (arm.maxTorque / 100);
-        const need = (0.35 * L / 2 + (r.held ? 0.11 * L : 0)) * 9.81 * Math.cos(rad(r.arm));
-        let move = ((arm.vel * revSign(arm)) / armRatio) * dt;          // arm degrees this step
+        const need = (0.35 * L / 2 + load * L) * 9.81 * Math.cos(rad(r.arm));
+        let move = ((arm.vel * revSign(arm)) / armRatio) * dt;
         if (move > 0 && need > avail) { move = 0; if (Math.abs(arm.want) > 1) arm.stalled = true; }
         else if (move > 0) move *= clamp(1 - need / avail, 0.15, 1);
-        if (arm.mode === "idle" && arm.stopping !== "hold") move -= (arm.stopping === "coast" || need > avail ? 45 : (r.held ? 4 : 0)) * dt;
-        if (arm.mode === "idle" && arm.stopping === "hold" && need > avail) move -= 6 * dt;   // too heavy to hold up
+        if (arm.mode === "idle" && arm.stopping !== "hold") move -= (arm.stopping === "coast" || need > avail ? 45 : (load ? 4 : 0)) * dt;
+        if (arm.mode === "idle" && arm.stopping === "hold" && need > avail) move -= 6 * dt;
         if ((r.arm + move > 100 && move > 0) || (r.arm + move < 0 && move < 0)) {
           move = clamp(r.arm + move, 0, 100) - r.arm; if (Math.abs(arm.want) > 1) arm.stalled = true;
         }
@@ -1020,6 +1203,8 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
         arm.raw += move * armRatio * revSign(arm);
         if (arm.stalled) arm.vel = 0;
       }
+      // claw
+      const claw = cfg.front.type === "claw" ? this.motors[cfg.front.claw.port] : null;
       if (claw && claw.present && claw.dev.group === "claw") {
         const hi = r.held ? 0.8 : 1.0;
         let move = ((claw.vel * revSign(claw)) / 180) * dt;
@@ -1030,34 +1215,45 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
         r.claw = clamp(r.claw + move, 0, 1);
         if (!r.held && r.claw > 0.72 && r.arm < 30) {
           const c = this.frontCube();
-          if (c) { r.held = c; r.claw = Math.min(r.claw, 0.8); this.emit("grab", c.color); }
+          if (c) { r.held = c; r.claw = Math.min(r.claw, 0.8); this.emit("grab", this.pieceName(c)); }
         }
-        if (r.held && r.claw < 0.6) { this.emit("drop", r.held.color); this.placeFront(r.held); r.held = null; }
+        if (r.held && r.claw < 0.6) { const c = r.held; r.held = null; const scored = this.placePiece(c); if (!scored) this.emit("drop", this.pieceName(c)); }
       }
-      // 4. intake rollers: spin forward to pull a cube in, reverse to push one out
-      const intake = cfg.front.type === "intake" ? this.motors[cfg.front.intake.port] : null;
+      // intake rollers (front intake, or at the end of a manipulator arm)
+      const intakeType = cfg.front.type === "intake" || cfg.front.type === "manip";
+      const intake = intakeType ? this.motors[cfg.front.intake.port] : null;
       if (intake && intake.present && intake.dev.group === "intake") {
         const sp = (intake.vel * revSign(intake)) / (intake.rpm * 6);
         r.intakeSpin += intake.vel * revSign(intake) * dt;
         intake.raw += intake.vel * dt;
-        if (sp > 0.3) {
+        const low = cfg.front.type === "intake" || r.arm < 25;
+        if (sp > 0.3 && low) {
           const c = this.frontCube();
-          if (c && r.stored.length < 2) { c.stored = true; r.stored.push(c); this.emit("grab", c.color); }
+          if (c && this.canTake(r.stored, c)) { c.stored = true; r.stored.push(c); this.emit("grab", this.pieceName(c)); }
           else if (c) intake.stalled = true;
-        } else if (sp < -0.3 && r.stored.length && !this.frontCube()) {
-          if (!this._ejectAt || this.t - this._ejectAt > 0.5) {
-            const c = r.stored.pop(); c.stored = false; this.placeFront(c); this._ejectAt = this.t; this.emit("drop", c.color);
-          }
+        } else if (sp < -0.3 && r.stored.length && (!this._ejectAt || this.t - this._ejectAt > 0.45)) {
+          // release a pin first, so a cup can go on top of it afterwards
+          const i = r.stored.findIndex((x) => x.kind === "pin");
+          const c = r.stored.splice(i >= 0 ? i : r.stored.length - 1, 1)[0];
+          this._ejectAt = this.t;
+          const scored = this.placePiece(c);
+          if (!scored) this.emit("drop", this.pieceName(c));
         }
       }
-      for (const p in this.motors) {   // motors with no mechanism attached spin freely
+      for (const p in this.motors) {
         const m = this.motors[p];
         if (m.present && m.dev && !["drive", "arm", "claw", "intake"].includes(m.dev.group)) m.raw += m.vel * dt;
       }
       r.h = ((r.h % 360) + 360) % 360;
       if (r.held) { const c = toWorld(r, 0, this.hl + 60); r.held.x = c.x; r.held.y = c.y; }
       for (const c of r.stored) { c.x = r.x; c.y = r.y; }
-      // inertial: moving while calibrating ruins it (slow drift)
+      // Override: toggles, opponents, auton snapshot
+      if (this.toggles.length) this.updateToggles(r, this.hw, this.hl, "red", "player");
+      if (this.opponents.length) this.stepOpponents(dt);
+      if (this._lastPhase === "auton" && this.phase !== "auton" && this.goals.length) this.autonSnap = this.overrideScore(true);
+      if (this.phase === "auton" && this._lastPhase !== "auton") this.autonSnap = null;
+      this._lastPhase = this.phase;
+      // inertial: moving while calibrating ruins it
       if (this.t < this.inertial.calibUntil && this.inertial.calibStart) {
         const s = this.inertial.calibStart;
         if (Math.hypot(r.x - s.x, r.y - s.y) > 5 || Math.abs(r.h - s.h) > 1) this.inertial.drift = 0.6;
@@ -1070,7 +1266,6 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       }
       const last = this.trail[this.trail.length - 1];
       if (Math.hypot(r.x - last.x, r.y - last.y) > 25) { this.trail.push({ x: r.x, y: r.y }); if (this.trail.length > 4000) this.trail.shift(); }
-      // finish (or time out) waiting moves
       this.waiters = this.waiters.filter((w) => {
         const ms = w.ports.map((p) => this.motor(p));
         if (ms.every((m) => m.done || !m.present)) { w.resolve(true); return false; }
@@ -1087,12 +1282,127 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
       });
       this.updateAutonZones();
     }
-    placeFront(c) {
-      const p = toWorld(this.robot, 0, this.hl + 70);
-      c.x = clamp(p.x, CUBE / 2, FIELD - CUBE / 2); c.y = clamp(p.y, CUBE / 2, FIELD - CUBE / 2);
+    pieceName(c) { return c.kind === "cube" ? c.color.toLowerCase() + " cube" : c.kind === "pin" ? (c.color === "redblue" ? "red/blue" : c.color) + " pin" : c.side + " cup"; }
+    updateToggles(r, hw, hl, alliance, who) {
+      for (const t of this.toggles) {
+        const touching = this.overlapsBox(r, hw + 25, hl + 10, t.x, t.y, 90);
+        if (touching && !t.touching[who] && t.state !== alliance) { t.state = alliance; this.emit(who === "player" ? "toggle" : "aitoggle", `${t.quad} toggle is now ${alliance}`); }
+        t.touching[who] = touching;
+      }
+    }
+
+    // ---------- computer opponent (simple, kinematic)
+    stepOpponents(dt) {
+      if (this.phase !== "auton" && this.phase !== "driver") return;
+      const L = AI_LEVELS[this.aiLevel] || AI_LEVELS.medium;
+      for (const op of this.opponents) {
+        op.timer = Math.max(0, op.timer - dt);
+        const endgame = this.phase === "driver" && this.phaseLeft > 0 && this.phaseLeft < 13;
+        if (!op.task || op.task.done || (endgame && op.task.type !== "park")) op.task = this.aiChooseTask(op, endgame);
+        const tk = op.task; if (!tk) continue;
+        if (tk.type === "park" && op.parked) continue;
+        const dx = tk.x - op.x, dy = tk.y - op.y, dist = Math.hypot(dx, dy);
+        const want = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
+        let dh = ((want - op.h + 540) % 360) - 180;
+        const near = tk.type === "park" ? 60 : tk.type === "toggle" ? 0 : 300;
+        if (dist > near) {
+          const turn = clamp(dh, -L.turn * dt, L.turn * dt);
+          op.h = (op.h + turn + 360) % 360;
+          if (Math.abs(dh) < 35) {
+            const sp = Math.min(L.speed, dist * 3) * dt;
+            const nx = op.x + Math.sin(rad(op.h)) * sp, ny = op.y + Math.cos(rad(op.h)) * sp;
+            if (this.aiFree(op, nx, ny)) { op.x = nx; op.y = ny; op.wheel += sp; op.stuck = 0; }
+            else if ((op.stuck += dt) > 1.2) { op.task.done = true; op.stuck = 0; op.h = (op.h + 70) % 360; }
+          }
+          if (tk.type === "toggle") { this.updateToggles(op, op.hw, op.hl, "blue", "ai" + op.id); if (this.toggles.find((t) => t.id === tk.id).state === "blue") tk.done = true; }
+        } else {
+          if (tk.type === "park") { op.parked = true; continue; }
+          if (Math.abs(dh) > 8) { op.h = (op.h + clamp(dh, -L.turn * dt, L.turn * dt) + 360) % 360; continue; }
+          if (!tk.acting) { tk.acting = true; op.timer = L.act; }
+          if (op.timer > 0) continue;
+          if (tk.type === "pick") {
+            const c = tk.piece;
+            if (!c.stored && c.goal == null && this.robot.held !== c && Math.hypot(c.x - op.x, c.y - op.y) < 450) { c.stored = true; op.held.push(c); }
+          } else if (tk.type === "score") {
+            const c = op.held.find((x) => x.kind === "pin");
+            if (c) {
+              const g = this.goals.find((g) => g.id === tk.goal);
+              if (g && g.stack.length < g.cap) { op.held.splice(op.held.indexOf(c), 1); g.stack.push(c); c.goal = g.id; c.stored = false; c.x = g.x; c.y = g.y; c.auton = this.phase === "auton"; this.emit("aiscore", g.kind); }
+            }
+          }
+          tk.done = true;
+        }
+      }
+      for (const op of this.opponents) for (const c of op.held) { c.x = op.x; c.y = op.y; }
+    }
+    aiFree(op, x, y) {
+      const r = { x, y, h: op.h };
+      for (const p of this.corners(r, op.hw - 25, op.hl)) if (p.x < 0 || p.y < 0 || p.x > FIELD || p.y > FIELD) return false;
+      for (const g of this.goals) if (this.overlapsBox(r, op.hw, op.hl, g.x, g.y, g.r)) return false;
+      if (this.overlapsBox(this.robot, this.hw + 25, this.hl, x, y, op.hw)) return false;
+      for (const o of this.opponents) if (o !== op && Math.hypot(o.x - x, o.y - y) < op.hw * 2) return false;
+      return true;
+    }
+    aiChooseTask(op, endgame) {
+      const mf = this.midfield;
+      if (endgame) return { type: "park", x: mf.x + mf.w / 2 + 300 * (op.id ? -1 : 1) * 0 + 250, y: mf.y + mf.h / 2 + (op.id ? -300 : 300) };
+      const auton = this.phase === "auton";
+      const pin = op.held.find((x) => x.kind === "pin");
+      const approach = (tx, ty) => {      // a point 300 mm away from the target, on the robot's side
+        const d = Math.hypot(tx - op.x, ty - op.y) || 1;
+        return { x: tx - ((tx - op.x) / d) * 300, y: ty - ((ty - op.y) / d) * 300 };
+      };
+      if (pin) {
+        const goals = this.goals.filter((g) => g.stack.length < g.cap && (g.kind !== "alliance" || g.color === "blue") && (!auton || g.x > this.autonLine));
+        goals.sort((a, b) => (a.kind === "alliance" ? -400 : 0) + Math.hypot(a.x - op.x, a.y - op.y) - ((b.kind === "alliance" ? -400 : 0) + Math.hypot(b.x - op.x, b.y - op.y)));
+        const g = goals[0];
+        if (g) { const a = approach(g.x, g.y); return { type: "score", goal: g.id, x: g.x, y: g.y, ax: a.x, ay: a.y }; }
+      }
+      if (this.aiLevel !== "easy" && !auton) {
+        const t = this.toggles.find((t) => t.state !== "blue" && (this.aiLevel === "hard" || t.x > C));
+        if (t && Math.random() < 0.35) return { type: "toggle", id: t.id, x: t.x, y: t.y < C ? t.y + 260 : t.y - 260 };
+      }
+      const wantColors = this.aiLevel === "easy" ? ["blue"] : ["blue", "yellow", "redblue"];
+      const pins = this.floorPieces().filter((c) => c.kind === "pin" && wantColors.includes(c.color) && (!auton || c.x > this.autonLine + 150));
+      pins.sort((a, b) => Math.hypot(a.x - op.x, a.y - op.y) - Math.hypot(b.x - op.x, b.y - op.y));
+      if (pins.length) return { type: "pick", piece: pins[0], x: pins[0].x, y: pins[0].y };
+      return { type: "park", x: this.midfield.x + this.midfield.w / 2 + 250, y: this.midfield.y + this.midfield.h / 2 };
+    }
+
+    // ---------- scores
+    robotsInMidfield() {
+      const mf = this.midfield; if (!mf) return { red: 0, blue: 0 };
+      const inside = (r, hw, hl) => this.corners(r, hw, hl).every((p) => inRect(p, mf));
+      return { red: inside(this.robot, this.hw, this.hl) ? 1 : 0, blue: this.opponents.filter((o) => inside(o, o.hw - 25, o.hl)).length };
+    }
+    overrideScore(noPark) {
+      const s = { red: { pins: 0, yellow: 0, park: 0, auto: 0, total: 0 }, blue: { pins: 0, yellow: 0, park: 0, auto: 0, total: 0 } };
+      const mid = this.robotsInMidfield();
+      const centerOwner = mid.red > mid.blue ? "red" : mid.blue > mid.red ? "blue" : null;
+      for (const g of this.goals) {
+        const owner = g.kind === "center" ? centerOwner : (() => { const t = this.toggles.find((t) => t.quad === g.quad); return t && t.state !== "yellow" ? t.state : null; })();
+        g.stack.forEach((c, i) => {
+          if (c.kind !== "pin") return;
+          const covered = g.stack.slice(i + 1).some((x) => x.kind === "cup" && x.side === "solid");   // a solid cup above hides it
+          if (covered) return;
+          for (const half of PIN_HALVES[c.color]) {
+            if (half === "red") s.red.pins += 5;
+            else if (half === "blue") s.blue.pins += 5;
+            else if (half === "yellow" && owner) s[owner].yellow += 10;
+          }
+        });
+      }
+      if (!noPark) { s.red.park = mid.red * 8; s.blue.park = mid.blue * 8; }
+      if (!noPark && this.autonSnap) {
+        const a = this.autonSnap.red.total, b = this.autonSnap.blue.total;
+        if (a > b) s.red.auto = 12; else if (b > a) s.blue.auto = 12; else if (a + b > 0) { s.red.auto = 6; s.blue.auto = 6; }
+      }
+      for (const k of ["red", "blue"]) s[k].total = s[k].pins + s[k].yellow + s[k].park + s[k].auto;
+      s.midfield = mid; s.centerOwner = centerOwner;
+      return s;
     }
     updateAutonZones() {
-      if (this.phase !== "auton") return;
+      if (this.phase !== "auton" || this.goals.length) return;
       for (const c of this.cubes) {
         if (c.autonZone || this.robot.held === c || c.stored) continue;
         const z = this.zones.find((z) => z.kind && z.kind !== "park" && inRect(c, z));
@@ -1120,7 +1430,7 @@ pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-ra
     }
   }
 
-  root.RoverSim = { Sim, SCENARIOS, FIELD, TILE, CUBE, COLORS, toWorld, toLocal };
+  root.RoverSim = { Sim, SCENARIOS, FIELD, TILE, CUBE, COLORS, PIN_HALVES, RADIUS, GOAL_ARM, toWorld, toLocal };
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
@@ -1782,7 +2092,8 @@ class Competition:
       return t;
     }
     reportError(e) {
-      if (e === STOP || (e && e.__roverStop)) return;
+      const inner = e && (e.nativeError || (e.args && e.args.v && e.args.v[0] && e.args.v[0].nativeError));
+      if (e === STOP || (e && e.__roverStop) || inner === STOP || (inner && inner.__roverStop) || /\[object Object\]/.test(String(e))) return;
       let msg = e && e.toString ? e.toString() : String(e);
       let line = null;
       if (e && e.traceback && e.traceback.length) {
@@ -1793,8 +2104,9 @@ class Competition:
       this.hooks.out((line ? "Line " + line + ": " : "") + msg + "\n", "error", line);
       this.hooks.error && this.hooks.error(line);
     }
-    run(code) {
+    run(code, opts = {}) {
       this.stop(true);
+      this.opts = opts;
       this.generation++;
       this.running = true;
       this.mainDone = false;
@@ -1807,33 +2119,54 @@ class Competition:
       const gen = this.generation;
       const t = { label: "main", killed: false };
       this.tasks.add(t);
+      if (opts.timeLimit) this.startTimeLimit(gen, opts.timeLimit);
       Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("main", false, code, true), this.handlers_())
-        .then(() => { if (gen === this.generation && this.compFns) this.runMatch(gen); })
+        .then(() => { if (gen === this.generation && this.compFns && !opts.timeLimit) this.runMatch(gen, opts.phases); })
         .catch((e) => this.reportError(e))
         .finally(() => { this.tasks.delete(t); if (gen === this.generation) { this.mainDone = true; this.checkDone(); } });
     }
-    async runMatch(gen) {
+    async runMatch(gen, phases) {
+      phases = phases || [{ name: "auton", fn: "auton", secs: 15 }, { name: "pause", secs: 1.2 }, { name: "driver", fn: "driver", secs: 105 }];
       const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
-      const phase = async (name, fnKey, secs) => {
+      this.matchActive = true;
+      for (const ph of phases) {
         if (gen !== this.generation) return;
-        this.sim.phase = name;
-        this.hooks.compPhase(name, secs);
-        const task = this.spawn(this.compFns[fnKey], name);
+        if (!ph.fn) { this.sim.phase = null; this.hooks.compPhase(ph.name, ph.secs); await sleep(ph.secs); continue; }
+        this.sim.phase = ph.name; this.sim.phaseLeft = ph.secs;
+        this.hooks.compPhase(ph.name, ph.secs);
+        const task = this.spawn(this.compFns[ph.fn], ph.name);
         const t0 = Date.now();
-        while (gen === this.generation && Date.now() - t0 < secs * 1000) { await sleep(0.1); this.hooks.compPhase(name, secs - (Date.now() - t0) / 1000); }
+        while (gen === this.generation && Date.now() - t0 < ph.secs * 1000) {
+          await sleep(0.1);
+          this.sim.phaseLeft = ph.secs - (Date.now() - t0) / 1000;
+          this.hooks.compPhase(ph.name, this.sim.phaseLeft);
+        }
         task.killed = true;
         this.sim.stopAll();
-      };
-      this.matchActive = true;
-      await phase("auton", "auton", 15);
-      if (gen !== this.generation) return;
-      this.sim.phase = null; this.hooks.compPhase("pause", 0); await sleep(1.2);
-      await phase("driver", "driver", 105);
+      }
+      if (gen === this.generation) this.matchEnd(gen);
+    }
+    startTimeLimit(gen, lim) {
+      // for programs without Competition(): run them as one timed phase (e.g. Driver Skills)
+      this.sim.phase = lim.phase; this.sim.phaseLeft = lim.secs; this.matchActive = true;
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        if (gen !== this.generation) { clearInterval(iv); return; }
+        const left = lim.secs - (Date.now() - t0) / 1000;
+        this.sim.phaseLeft = left; this.hooks.compPhase(lim.phase, left);
+        if (left <= 0) { clearInterval(iv); this.matchEnd(gen); }
+      }, 100);
+    }
+    matchEnd(gen) {
       if (gen !== this.generation) return;
       this.sim.phase = null; this.matchActive = false;
+      this.generation++;                       // stop every running task
+      this.tasks.forEach((t) => (t.killed = true)); this.tasks.clear(); this.handlers = [];
+      this.sim.stopAll();
+      this.running = false;
       this.hooks.compPhase("end", 0);
-      this.hooks.out("Match over!\n", "info");
-      this.checkDone();
+      this.hooks.matchOver && this.hooks.matchOver();
+      this.hooks.status("finished");
     }
     checkDone() {
       if (!this.running) return;
@@ -2258,6 +2591,86 @@ pre_autonomous()
 ` },
   ];
 
+
+  const OVR = root.RoverRobots ? root.RoverRobots.PRESETS.find((p) => p.id === "preset-override") : null;
+  if (OVR) EXAMPLES.push({ id: "override", title: "Override: competition template (auto scores 2 pins)", lesson: 17, scenario: "override", robot: "preset-override", code:
+`from vex import *
+
+brain = Brain()
+
+${root.RoverRobots.configCode(OVR)}
+
+
+def arm_to(arm_degrees):
+    arm_motor.spin_to_position(arm_degrees * ARM_RATIO, DEGREES)
+
+
+def pre_autonomous():
+    brain.screen.print("Calibrating...")
+    inertial_7.calibrate()
+    while inertial_7.is_calibrating():
+        wait(50, MSEC)
+    arm_motor.set_stopping(HOLD)
+    arm_motor.set_position(0, DEGREES)
+    brain.screen.clear_screen()
+    brain.screen.set_cursor(1, 1)
+    brain.screen.print("Override bot ready!")
+
+
+def autonomous():
+    drivetrain.set_drive_velocity(50, PERCENT)
+    drivetrain.set_turn_velocity(40, PERCENT)
+    # 1. Score the preloaded red pin on our alliance goal, straight ahead
+    drivetrain.drive_for(FORWARD, 500, MM)
+    arm_to(15)                                # alliance goals are short
+    intake_motor.spin_for(REVERSE, 1, TURNS)  # let go = score
+    arm_to(0)
+    # 2. Back up, turn left, and pick up the red pin in front of us
+    #    (the Inertial Sensor's 0 degrees is the way we faced at the start)
+    drivetrain.drive_for(REVERSE, 650, MM)
+    drivetrain.turn_to_heading(270, DEGREES)
+    intake_motor.spin_for(FORWARD, 1, TURNS)
+    # 3. Stack it on the short neutral goal
+    drivetrain.turn_to_heading(321, DEGREES)
+    drivetrain.drive_for(FORWARD, 360, MM)
+    arm_to(35)                                # neutral goals are taller
+    intake_motor.spin_for(REVERSE, 1, TURNS)
+    arm_to(0)
+
+
+def deadband(value, limit=5):
+    if abs(value) < limit:
+        return 0
+    return value
+
+
+def driver_control():
+    while True:
+        forward = deadband(controller_1.axis3.position())
+        turn = deadband(controller_1.axis1.position())
+        left_drive.spin(FORWARD, forward + turn, PERCENT)
+        right_drive.spin(FORWARD, forward - turn, PERCENT)
+        # Arm: L1 up, L2 down
+        if controller_1.buttonL1.pressing():
+            arm_motor.spin(FORWARD, 70, PERCENT)
+        elif controller_1.buttonL2.pressing():
+            arm_motor.spin(REVERSE, 70, PERCENT)
+        else:
+            arm_motor.stop()
+        # Intake: R1 picks up, R2 lets go (over a goal = score)
+        if controller_1.buttonR1.pressing():
+            intake_motor.spin(FORWARD, 100, PERCENT)
+        elif controller_1.buttonR2.pressing():
+            intake_motor.spin(REVERSE, 100, PERCENT)
+        else:
+            intake_motor.stop()
+        wait(20, MSEC)
+
+
+competition = Competition(driver_control, autonomous)
+
+pre_autonomous()
+` });
   const DRIVE_PROGRAMS = {
     arcade: EXAMPLES.find((e) => e.id === "driver").code,
     tank: EXAMPLES.find((e) => e.id === "driver").code
@@ -2333,10 +2746,63 @@ pre_autonomous()
       }
       const wallM = mat(0x8d6e63, { roughness: 0.8 });
       for (const w of sim.walls) { const b = box(w.w / 1000, 0.16, w.h / 1000, wallM); b.position.set(X(w.x + w.w / 2), 0.08, Z(w.y + w.h / 2)); scenarioGroup.add(b); }
-      for (const c of sim.cubes) {
-        const m = box(0.127, 0.127, 0.127, mat(COLORHEX[c.color], { roughness: 0.5 }));
-        scenarioGroup.add(m); cubeMeshes.set(c.id, m);
+      // Override: midfield, autonomous line, goals, toggles
+      goalMeshes.clear(); toggleMeshes.clear();
+      if (sim.midfield) {
+        const mf = sim.midfield, lineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (const [w, d, x, z] of [[mf.w, 25, mf.x + mf.w / 2, mf.y], [mf.w, 25, mf.x + mf.w / 2, mf.y + mf.h], [25, mf.h, mf.x, mf.y + mf.h / 2], [25, mf.h, mf.x + mf.w, mf.y + mf.h / 2]]) {
+          const l = new THREE.Mesh(new THREE.PlaneGeometry(w / 1000, d / 1000), lineM); l.rotation.x = -Math.PI / 2; l.position.set(X(x), 0.004, Z(z)); scenarioGroup.add(l);
+        }
+        const al = new THREE.Mesh(new THREE.PlaneGeometry(0.02, F), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+        al.rotation.x = -Math.PI / 2; al.position.set(X(sim.autonLine), 0.004, 0); scenarioGroup.add(al);
       }
+      for (const g of sim.goals) {
+        const H = { alliance: 0.083, neutral: 0.147, center: 0.223 }[g.kind];
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(g.r / 1000, g.r / 1000 * 1.08, 0.025, 8), mat(g.color === "red" ? 0xe53935 : g.color === "blue" ? 0x1e88e5 : 0x616161));
+        base.position.set(X(g.x), 0.0125, Z(g.y)); base.castShadow = true; base.receiveShadow = true; scenarioGroup.add(base);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, H, 12), mat(0xcfd8dc, { metalness: 0.4 }));
+        post.position.set(X(g.x), H / 2 + 0.02, Z(g.y)); post.castShadow = true; scenarioGroup.add(post);
+        goalMeshes.set(g.id, { base, H });
+      }
+      for (const t of sim.toggles) {
+        const tg = new THREE.Group(); tg.position.set(X(t.x), 0, Z(t.y));
+        const tb = box(0.2, 0.05, 0.1, mat(0x37474f)); tb.position.y = 0.025; tg.add(tb);
+        const lever = box(0.04, 0.16, 0.04, mat(0xfdd835)); lever.position.y = 0.11; tg.add(lever);
+        scenarioGroup.add(tg); toggleMeshes.set(t.id, { tg, lever });
+      }
+      for (const c of sim.cubes) { const m = pieceMesh(c); scenarioGroup.add(m); cubeMeshes.set(c.id, m); }
+    }
+    const goalMeshes = new Map(), toggleMeshes = new Map();
+    const HALF = { red: 0xe53935, blue: 0x1e88e5, yellow: 0xfdd835 };
+    function pieceMesh(c) {
+      if (c.kind === "cube") return box(0.127, 0.127, 0.127, mat(COLORHEX[c.color], { roughness: 0.5 }));
+      const g = new THREE.Group();
+      if (c.kind === "pin") {
+        const halves = root.RoverSim.PIN_HALVES[c.color];
+        halves.forEach((col, i) => {
+          const h = new THREE.Mesh(new THREE.CylinderGeometry(0.021, i ? 0.021 : 0.014, 0.0825, 6), mat(HALF[col], { roughness: 0.5 }));
+          h.position.y = i ? 0.041 : 0.124; h.castShadow = true; g.add(h);
+        });
+      } else {
+        const pts = [[0.04, 0], [0.022, 0.06], [0.018, 0.0825], [0.022, 0.105], [0.04, 0.165]].map(([r, y]) => new THREE.Vector2(r, y));
+        const solid = mat(0x78909c, { roughness: 0.6, side: THREE.DoubleSide });
+        const clear = new THREE.MeshStandardMaterial({ color: 0xe3f2fd, transparent: true, opacity: 0.45, roughness: 0.1, side: THREE.DoubleSide });
+        const lower = new THREE.Mesh(new THREE.LatheGeometry(pts.slice(0, 3), 20), c.side === "solid" ? clear : solid);
+        const upper = new THREE.Mesh(new THREE.LatheGeometry(pts.slice(2), 20), c.side === "solid" ? solid : clear);
+        lower.castShadow = upper.castShadow = true; g.add(lower); g.add(upper);
+      }
+      return g;
+    }
+    const oppMeshes = [];
+    function opponentMesh() {
+      const g = new THREE.Group(), blue = mat(0x1e88e5), metal = mat(0xb0bec5, { metalness: 0.35 });
+      const body = box(0.4, 0.08, 0.42, metal); body.position.y = 0.09; g.add(body);
+      const top = box(0.3, 0.05, 0.25, blue); top.position.y = 0.16; g.add(top);
+      const plate = box(0.12, 0.06, 0.01, mat(0x1e88e5)); plate.position.set(0, 0.2, 0.2); g.add(plate);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.03, 16), mat(0x212121)); w.rotation.z = Math.PI / 2; w.position.set(sx * 0.215, 0.041, sz * 0.14); g.add(w); }
+      const arm = box(0.05, 0.03, 0.22, metal); arm.position.set(0, 0.2, -0.24); g.add(arm);
+      g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      return g;
     }
 
     // ---------------------------------------------------------------- robot
@@ -2421,6 +2887,25 @@ pre_autonomous()
         parts.pivot = pivot; parts.tip = tip; parts.fingers = fingers;
         parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.075) / L));
       }
+      if (cfg.front.type === "manip") {
+        const towerH = 0.24, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.08);
+        for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.07, deck + towerH / 2, pz); robot.add(t); }
+        const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.11, deck + towerH - 0.02, pz); robot.add(armMotor);
+        const pivot = new THREE.Group(); pivot.position.set(0, deck + towerH - 0.01, pz); robot.add(pivot);
+        for (const sx of [-1, 1]) { const a = box(0.022, 0.03, L, metal); a.position.set(sx * 0.05, 0, -L / 2); pivot.add(a); }
+        const tip = new THREE.Group(); tip.position.set(0, 0, -L); pivot.add(tip);
+        for (const y of [-0.02, 0.04]) {
+          const roll = new THREE.Group(); roll.position.set(0, y, -0.03);
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.14, 14), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+          for (let i = 0; i < 5; i++) { const fl = box(0.13, 0.006, 0.025, mat(0x66bb6a)); const a = (i / 5) * Math.PI * 2; fl.position.set(0, Math.cos(a) * 0.024, Math.sin(a) * 0.024); fl.rotation.x = -a; roll.add(fl); }
+          tip.add(roll); parts.rollers.push(roll);
+        }
+        const im = motorMesh(cfg.front.intake.cart); im.scale.setScalar(0.7); im.position.set(0.09, 0.01, 0); tip.add(im);
+        parts.pivot = pivot; parts.tip = tip; parts.fingers = [];
+        parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.06) / L));
+        parts.storedSpots = [new THREE.Vector3(0, -0.02, -0.08), new THREE.Vector3(0, 0.07, -0.08)];
+        parts.storedOnTip = true;
+      }
       if (cfg.front.type === "intake") {
         const fz = -(hl + 0.035);
         for (const sx of [-1, 1]) { const p = box(0.012, 0.16, 0.12, metal); p.position.set(sx * (hw * 0.7), 0.1, fz + 0.02); robot.add(p); }
@@ -2490,12 +2975,29 @@ pre_autonomous()
       }
       for (const [b, port] of parts.bumpers) b.material.color.setHex(sim.bumper(port) ? 0xffb300 : 0x546e7a);
       robot.updateMatrixWorld(true);
+      if (cubeMeshes.size !== sim.cubes.length) buildScenario(sim);
+      const baseY = (c) => (c.kind === "cube" ? 0.0635 : 0);
       for (const c of sim.cubes) {
         const m = cubeMeshes.get(c.id); if (!m) continue;
-        if (r.held === c && parts.tip) { parts.tip.getWorldPosition(v); m.position.set(v.x, v.y - 0.04, v.z); v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - 0.035, v.z); m.rotation.y = robot.rotation.y; m.visible = true; }
-        else if (c.stored && parts.storedSpots) { const i = r.stored.indexOf(c); v.copy(parts.storedSpots[Math.max(0, i)]); robot.localToWorld(v); m.position.copy(v); m.rotation.y = robot.rotation.y; m.visible = true; }
-        else { m.position.set(X(c.x), 0.0635, Z(c.y)); m.rotation.y = 0; m.visible = true; }
+        m.visible = true;
+        if (r.held === c && parts.tip) { v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - (c.kind === "cube" ? 0.035 : 0.09), v.z); m.rotation.y = robot.rotation.y; }
+        else if (c.stored && r.stored.includes(c) && parts.storedSpots) {
+          const i = r.stored.indexOf(c); v.copy(parts.storedSpots[Math.max(0, Math.min(1, i))]);
+          (parts.storedOnTip ? parts.tip : robot).localToWorld(v); m.position.set(v.x, v.y - (parts.storedOnTip ? 0.08 : 0), v.z); m.rotation.y = robot.rotation.y;
+        }
+        else if (c.stored) {                                     // carried by an opponent
+          const op = sim.opponents.find((o) => o.held.includes(c));
+          if (op) { const k = op.held.indexOf(c); m.position.set(X(op.x), 0.19 + k * 0.17, Z(op.y)); } else m.visible = false;
+        }
+        else if (c.goal != null) {
+          const g = sim.goals.find((g) => g.id === c.goal), k = g.stack.indexOf(c);
+          m.position.set(X(g.x), 0.026 + k * 0.07, Z(g.y)); m.rotation.y = 0;
+        }
+        else { m.position.set(X(c.x), baseY(c), Z(c.y)); m.rotation.y = 0; }
       }
+      for (const t of sim.toggles) { const tm = toggleMeshes.get(t.id); if (!tm) continue; tm.lever.material.color.setHex(t.state === "red" ? 0xe53935 : t.state === "blue" ? 0x1e88e5 : 0xfdd835); tm.lever.rotation.z = t.state === "red" ? 0.5 : t.state === "blue" ? -0.5 : 0; }
+      while (oppMeshes.length < sim.opponents.length) { const om = opponentMesh(); scene.add(om); oppMeshes.push(om); }
+      oppMeshes.forEach((om, i) => { const op = sim.opponents[i]; om.visible = !!op; if (op) { om.position.set(X(op.x), 0, Z(op.y)); om.rotation.y = -(op.h * Math.PI) / 180; } });
       // trail
       const pts = opts.trail ? sim.trail : [];
       const arr = trailGeo.attributes.position.array; let n = 0;
@@ -2727,6 +3229,7 @@ pre_autonomous()
     else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
     if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
     if (robot.front.type === "intake") rows.push(["R1 / R2", "Intake in / out", "E C"]);
+    if (robot.front.type === "manip") rows.push(["L1 / L2", "Arm up / down", "Q Z"], ["R1 / R2", "Pick up / let go (over a goal = score)", "E C"]);
     $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
     $("pane-drive").querySelector(".notice").textContent = `This runs a driver-control program made for "${robot.name}". The Robot tab's config code plus the Lesson 12 example show how it works.`;
   }
@@ -2739,7 +3242,7 @@ pre_autonomous()
   // scenario select
   const scSel = $("scenario");
   scSel.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
-  function setScenario(k) { scSel.value = k; rt.stop(true); rt._driving = false; $("driveBtn").textContent = "Start driving"; sim.load(k); store.set("scenario", k); $("scenarioDesc").textContent = sim.scenario.desc; screenReset(); compPhase(null); status("ready"); }
+  function setScenario(k) { scSel.value = k; rt.stop(true); finalScore = null; sim.noOpponents = false; rt._driving = false; $("driveBtn").textContent = "Start driving"; sim.load(k); store.set("scenario", k); $("scenarioDesc").textContent = sim.scenario.desc; screenReset(); compPhase(null); status("ready"); }
   scSel.addEventListener("change", () => setScenario(scSel.value));
   $("realism").addEventListener("change", (e) => { sim.realism = e.target.checked; store.set("realism", sim.realism); });
   $("helpBtn").addEventListener("click", () => { const h = $("help"); h.hidden = !h.hidden; $("helpBtn").setAttribute("aria-expanded", !h.hidden); });
@@ -2811,15 +3314,16 @@ pre_autonomous()
       </div>
       <div class="bsec">
         <h3>Front mechanism</h3>
-        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
-        ${f.type === "claw" ? `
+        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
+        ${f.type === "claw" || f.type === "manip" ? `
         <div class="brow"><b style="min-width:3.5em">Arm</b><select data-k="aport" class="${bad(f.arm.port)}" aria-label="Arm port">${portOpts(f.arm.port)}</select><select data-k="acart" aria-label="Arm cartridge">${cartOpts(f.arm.cart)}</select>
           <label>motor <select data-k="adriving">${gearOpts(f.arm.driving)}</select> → arm <select data-k="adriven">${gearOpts(f.arm.driven)}</select></label>
-          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>` : ""}
+        ${f.type === "claw" ? `
         <div class="brow"><b style="min-width:3.5em">Claw</b><select data-k="cport" class="${bad(f.claw.port)}" aria-label="Claw port">${portOpts(f.claw.port)}</select><select data-k="ccart" aria-label="Claw cartridge">${cartOpts(f.claw.cart)}</select></div>` : ""}
-        ${f.type === "intake" ? `
+        ${f.type === "intake" || f.type === "manip" ? `
         <div class="brow"><b style="min-width:3.5em">Intake</b><select data-k="iport" class="${bad(f.intake.port)}" aria-label="Intake port">${portOpts(f.intake.port)}</select><select data-k="icart" aria-label="Intake cartridge">${cartOpts(f.intake.cart)}</select>
-          <span class="small">Spin FORWARD to pull cubes in (holds 2), REVERSE to push them out.</span></div>` : ""}
+          <span class="small">${f.type === "manip" ? "At the end of the arm. Spin FORWARD with the arm down to pick up a pin or cup (holds 1 of each); REVERSE to let go. Over a goal with the arm high enough, that scores it." : "Spin FORWARD to pull pieces in, REVERSE to push them out."}</span></div>` : ""}
       </div>
       <div class="bsec">
         <h3>Sensors</h3>
@@ -3063,16 +3567,50 @@ pre_autonomous()
       fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle"; fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
     }
     for (const w of sim.walls) { fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k); }
+    if (sim.midfield) {
+      const mf = sim.midfield;
+      fx.strokeStyle = "rgba(255,255,255,.9)"; fx.lineWidth = Math.max(2, W / 250); fx.strokeRect(X(mf.x), Y(mf.y + mf.h), mf.w * k, mf.h * k);
+      fx.setLineDash([W / 100, W / 120]); fx.beginPath(); fx.moveTo(X(sim.autonLine), 0); fx.lineTo(X(sim.autonLine), W); fx.stroke(); fx.setLineDash([]);
+      for (const g of sim.goals) {
+        fx.fillStyle = g.color === "red" ? "#e53935" : g.color === "blue" ? "#1e88e5" : "#616161";
+        fx.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; const px = X(g.x) + Math.cos(a) * g.r * k, py = Y(g.y) + Math.sin(a) * g.r * k; i ? fx.lineTo(px, py) : fx.moveTo(px, py); } fx.closePath(); fx.fill();
+        fx.fillStyle = "#fff"; fx.font = `700 ${Math.max(9, W / 60)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle";
+        fx.fillText(`${g.stack.length}/${g.cap}`, X(g.x), Y(g.y));
+      }
+      for (const t of sim.toggles) { fx.fillStyle = t.state === "red" ? "#e53935" : t.state === "blue" ? "#1e88e5" : "#fdd835"; fx.fillRect(X(t.x) - 100 * k, Y(t.y) - 45 * k, 200 * k, 90 * k); fx.strokeStyle = "#263238"; fx.lineWidth = 2; fx.strokeRect(X(t.x) - 100 * k, Y(t.y) - 45 * k, 200 * k, 90 * k); }
+    }
     if ($("optTrail").checked && sim.trail.length > 1) {
       fx.strokeStyle = "rgba(255,179,0,.85)"; fx.lineWidth = Math.max(2, W / 300); fx.setLineDash([W / 160, W / 220]);
       fx.beginPath(); sim.trail.forEach((p, i) => (i ? fx.lineTo(X(p.x), Y(p.y)) : fx.moveTo(X(p.x), Y(p.y)))); fx.lineTo(X(sim.robot.x), Y(sim.robot.y)); fx.stroke(); fx.setLineDash([]);
     }
+    const HALF = { red: "#e53935", blue: "#1e88e5", yellow: "#fdd835" };
     const drawCube = (c, lift) => {
-      const s = CUBE * k * (1 + lift * 0.0025), x = X(c.x), y = Y(c.y);
+      const x = X(c.x), y = Y(c.y);
+      if (c.kind === "pin") {
+        const h = window.RoverSim.PIN_HALVES[c.color], R = 26 * k * (1 + lift * 0.003);
+        fx.fillStyle = HALF[h[0]]; fx.beginPath(); fx.arc(x, y, R, Math.PI / 2, Math.PI * 1.5); fx.fill();
+        fx.fillStyle = HALF[h[1]]; fx.beginPath(); fx.arc(x, y, R, -Math.PI / 2, Math.PI / 2); fx.fill();
+        fx.strokeStyle = "rgba(0,0,0,.45)"; fx.lineWidth = Math.max(1, W / 600); fx.beginPath(); fx.arc(x, y, R, 0, Math.PI * 2); fx.stroke();
+        return;
+      }
+      if (c.kind === "cup") {
+        const R = 40 * k;
+        fx.fillStyle = c.side === "solid" ? "#78909c" : "rgba(227,242,253,.85)"; fx.beginPath(); fx.arc(x, y, R, 0, Math.PI * 2); fx.fill();
+        fx.strokeStyle = "rgba(0,0,0,.4)"; fx.lineWidth = Math.max(1, W / 600); fx.stroke();
+        fx.beginPath(); fx.arc(x, y, R * 0.45, 0, Math.PI * 2); fx.stroke();
+        return;
+      }
+      const s = CUBE * k * (1 + lift * 0.0025);
       fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
       fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.stroke();
     };
-    for (const c of sim.cubes) if (c !== sim.robot.held && !c.stored) drawCube(c, 0);
+    for (const c of sim.cubes) if (c !== sim.robot.held && !c.stored && c.goal == null) drawCube(c, 0);
+    for (const op of sim.opponents) {
+      fx.save(); fx.translate(X(op.x), Y(op.y)); fx.rotate((op.h * Math.PI) / 180);
+      fx.fillStyle = "#1e88e5"; fx.strokeStyle = "#0d47a1"; fx.lineWidth = 3; fx.beginPath(); fx.roundRect(-op.hw * k, -op.hl * k, op.hw * 2 * k, op.hl * 2 * k, 10 * k); fx.fill(); fx.stroke();
+      fx.fillStyle = "#fff"; fx.beginPath(); fx.moveTo(0, -op.hl * k + 4); fx.lineTo(14 * k, -op.hl * k + 30 * k); fx.lineTo(-14 * k, -op.hl * k + 30 * k); fx.fill();
+      fx.restore();
+    }
     if ($("optBeam").checked) for (const s of robot.sensors) {
       if (s.type !== "distance") continue;
       sim.distance(s.port); const b = sim.beams[s.port]; if (!b) continue;
@@ -3096,6 +3634,11 @@ pre_autonomous()
       for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }
     }
     if (robot.front.type === "intake") { fx.fillStyle = "#2e7d32"; fx.beginPath(); fx.roundRect(-hw * 0.7, -hl - 60, hw * 1.4, 40, 14); fx.fill(); }
+    if (robot.front.type === "manip") {
+      const reach = 160 + r.arm * 0.6, tip = -(hl + reach - 120);
+      fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-22, tip, 44, reach - 40, 8); fx.fill(); fx.stroke();
+      fx.fillStyle = "#2e7d32"; fx.beginPath(); fx.roundRect(-70, tip - 40, 140, 36, 12); fx.fill();
+    }
     if (robot.sensors.some((s) => (s.type === "bumper" || s.type === "limit") && s.mount === "front")) { fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.fillRect(-hw + 10, -hl - 14, hw * 2 - 20, 12); }
     fx.fillStyle = "#ff7043"; fx.beginPath(); fx.moveTo(0, -hl + 6); fx.lineTo(18, -hl + 34); fx.lineTo(-18, -hl + 34); fx.fill();
     fx.restore();
@@ -3128,13 +3671,65 @@ pre_autonomous()
     }
     if (robot.front.type === "claw") rows.push(`<dt class="grp eyebrow">Arm and claw</dt>`, `<dt>Arm angle</dt><dd>${fmt(sim.robot.arm)}°</dd>`,
       `<dt>Claw</dt><dd>${sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"}</dd>`);
-    if (robot.front.type === "intake") rows.push(`<dt class="grp eyebrow">Intake</dt>`, `<dt>Cubes inside</dt><dd>${sim.robot.stored.length} / 2</dd>`);
+    if (robot.front.type === "intake" || robot.front.type === "manip") rows.push(`<dt class="grp eyebrow">${robot.front.type === "manip" ? "Arm + intake" : "Intake"}</dt>`,
+      ...(robot.front.type === "manip" ? [`<dt>Arm angle</dt><dd>${fmt(sim.robot.arm)}°</dd>`] : []),
+      `<dt>Holding</dt><dd>${sim.robot.stored.length ? sim.robot.stored.map((c) => sim.pieceName(c)).join(", ") : "nothing"}</dd>`);
     ro.innerHTML = rows.join("");
     const sc = sim.score();
     $("score").hidden = !sc;
     if (sc) $("score").textContent = `Score ${sc.total} · base ${sc.base} · color ${sc.color} · auton bonus ${sc.auton} · ${sc.parked ? "parked" : "not parked"}`;
   }
 
+
+  // ---------------------------------------------------------------- competition panel (Override)
+  const compCard = $("compCard");
+  let finalScore = null, compMode = null;
+  sim.aiLevel = store.get("ai", "medium"); $("aiLevel").value = sim.aiLevel;
+  $("aiLevel").addEventListener("change", (e) => { store.set("ai", e.target.value); rt.stop(true); sim.noOpponents = false; sim.setAI(e.target.value); finalScore = null; });
+  function hasCompetition(src) { return /Competition\s*\(/.test(src); }
+  function startMatch(kind) {
+    finalScore = null; compMode = kind;
+    if (sim.scenarioKey !== "override") setScenario("override");
+    sim.noOpponents = kind !== "match";
+    sim.load("override");
+    const src = code.value;
+    if (kind === "match") {
+      const prog = hasCompetition(src) ? src : RB.competitionProgram(robot, driveMode);
+      if (!hasCompetition(src)) out("Your program has no Competition(...), so this match uses a driving-only program: drive with the controller.\n", "info");
+      screenReset(); out(`\n— Practice match: "${robot.name}" vs ${sim.aiLevel === "off" ? "no opponent" : sim.aiLevel + " computer opponent"} —\n`, "info");
+      rt.run(prog, {});
+    } else if (kind === "driver") {
+      screenReset(); out(`\n— Driver Skills (60 s): "${robot.name}" —\n`, "info");
+      rt.run(RB.driveProgram(robot, driveMode), { timeLimit: { phase: "driver", secs: 60 } });
+      $("controller").focus({ preventScroll: true });
+    } else {
+      screenReset(); out(`\n— Autonomous Coding Skills (60 s): "${robot.name}" —\n`, "info");
+      rt.run(src, hasCompetition(src) ? { phases: [{ name: "auton", fn: "auton", secs: 60 }] } : { timeLimit: { phase: "auton", secs: 60 } });
+    }
+    status("running");
+  }
+  $("matchBtn").addEventListener("click", () => startMatch("match"));
+  $("dskillsBtn").addEventListener("click", () => startMatch("driver"));
+  $("askillsBtn").addEventListener("click", () => startMatch("auto"));
+  $("compStop").addEventListener("click", () => { rt.stop(); compMode = null; out("Stopped.\n", "info"); });
+  rt.hooks.matchOver = () => {
+    const sc = sim.overrideScore(); finalScore = sc;
+    if (compMode === "match") out(`Match over! Red ${sc.red.total} – Blue ${sc.blue.total}. ${sc.red.total > sc.blue.total ? "Red wins! 🎉" : sc.red.total < sc.blue.total ? "Blue wins this time." : "It's a tie."}\n`, "info");
+    else if (compMode) out(`Time's up! Your ${compMode === "driver" ? "Driver" : "Autonomous"} Skills practice score: ${sc.red.total}.\n`, "info");
+    compMode = null;
+  };
+  function renderComp() {
+    compCard.hidden = sim.scenarioKey !== "override";
+    if (compCard.hidden) return;
+    const sc = finalScore || sim.overrideScore();
+    const row = (label, r, b) => `<tr><td>${label}</td><td class="r">${r}</td><td class="b">${b}</td></tr>`;
+    $("scoreboard").innerHTML = `
+      <div class="sb red"><span>RED</span><b>${sc.red.total}</b></div>
+      <div class="sb blue"><span>BLUE</span><b>${sc.blue.total}</b></div>`;
+    $("scoreRows").innerHTML = row("Pin halves (5 each)", sc.red.pins, sc.blue.pins) + row("Yellow halves (toggles)", sc.red.yellow, sc.blue.yellow) +
+      row("Midfield (8 per robot)", sc.red.park, sc.blue.park) + row("Autonomous bonus", sc.red.auto, sc.blue.auto);
+    $("compNote").textContent = finalScore ? "Final score of the last run." : sim.phase ? "Live score." : "Live score (midfield counts robots inside it right now).";
+  }
   // ---------------------------------------------------------------- main loop
   let last = performance.now(), tick = 0, toastTimer = null;
   function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
@@ -3152,7 +3747,7 @@ pre_autonomous()
     sim.events = [];
     if (view === "2d" || !v3d) draw2D();
     else v3d.update(sim, { trail: $("optTrail").checked, beam: $("optBeam").checked, follow: $("optFollow").checked });
-    if (++tick % 6 === 0) renderDevices();
+    if (++tick % 6 === 0) { renderDevices(); renderComp(); }
     requestAnimationFrame(frame);
   }
 

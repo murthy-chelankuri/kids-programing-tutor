@@ -40,6 +40,12 @@
                         { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
       front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
       sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
+    { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
+      drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 48,
+               motors: [{ role: "LF", port: 1, cart: "blue", flipped: false }, { role: "LB", port: 2, cart: "blue", flipped: false },
+                        { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
+      front: { type: "manip", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 14 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "green" } },
+      sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
     { id: "preset-mecanum", preset: true, name: "Mecanum explorer", color: "#43a047", width: 16, length: 16,
       drive: { type: "mecanum", wheel: "4", wheelKind: "mecanum", driving: 36, driven: 36,
                motors: [{ role: "FL", port: 1, cart: "green", flipped: false }, { role: "FR", port: 10, cart: "green", flipped: false },
@@ -78,12 +84,16 @@
       add(r.front.claw.port, { kind: "motor", role: "CLAW", cart: r.front.claw.cart, flipped: false, group: "claw" });
     }
     if (r.front.type === "intake") add(r.front.intake.port, { kind: "motor", role: "INTAKE", cart: r.front.intake.cart, flipped: false, group: "intake" });
+    if (r.front.type === "manip") {
+      add(r.front.arm.port, { kind: "motor", role: "ARM", cart: r.front.arm.cart, flipped: false, group: "arm" });
+      add(r.front.intake.port, { kind: "motor", role: "INTAKE", cart: r.front.intake.cart, flipped: false, group: "intake" });
+    }
     for (const s of r.sensors) add(s.port, { kind: "sensor", type: s.type, mount: s.mount });
     add(21, { kind: "radio" });
     return map;
   }
   function mass(r) {
-    const motors = r.drive.motors.length + (r.front.type === "claw" ? 2 : r.front.type === "intake" ? 1 : 0);
+    const motors = r.drive.motors.length + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0);
     return 2.6 + motors * 0.155 + (r.width * r.length) / 250 * 0.6 + r.sensors.length * 0.06;
   }
   function stats(r) {
@@ -94,9 +104,9 @@
     const nDrive = r.drive.motors.length;
     const torqueAtWheel = r.drive.motors.reduce((a, m) => a + CARTS[m.cart].torque, 0) * g.ratio;
     const push = torqueAtWheel / (g.wheelD / 2000);                   // newtons at the ground (rough)
-    const motors = nDrive + (r.front.type === "claw" ? 2 : r.front.type === "intake" ? 1 : 0);
+    const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0);
     let arm = null;
-    if (r.front.type === "claw") {
+    if (r.front.type === "claw" || r.front.type === "manip") {
       const a = r.front.arm, L = a.length * IN / 1000;
       const avail = CARTS[a.cart].torque * (a.driven / a.driving);
       const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
@@ -119,6 +129,7 @@
     if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", text: "Port 21 is where Rover's radio is. Move that device to another port." });
     const st = stats(r);
     if (st.mixedCarts) issues.push({ level: "warn", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
+    if (r.drive.motors.length * 11 > 55) issues.push({ level: "warn", text: `Override rule: the drivetrain may use at most 55 W (5 motors). Yours uses ${r.drive.motors.length * 11} W.` });
     if (st.watts > 88) issues.push({ level: "warn", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
     if (r.width > 18 || r.length > 18) issues.push({ level: "warn", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
     if (st.arm && !st.arm.ok) issues.push({ level: "warn", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
@@ -159,12 +170,13 @@
       lines.push(motorLine("claw_motor", r.front.claw, false));
     }
     if (r.front.type === "intake") lines.push(motorLine("intake_motor", r.front.intake, false));
+    if (r.front.type === "manip") { lines.push(motorLine("arm_motor", r.front.arm, false)); lines.push(motorLine("intake_motor", r.front.intake, false)); }
     for (const s of r.sensors) {
       if (s.type === "inertial" && r.drive.type !== "mecanum") continue;
       lines.push(`${sensorVar(s)} = ${SENSOR_TYPES[s.type].cls}(${portExpr(s.port)})`);
     }
     lines.push(`controller_1 = Controller(PRIMARY)`);
-    if (r.front.type === "claw") lines.push(`ARM_RATIO = ${+(r.front.arm.driven / r.front.arm.driving).toFixed(3)}   # ${r.front.arm.driving}T driving ${r.front.arm.driven}T`);
+    if (r.front.type === "claw" || r.front.type === "manip") lines.push(`ARM_RATIO = ${+(r.front.arm.driven / r.front.arm.driving).toFixed(3)}   # ${r.front.arm.driving}T driving ${r.front.arm.driven}T`);
     lines.push(`# ---------- end of robot configuration ----------`);
     return lines.join("\n");
   }
@@ -240,11 +252,26 @@
     if (r.front.type === "intake") mech.push(
       "", "    # Intake: R1 pulls in, R2 pushes out", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
       "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
-    const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : [];
+    if (r.front.type === "manip") mech.push(
+      "", "    # Arm: L1 up, L2 down", "    if controller_1.buttonL1.pressing():", "        arm_motor.spin(FORWARD, 70, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        arm_motor.spin(REVERSE, 70, PERCENT)", "    else:", "        arm_motor.stop()",
+      "", "    # Intake: R1 picks up, R2 lets go (over a goal = score)", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+    const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : r.front.type === "manip" ? ["arm_motor.set_stopping(HOLD)", ""] : [];
     return ["from vex import *", "", "brain = Brain()", "", configCode(r), "",
             "def deadband(value, limit=5):", "    if abs(value) < limit:", "        return 0", "    return value", "",
             ...setup, "while True:", ...drive, ...mech, "", "    wait(20, MSEC)", ""].join("\n");
   }
+
+  // a full competition program: empty autonomous + the driver program, for driving-only practice matches
+  function competitionProgram(r, mode) {
+    const drive = driveProgram(r, mode).split("\n");
+    const start = drive.findIndex((l) => l.startsWith("while True:"));
+    const head = drive.slice(0, start), loop = drive.slice(start + 1);
+    return [...head, "def autonomous():", "    brain.screen.print(\"Autonomous: no program, sitting still\")", "",
+            "def driver_control():", "    while True:", ...loop.map((l) => (l ? "    " + l : l)), "",
+            "competition = Competition(driver_control, autonomous)", ""].join("\n");
+  }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram };
 })(typeof window !== "undefined" ? window : globalThis);
