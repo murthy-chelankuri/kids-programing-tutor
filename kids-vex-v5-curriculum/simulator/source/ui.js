@@ -1,14 +1,14 @@
-/* Rover Simulator: page UI (editor, field drawing, Brain screen, controller, readouts). */
+/* Rover Simulator: page UI (robot builder, editor, 3D/2D views, Brain screen, controller, devices). */
 (function () {
-  const { Sim, SCENARIOS, FIELD, TILE, BODY, CUBE, COLORS, toWorld } = window.RoverSim;
-  const { EXAMPLES, DRIVE_PROGRAMS } = window.RoverExamples;
+  const RB = window.RoverRobots;
+  const { Sim, SCENARIOS, FIELD, TILE, CUBE, COLORS } = window.RoverSim;
+  const { EXAMPLES } = window.RoverExamples;
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = {
     get(k, d) { try { const v = localStorage.getItem("rover-sim:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("rover-sim:" + k, JSON.stringify(v)); } catch (e) {} },
   };
-
-  // rounded rectangles on older Safari (before iPadOS 16)
   if (!CanvasRenderingContext2D.prototype.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
       r = Math.min(Math.abs(+r || 0), Math.abs(w) / 2, Math.abs(h) / 2);
@@ -16,18 +16,23 @@
       this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
     };
   }
-  const sim = new Sim();
+
+  // ---------------------------------------------------------------- robots (saved in this browser)
+  let myRobots = store.get("robots", []);
+  let activeId = store.get("activeRobot", "preset-rover");
+  const allRobots = () => [...RB.PRESETS, ...myRobots];
+  const findRobot = (id) => allRobots().find((r) => r.id === id) || RB.PRESETS[0];
+  let robot = RB.clone(findRobot(activeId));
+  function saveRobots() { store.set("robots", myRobots); store.set("activeRobot", activeId); }
+
+  const sim = new Sim(robot);
   sim.load(store.get("scenario", "open"));
 
   // ---------------------------------------------------------------- console
   const consoleEl = $("console");
   let pending = "";
-  function out(text, kind = "out", line) {
-    if (kind === "out") {          // Skulpt sends print() output in pieces; join until newline
-      pending += text;
-      if (!pending.includes("\n")) return;
-      text = pending; pending = "";
-    }
+  function out(text, kind = "out") {
+    if (kind === "out") { pending += text; if (!pending.includes("\n")) return; text = pending; pending = ""; }
     const span = document.createElement("span");
     span.className = kind; span.textContent = text;
     consoleEl.appendChild(span);
@@ -45,8 +50,7 @@
   function screenReset() { Object.assign(bs, { row: 1, col: 1, pen: "#ffffff", fill: "#000000", width: 1, font: 20 }); screenClear(); }
   function screenOp(op, a) {
     const cw = bs.font * 0.5, rh = bs.font;
-    sx.font = `${bs.font}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
-    sx.textBaseline = "alphabetic";
+    sx.font = `${bs.font}px "JetBrains Mono", ui-monospace, Menlo, monospace`; sx.textBaseline = "alphabetic";
     switch (op) {
       case "print": { const t = String(a[0]); sx.fillStyle = bs.pen; sx.fillText(t, (bs.col - 1) * cw + 2, bs.row * rh - 4); bs.col += t.length; break; }
       case "print_at": sx.fillStyle = bs.pen; sx.fillText(String(a[0]), a[1], a[2]); break;
@@ -113,10 +117,10 @@
     const n = code.value.split("\n").length;
     let html = "";
     for (let i = 1; i <= n; i++) html += i === errLine ? `<div class="err">${i}</div>` : `<div>${i}</div>`;
-    gutter.innerHTML = html;
-    gutter.scrollTop = code.scrollTop;
+    gutter.innerHTML = html; gutter.scrollTop = code.scrollTop;
   }
   function markError(line) { errLine = line || null; renderGutter(); }
+  function setCode(v) { code.value = v; markError(null); store.set("code", code.value); }
   code.addEventListener("input", () => { if (errLine) errLine = null; renderGutter(); store.set("code", code.value); });
   code.addEventListener("scroll", () => (gutter.scrollTop = code.scrollTop));
   code.addEventListener("keydown", (e) => {
@@ -125,7 +129,7 @@
       e.preventDefault();
       const ls = v.lastIndexOf("\n", s - 1) + 1;
       if (e.shiftKey) { if (v.slice(ls, ls + 4) === "    ") { code.value = v.slice(0, ls) + v.slice(ls + 4); code.selectionStart = code.selectionEnd = Math.max(ls, s - 4); } }
-      else { code.setRangeText("    ", s, en, "end"); }
+      else code.setRangeText("    ", s, en, "end");
       code.dispatchEvent(new Event("input"));
     } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
       const ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s);
@@ -137,27 +141,27 @@
 
   // examples
   const exSel = $("example");
-  exSel.innerHTML = `<option value="">Examples from the lessons…</option>` + EXAMPLES.map((x) => `<option value="${x.id}">Lesson ${x.lesson}: ${x.title}</option>`).join("");
+  exSel.innerHTML = `<option value="">Examples from the lessons…</option>` + EXAMPLES.map((x) => `<option value="${x.id}">Lesson ${x.lesson}: ${esc(x.title)}</option>`).join("");
   let undoCode = null, undoTimer = null;
   exSel.addEventListener("change", () => {
     const ex = EXAMPLES.find((x) => x.id === exSel.value);
     if (!ex) return;
-    undoCode = code.value;
-    code.value = ex.code; markError(null); store.set("code", code.value);
+    undoCode = code.value; setCode(ex.code); renderGutter();
+    if (ex.robot && ex.robot !== activeId) { selectRobot(ex.robot); out(`Switched to the robot "${findRobot(ex.robot).name}", because this example is written for it.\n`, "info"); }
     setScenario(ex.scenario);
     $("undo").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => ($("undo").hidden = true), 12000);
     exSel.value = "";
     out(`Loaded "${ex.title}" and the "${SCENARIOS[ex.scenario].name}" field. Press Run!\n`, "info");
   });
-  $("undoBtn").addEventListener("click", () => { if (undoCode != null) { code.value = undoCode; renderGutter(); store.set("code", code.value); } $("undo").hidden = true; });
+  $("undoBtn").addEventListener("click", () => { if (undoCode != null) { setCode(undoCode); renderGutter(); } $("undo").hidden = true; });
 
   // ---------------------------------------------------------------- run / stop
   function resetField() { rt.stop(true); sim.reset(); screenReset(); ctrlScreen("clear"); compPhase(null); status("ready"); }
   function runCode(src, label) {
     if (rt.running) rt.stop(true);
-    if ($("autoreset").checked || src) { sim.reset(); }
+    if ($("autoreset").checked || src) sim.reset();
     screenReset(); ctrlScreen("clear"); markError(null);
-    out(`\n— ${label || "Run"} at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} —\n`, "info");
+    out(`\n— ${label || "Run"} on "${robot.name}" at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} —\n`, "info");
     rt.run(src || code.value);
   }
   $("runBtn").addEventListener("click", () => runCode());
@@ -171,26 +175,26 @@
   $("mode-tank").addEventListener("click", () => setMode("tank"));
   $("driveBtn").addEventListener("click", () => {
     if (rt.running && rt._driving) { rt.stop(); $("driveBtn").textContent = "Start driving"; rt._driving = false; return; }
-    runCode(DRIVE_PROGRAMS[driveMode], driveMode === "arcade" ? "Arcade drive" : "Tank drive");
+    runCode(RB.driveProgram(robot, driveMode), robot.drive.type === "mecanum" ? "Mecanum drive" : driveMode === "arcade" ? "Arcade drive" : "Tank drive");
     rt._driving = true; $("driveBtn").textContent = "Stop driving";
     $("controller").focus({ preventScroll: true });
   });
   $("driveReset").addEventListener("click", () => { resetField(); $("driveBtn").textContent = "Start driving"; rt._driving = false; });
   function renderKeys() {
-    const drive = driveMode === "arcade"
-      ? [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]]
-      : [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
-    const rows = [...drive, ["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]];
+    let rows;
+    if (robot.drive.type === "mecanum") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Left stick left/right", "Slide sideways", "A D"], ["Right stick left/right", "Turn", "← →"]];
+    else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]];
+    else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
+    if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
+    if (robot.front.type === "intake") rows.push(["R1 / R2", "Intake in / out", "E C"]);
     $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
+    $("pane-drive").querySelector(".notice").textContent = `This runs a driver-control program made for "${robot.name}". The Robot tab's config code plus the Lesson 12 example show how it works.`;
   }
-  renderKeys();
-  // tabs
   function showTab(t) {
-    for (const n of ["code", "drive"]) { $("tab-" + n).setAttribute("aria-selected", n === t); $("pane-" + n).hidden = n !== t; }
+    for (const n of ["robot", "code", "drive"]) { $("tab-" + n).setAttribute("aria-selected", n === t); $("pane-" + n).hidden = n !== t; }
     store.set("tab", t);
   }
-  $("tab-code").addEventListener("click", () => showTab("code"));
-  $("tab-drive").addEventListener("click", () => showTab("drive"));
+  for (const n of ["robot", "code", "drive"]) $("tab-" + n).addEventListener("click", () => showTab(n));
 
   // scenario select
   const scSel = $("scenario");
@@ -200,9 +204,229 @@
   $("realism").addEventListener("change", (e) => { sim.realism = e.target.checked; store.set("realism", sim.realism); });
   $("helpBtn").addEventListener("click", () => { const h = $("help"); h.hidden = !h.hidden; $("helpBtn").setAttribute("aria-expanded", !h.hidden); });
 
+  // ---------------------------------------------------------------- robot builder
+  const builder = $("builder");
+  const SWATCHES = ["#1e88e5", "#e53935", "#43a047", "#fb8c00", "#8e24aa", "#00897b", "#546e7a"];
+  const portOpts = (sel, smart = true) => (smart ? Array.from({ length: 21 }, (_, i) => i + 1) : ["A", "B", "C", "D", "E", "F", "G", "H"])
+    .map((p) => `<option value="${p}"${String(p) === String(sel) ? " selected" : ""}>${smart ? "Port " + p : "3-wire " + p}</option>`).join("");
+  const cartOpts = (sel) => Object.entries(RB.CARTS).map(([k, c]) => `<option value="${k}"${k === sel ? " selected" : ""}>${c.label}</option>`).join("");
+  const gearOpts = (sel) => RB.GEARS.map((g) => `<option value="${g}"${+g === +sel ? " selected" : ""}>${g}T</option>`).join("");
+  function renderRobotList() {
+    $("robotSel").innerHTML = `<optgroup label="Presets">${RB.PRESETS.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` +
+      (myRobots.length ? `<optgroup label="My robots">${myRobots.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` : "");
+    $("robotSel").value = activeId;
+    $("robotDel").disabled = !!findRobot(activeId).preset;
+    $("robotNameTag").textContent = robot.name;
+  }
+  function selectRobot(id) {
+    activeId = id; robot = RB.clone(findRobot(id)); saveRobots();
+    rt.stop(true); sim.setRobot(robot); screenReset(); status("ready");
+    renderRobotList(); renderBuilder(); renderKeys();
+  }
+  // every edit goes through here: presets are copied first, then the robot is saved and rebuilt
+  function edit(fn, rerender = true) {
+    if (robot.preset) {
+      const copy = RB.clone(robot); copy.preset = false; copy.id = "robot-" + Date.now().toString(36); copy.name = "My " + robot.name.replace(/\s*\(.*\)$/, "");
+      myRobots.push(copy); activeId = copy.id; robot = copy;
+      const note = $("presetNote"); note.hidden = false; note.textContent = `Presets can't be changed, so you're now editing your own copy: "${copy.name}".`;
+      setTimeout(() => (note.hidden = true), 7000);
+    }
+    fn(robot);
+    const i = myRobots.findIndex((r) => r.id === robot.id); if (i >= 0) myRobots[i] = robot;
+    saveRobots();
+    rt.stop(true); sim.setRobot(robot);
+    renderRobotList(); renderKeys();
+    if (rerender) renderBuilder(); else renderChecks();
+  }
+  function renderBuilder() {
+    const r = robot, d = r.drive, f = r.front;
+    const dupPorts = Object.entries(RB.devices(r)).filter(([, v]) => v.length > 1).map(([p]) => p);
+    const bad = (p) => (dupPorts.includes(String(p)) ? " portbad" : "");
+    const motorRows = d.motors.map((m, i) => `<tr><td>${RB.ROLE_NAMES[m.role]}</td>
+        <td><select data-k="dport" data-i="${i}" class="${bad(m.port)}" aria-label="${RB.ROLE_NAMES[m.role]} port">${portOpts(m.port)}</select></td>
+        <td><select data-k="dcart" data-i="${i}" aria-label="${RB.ROLE_NAMES[m.role]} cartridge">${cartOpts(m.cart)}</select></td>
+        <td><label class="chk"><input type="checkbox" data-k="dflip" data-i="${i}"${m.flipped ? " checked" : ""}> backwards</label></td></tr>`).join("");
+    const sensorRows = r.sensors.map((s, i) => {
+      const t = RB.SENSOR_TYPES[s.type];
+      return `<tr><td><select data-k="stype" data-i="${i}" aria-label="Sensor type">${Object.entries(RB.SENSOR_TYPES).map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v.label}</option>`).join("")}</select></td>
+        <td><select data-k="sport" data-i="${i}" class="${bad(s.port)}" aria-label="Sensor port">${portOpts(s.port, t.smart)}</select></td>
+        <td><select data-k="smount" data-i="${i}" aria-label="Where it's mounted">${t.mounts.map((mt) => `<option${mt === s.mount ? " selected" : ""}>${mt}</option>`).join("")}</select></td>
+        <td><button class="btn ghost" data-k="sdel" data-i="${i}" aria-label="Remove sensor" style="padding:2px 8px">✕</button></td></tr>`;
+    }).join("");
+    builder.innerHTML = `
+      <div class="bsec" style="border-top:0;padding-top:0">
+        <div class="brow"><label for="bName">Name</label><input type="text" id="bName" value="${esc(r.name)}" maxlength="40"></div>
+        <div class="brow"><span class="small">Color</span>${SWATCHES.map((c) => `<button class="swatch" data-k="color" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === r.color}"></button>`).join("")}</div>
+      </div>
+      <div class="bsec">
+        <h3>Drivetrain</h3>
+        <div class="brow"><div class="seg" role="group" aria-label="Drivetrain type">${Object.entries(RB.DRIVE_TYPES).map(([k, v]) => `<button data-k="dtype" data-v="${k}" aria-pressed="${k === d.type}">${v.label.replace(" (drives sideways)", "")}</button>`).join("")}</div></div>
+        <div class="brow">
+          <label>Wheels <select data-k="wheel">${Object.entries(RB.WHEELS).map(([k, v]) => `<option value="${k}"${k === d.wheel ? " selected" : ""}>${v.label}</option>`).join("")}</select></label>
+          <select data-k="wkind" aria-label="Wheel type">${["omni", "traction", "mecanum"].map((k) => `<option value="${k}"${k === d.wheelKind ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select>
+          <label>Gears: motor <select data-k="ddriving">${gearOpts(d.driving)}</select> → wheel <select data-k="ddriven">${gearOpts(d.driven)}</select></label>
+        </div>
+        <div class="wrap-x"><table class="wiring"><thead><tr><th>Motor</th><th>Plugged into</th><th>Cartridge</th><th>Mounted</th></tr></thead><tbody>${motorRows}</tbody></table></div>
+        <p class="small" style="margin:0">Right-side motors face the other way, so your code needs <code>reversed=True</code> for them. Tick "backwards" if you mounted a motor the opposite way on purpose.</p>
+      </div>
+      <div class="bsec">
+        <h3>Front mechanism</h3>
+        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
+        ${f.type === "claw" ? `
+        <div class="brow"><b style="min-width:3.5em">Arm</b><select data-k="aport" class="${bad(f.arm.port)}" aria-label="Arm port">${portOpts(f.arm.port)}</select><select data-k="acart" aria-label="Arm cartridge">${cartOpts(f.arm.cart)}</select>
+          <label>motor <select data-k="adriving">${gearOpts(f.arm.driving)}</select> → arm <select data-k="adriven">${gearOpts(f.arm.driven)}</select></label>
+          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+        <div class="brow"><b style="min-width:3.5em">Claw</b><select data-k="cport" class="${bad(f.claw.port)}" aria-label="Claw port">${portOpts(f.claw.port)}</select><select data-k="ccart" aria-label="Claw cartridge">${cartOpts(f.claw.cart)}</select></div>` : ""}
+        ${f.type === "intake" ? `
+        <div class="brow"><b style="min-width:3.5em">Intake</b><select data-k="iport" class="${bad(f.intake.port)}" aria-label="Intake port">${portOpts(f.intake.port)}</select><select data-k="icart" aria-label="Intake cartridge">${cartOpts(f.intake.cart)}</select>
+          <span class="small">Spin FORWARD to pull cubes in (holds 2), REVERSE to push them out.</span></div>` : ""}
+      </div>
+      <div class="bsec">
+        <h3>Sensors</h3>
+        ${r.sensors.length ? `<div class="wrap-x"><table class="wiring"><thead><tr><th>Sensor</th><th>Plugged into</th><th>Mounted</th><th></th></tr></thead><tbody>${sensorRows}</tbody></table></div>` : `<p class="small" style="margin:0">No sensors yet.</p>`}
+        <div class="brow"><button class="btn" data-k="sadd">+ Add sensor</button></div>
+      </div>
+      <div class="bsec">
+        <h3>Size</h3>
+        <div class="brow"><label>Width <input type="number" data-k="width" min="9" max="24" step="0.1" value="${r.width}"> in</label>
+          <label>Length <input type="number" data-k="length" min="9" max="24" step="0.1" value="${r.length}"> in</label></div>
+      </div>
+      <div class="bsec" id="checks"></div>
+      <div class="bsec">
+        <h3>Configuration code</h3>
+        <p class="small" style="margin:0">This is the VEXcode setup that matches your wiring. Put it in your program so your code talks to the right ports.</p>
+        <pre class="cfg" id="cfgCode"></pre>
+        <div class="brow"><button class="btn primary" id="cfgInsert">Put config into my program</button><button class="btn" id="cfgCopy">Copy</button></div>
+      </div>
+      <div class="bsec">
+        <h3>Save and share</h3>
+        <p class="small" style="margin:0">Your robots are saved in this browser automatically. Export a robot to keep it as a file, or to send it to a friend.</p>
+        <div class="brow"><button class="btn" id="exportBtn">Export robot file</button><label class="btn" for="importFile">Import robot file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button class="btn ghost" id="pasteBtn">Paste robot text</button></div>
+        <div id="pasteBox" hidden><textarea class="importbox" id="pasteText" placeholder="Paste a robot's text here, then press Add"></textarea><div class="brow"><button class="btn" id="pasteAdd">Add robot</button></div></div>
+      </div>`;
+    renderChecks();
+  }
+  function renderChecks() {
+    const st = RB.stats(robot), issues = RB.check(robot);
+    $("checks").innerHTML = `<h3>How it performs</h3>
+      <div class="stats">
+        <div class="stat"><b>${st.speedFt.toFixed(1)} ft/s</b><span>top speed (${Math.round(st.speed)} mm/s)</span></div>
+        <div class="stat"><b>${Math.round(st.push)} N</b><span>pushing power</span></div>
+        ${st.arm ? `<div class="stat"><b>${st.arm.ok ? "✓ lifts" : "✗ too weak"}</b><span>arm ${st.arm.ratio.toFixed(2)}:1, ${Math.round(st.arm.speedDps)}°/s</span></div>` : ""}
+        <div class="stat"><b>${st.watts} W</b><span>${st.motors} motors (limit 88 W)</span></div>
+        <div class="stat"><b>${st.mass.toFixed(1)} kg</b><span>about ${(st.mass * 2.2).toFixed(1)} lb</span></div>
+        <div class="stat"><b>${robot.width}×${robot.length}"</b><span>${robot.width <= 18 && robot.length <= 18 ? "fits the 18\" box" : "too big for 18\""}</span></div>
+      </div>
+      <ul class="issues">${issues.map((i) => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>`;
+    const cfg = $("cfgCode"); if (cfg) cfg.textContent = RB.configCode(robot);
+  }
+  builder.addEventListener("change", (e) => {
+    const t = e.target, k = t.dataset.k, i = +t.dataset.i;
+    if (t.id === "bName") return edit((r) => (r.name = t.value.trim() || "My robot"), false);
+    if (!k) return;
+    edit((r) => {
+      const num = (v) => +v;
+      switch (k) {
+        case "dport": r.drive.motors[i].port = num(t.value); break;
+        case "dcart": r.drive.motors[i].cart = t.value; break;
+        case "dflip": r.drive.motors[i].flipped = t.checked; break;
+        case "wheel": r.drive.wheel = t.value; break;
+        case "wkind": r.drive.wheelKind = t.value; break;
+        case "ddriving": r.drive.driving = num(t.value); break;
+        case "ddriven": r.drive.driven = num(t.value); break;
+        case "aport": r.front.arm.port = num(t.value); break;
+        case "acart": r.front.arm.cart = t.value; break;
+        case "adriving": r.front.arm.driving = num(t.value); break;
+        case "adriven": r.front.arm.driven = num(t.value); break;
+        case "alen": r.front.arm.length = Math.min(24, Math.max(6, num(t.value) || 12)); break;
+        case "cport": r.front.claw.port = num(t.value); break;
+        case "ccart": r.front.claw.cart = t.value; break;
+        case "iport": r.front.intake.port = num(t.value); break;
+        case "icart": r.front.intake.cart = t.value; break;
+        case "stype": { const s = r.sensors[i]; s.type = t.value; const ty = RB.SENSOR_TYPES[s.type]; s.mount = ty.mounts[0];
+          if (ty.smart && typeof s.port !== "number") s.port = 5; if (!ty.smart && typeof s.port === "number") s.port = "A"; break; }
+        case "sport": r.sensors[i].port = RB.SENSOR_TYPES[r.sensors[i].type].smart ? num(t.value) : t.value; break;
+        case "smount": r.sensors[i].mount = t.value; break;
+        case "width": r.width = Math.min(24, Math.max(9, num(t.value) || 14)); break;
+        case "length": r.length = Math.min(24, Math.max(9, num(t.value) || 15)); break;
+      }
+    });
+  });
+  builder.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const k = b.dataset.k;
+    if (k === "color") return edit((r) => (r.color = b.dataset.v));
+    if (k === "dtype") return edit((r) => {
+      r.drive.type = b.dataset.v; r.drive.motors = RB.rolesFor(r.drive.type, r.drive.motors);
+      if (r.drive.type === "mecanum") r.drive.wheelKind = "mecanum"; else if (r.drive.wheelKind === "mecanum") r.drive.wheelKind = "omni";
+    });
+    if (k === "ftype") return edit((r) => (r.front.type = b.dataset.v));
+    if (k === "sadd") return edit((r) => {
+      const used = new Set(Object.keys(RB.devices(r)));
+      const type = ["distance", "inertial", "optical", "bumper"].find((t) => !r.sensors.some((s) => s.type === t)) || "distance";
+      const smart = RB.SENSOR_TYPES[type].smart;
+      const port = smart ? Array.from({ length: 20 }, (_, i) => i + 1).find((p) => !used.has(String(p))) : ["A", "B", "C", "D", "E", "F", "G", "H"].find((p) => !used.has(p));
+      r.sensors.push({ type, port, mount: RB.SENSOR_TYPES[type].mounts[0] });
+    });
+    if (k === "sdel") return edit((r) => r.sensors.splice(+b.dataset.i, 1));
+    if (b.id === "cfgInsert") {
+      undoCode = code.value; setCode(RB.applyConfig(code.value, robot)); renderGutter(); showTab("code");
+      $("undo").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => ($("undo").hidden = true), 12000);
+      out(`Put "${robot.name}"'s configuration into your program.\n`, "info");
+    }
+    if (b.id === "cfgCopy") copyText(RB.configCode(robot), b);
+    if (b.id === "exportBtn") exportRobot();
+    if (b.id === "pasteBtn") { $("pasteBox").hidden = !$("pasteBox").hidden; }
+    if (b.id === "pasteAdd") importText($("pasteText").value);
+  });
+  builder.addEventListener("change", (e) => {
+    if (e.target.id !== "importFile") return;
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); e.target.value = "";
+  });
+  function copyText(text, btn) {
+    const done = () => { const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => (btn.textContent = old), 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text));
+    else fallbackCopy(text);
+  }
+  function fallbackCopy(text) { $("pasteBox").hidden = false; const ta = $("pasteText"); ta.value = text; ta.focus(); ta.select(); out("Copy the robot text from the box in the Robot tab.\n", "info"); }
+  function exportRobot() {
+    const data = JSON.stringify({ roverSimRobot: 1, robot: { ...robot, preset: false } }, null, 2);
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      a.download = robot.name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".robot.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      out(`Exported "${robot.name}". Look for the file in your Downloads.\n`, "info");
+    } catch (e) { fallbackCopy(data); return; }
+    // inside an embedded viewer downloads can be blocked: also show the text so it can be copied
+    let embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+    if (embedded) { fallbackCopy(data); out("If no file appeared, copy the robot text from the box in the Robot tab and save it.\n", "info"); }
+  }
+  function importText(text) {
+    try {
+      const obj = JSON.parse(text); const r = obj.robot || obj;
+      if (!r.drive || !r.drive.motors || !r.front || !r.sensors) throw new Error("not a robot");
+      r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = String(r.name || "Imported robot").slice(0, 40);
+      myRobots.push(r); saveRobots(); selectRobot(r.id);
+      $("pasteBox").hidden = true; out(`Imported "${r.name}".\n`, "info");
+    } catch (e) { out("That doesn't look like a robot file. Export one from the Robot tab and try again.\n", "error"); }
+  }
+  $("robotSel").addEventListener("change", (e) => selectRobot(e.target.value));
+  $("robotNew").addEventListener("click", () => { const r = RB.blank("My robot " + (myRobots.length + 1)); myRobots.push(r); saveRobots(); selectRobot(r.id); });
+  $("robotCopy").addEventListener("click", () => { const r = RB.clone(robot); r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = ("Copy of " + robot.name).slice(0, 40); myRobots.push(r); saveRobots(); selectRobot(r.id); });
+  $("robotDel").addEventListener("click", () => {
+    if (robot.preset) return;
+    const btn = $("robotDel");
+    if (btn.dataset.confirm !== "1") { btn.dataset.confirm = "1"; btn.textContent = "Really delete?"; setTimeout(() => { btn.dataset.confirm = ""; btn.textContent = "Delete"; }, 3000); return; }
+    btn.dataset.confirm = ""; btn.textContent = "Delete";
+    myRobots = myRobots.filter((r) => r.id !== robot.id); saveRobots(); selectRobot("preset-rover");
+  });
+
   // ---------------------------------------------------------------- controller input
   const input = { touch: { 1: 0, 2: 0, 3: 0, 4: 0 }, keys: new Set(), btnTouch: {} };
-  function setupStick(el, ax, ay, label) {
+  function setupStick(el, ax, ay) {
     const knob = el.querySelector(".knob");
     let id = null;
     const move = (e) => {
@@ -227,24 +451,20 @@
   const KEYMAP = { KeyQ: "L1", KeyZ: "L2", KeyE: "R1", KeyC: "R2", KeyI: "X", KeyJ: "Y", KeyL: "A", KeyK: "B", KeyT: "Up", KeyG: "Down", KeyF: "Left", KeyH: "Right" };
   const DRIVEKEYS = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", ...Object.keys(KEYMAP)];
   window.addEventListener("keydown", (e) => {
-    if (e.target === code || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    const tg = e.target.tagName;
+    if (e.target === code || tg === "SELECT" || tg === "INPUT" || tg === "TEXTAREA") return;
     if (DRIVEKEYS.includes(e.code)) { input.keys.add(e.code); e.preventDefault(); }
   });
   window.addEventListener("keyup", (e) => input.keys.delete(e.code));
   window.addEventListener("blur", () => input.keys.clear());
-  $("field").addEventListener("pointerdown", () => $("field").focus({ preventScroll: true }));
-
   function readGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const gp = Array.from(pads || []).find((p) => p && p.connected);
     if (!gp) return null;
     const dz = (v) => (Math.abs(v) < 0.08 ? 0 : v);
     const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4));
-    return {
-      axis: { 4: dz(gp.axes[0] || 0) * 100, 3: -dz(gp.axes[1] || 0) * 100, 1: dz(gp.axes[2] || 0) * 100, 2: -dz(gp.axes[3] || 0) * 100 },
-      button: { L1: b(4), L2: b(6), R1: b(5), R2: b(7), Up: b(12), Down: b(13), Left: b(14), Right: b(15), X: b(3), Y: b(2), A: b(1), B: b(0) },
-      id: gp.id,
-    };
+    return { axis: { 4: dz(gp.axes[0] || 0) * 100, 3: -dz(gp.axes[1] || 0) * 100, 1: dz(gp.axes[2] || 0) * 100, 2: -dz(gp.axes[3] || 0) * 100 },
+             button: { L1: b(4), L2: b(6), R1: b(5), R2: b(7), Up: b(12), Down: b(13), Left: b(14), Right: b(15), X: b(3), Y: b(2), A: b(1), B: b(0) } };
   }
   function updateController() {
     const k = input.keys, gp = readGamepad();
@@ -252,14 +472,13 @@
                   2: (k.has("ArrowUp") ? 100 : 0) - (k.has("ArrowDown") ? 100 : 0), 1: (k.has("ArrowRight") ? 100 : 0) - (k.has("ArrowLeft") ? 100 : 0) };
     for (const a of [1, 2, 3, 4]) rt.ctrl.axis[a] = Math.max(-100, Math.min(100, input.touch[a] + key[a] + (gp ? gp.axis[a] : 0)));
     for (const n of ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]) {
-      const kb = Object.entries(KEYMAP).some(([code, name]) => name === n && k.has(code));
+      const kb = Object.entries(KEYMAP).some(([c, name]) => name === n && k.has(c));
       rt.ctrl.button[n] = !!(input.btnTouch[n] || kb || (gp && gp.button[n]));
     }
     document.querySelectorAll(".cbtn").forEach((b) => b.classList.toggle("on", !!rt.ctrl.button[b.dataset.b]));
     $("stickLv").textContent = `axis 3: ${Math.round(rt.ctrl.axis[3])} · axis 4: ${Math.round(rt.ctrl.axis[4])}`;
     $("stickRv").textContent = `axis 2: ${Math.round(rt.ctrl.axis[2])} · axis 1: ${Math.round(rt.ctrl.axis[1])}`;
     $("padStatus").textContent = gp ? "Game controller connected" : "Touch · mouse · keys";
-    // show keyboard/gamepad stick positions on the knobs when not touching
     for (const [el, ax, ay] of [[$("stickL"), 4, 3], [$("stickR"), 1, 2]]) {
       if (input.touch[ax] || input.touch[ay]) continue;
       const R = el.getBoundingClientRect().width / 2 - 14;
@@ -267,136 +486,117 @@
     }
   }
 
-  // ---------------------------------------------------------------- field drawing
+  // ---------------------------------------------------------------- 3D and 2D views
+  let view = store.get("view", "orbit"), v3d = null;
+  try { if (window.THREE && THREE.OrbitControls) v3d = window.RoverView3D.create($("field3d")); } catch (e) { v3d = null; }
+  if (!v3d) { view = "2d"; $("view-orbit").disabled = true; $("view-chase").disabled = true; }
+  function setView(v) {
+    view = v; store.set("view", v);
+    for (const n of ["orbit", "chase", "2d"]) $("view-" + n).setAttribute("aria-pressed", n === v);
+    $("field3d").hidden = v === "2d"; $("field").hidden = v !== "2d";
+    if (v3d && v !== "2d") v3d.setMode(v);
+    $("camReset").hidden = v !== "orbit";
+  }
+  for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
+  $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
+  for (const c of [$("field"), $("field3d")]) c.addEventListener("pointerdown", () => c.focus({ preventScroll: true }));
+
   const fc = $("field"), fx = fc.getContext("2d");
   let theme = {};
-  function readTheme() {
-    const cs = getComputedStyle(document.documentElement);
-    for (const k of ["tile-a", "tile-b", "seam", "wall", "ink", "panel"]) theme[k] = cs.getPropertyValue("--" + k).trim();
-  }
+  function readTheme() { const cs = getComputedStyle(document.documentElement); for (const k of ["tile-a", "tile-b", "seam", "wall"]) theme[k] = cs.getPropertyValue("--" + k).trim(); }
   readTheme();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
   new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  function sizeCanvas() {
-    const r = fc.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const w = Math.max(200, Math.round(r.width * dpr));
-    if (fc.width !== w) { fc.width = w; fc.height = w; }
-  }
+  function sizeCanvas() { const r = fc.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5); const w = Math.max(200, Math.round((r.width || 400) * dpr)); if (fc.width !== w) { fc.width = w; fc.height = w; } }
   new ResizeObserver(sizeCanvas).observe(fc);
-  sizeCanvas();
-
-  function drawField() {
-    const W = fc.width, k = W / FIELD;
-    const X = (x) => x * k, Y = (y) => (FIELD - y) * k;
+  function draw2D() {
+    sizeCanvas();
+    const W = fc.width, k = W / FIELD, X = (x) => x * k, Y = (y) => (FIELD - y) * k;
     fx.setTransform(1, 0, 0, 1, 0, 0);
-    // tiles
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
-      fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"];
-      fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1);
-    }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"]; fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1); }
     fx.strokeStyle = theme.seam; fx.lineWidth = Math.max(1, W / 500);
     for (let i = 1; i < 6; i++) { fx.beginPath(); fx.moveTo(X(i * TILE), 0); fx.lineTo(X(i * TILE), W); fx.moveTo(0, Y(i * TILE)); fx.lineTo(W, Y(i * TILE)); fx.stroke(); }
-    // zones
     for (const z of sim.zones) {
       const col = z.color === "RED" ? "rgba(229,57,53," : z.color === "BLUE" ? "rgba(30,136,229," : z.color === "PARK" ? "rgba(255,179,0," : "rgba(255,255,255,";
       fx.fillStyle = col + "0.28)"; fx.fillRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k);
-      fx.strokeStyle = col + "0.9)"; fx.lineWidth = Math.max(2, W / 260); fx.setLineDash([W / 90, W / 140]);
-      fx.strokeRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k); fx.setLineDash([]);
-      fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle";
-      fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
+      fx.strokeStyle = col + "0.9)"; fx.lineWidth = Math.max(2, W / 260); fx.setLineDash([W / 90, W / 140]); fx.strokeRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k); fx.setLineDash([]);
+      fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle"; fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
     }
-    // walls
-    for (const w of sim.walls) {
-      fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k);
-      fx.strokeStyle = "rgba(0,0,0,.25)"; fx.lineWidth = Math.max(1, W / 600);
-      for (let x = w.x + 60; x < w.x + w.w; x += 120) { fx.beginPath(); fx.moveTo(X(x), Y(w.y + w.h)); fx.lineTo(X(x), Y(w.y)); fx.stroke(); }
-    }
-    // trail
+    for (const w of sim.walls) { fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k); }
     if ($("optTrail").checked && sim.trail.length > 1) {
       fx.strokeStyle = "rgba(255,179,0,.85)"; fx.lineWidth = Math.max(2, W / 300); fx.setLineDash([W / 160, W / 220]);
       fx.beginPath(); sim.trail.forEach((p, i) => (i ? fx.lineTo(X(p.x), Y(p.y)) : fx.moveTo(X(p.x), Y(p.y)))); fx.lineTo(X(sim.robot.x), Y(sim.robot.y)); fx.stroke(); fx.setLineDash([]);
     }
-    // cubes (not held)
     const drawCube = (c, lift) => {
       const s = CUBE * k * (1 + lift * 0.0025), x = X(c.x), y = Y(c.y);
-      if (lift) { fx.fillStyle = "rgba(0,0,0,.25)"; fx.fillRect(x - s / 2 + lift * k * 0.6, y - s / 2 + lift * k * 0.6, s, s); }
       fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
-      fx.fillStyle = "rgba(255,255,255,.28)"; fx.beginPath(); fx.roundRect(x - s / 2 + s * 0.12, y - s / 2 + s * 0.12, s * 0.4, s * 0.4, s * 0.1); fx.fill();
-      fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.stroke();
+      fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.stroke();
     };
-    for (const c of sim.cubes) if (c !== sim.robot.held) drawCube(c, 0);
-    // distance beam
-    if ($("optBeam").checked) {
-      sim.distance();
-      const b = sim.beam;
+    for (const c of sim.cubes) if (c !== sim.robot.held && !c.stored) drawCube(c, 0);
+    if ($("optBeam").checked) for (const s of robot.sensors) {
+      if (s.type !== "distance") continue;
+      sim.distance(s.port); const b = sim.beams[s.port]; if (!b) continue;
       fx.strokeStyle = b.hit ? "rgba(229,57,53,.9)" : "rgba(229,57,53,.35)"; fx.lineWidth = Math.max(1.5, W / 450); fx.setLineDash([W / 120, W / 160]);
       fx.beginPath(); fx.moveTo(X(b.x1), Y(b.y1)); fx.lineTo(X(b.x2), Y(b.y2)); fx.stroke(); fx.setLineDash([]);
-      if (b.hit) { fx.fillStyle = "#e53935"; fx.beginPath(); fx.arc(X(b.x2), Y(b.y2), Math.max(3, W / 180), 0, Math.PI * 2); fx.fill(); }
     }
-    // robot
-    const r = sim.robot;
-    fx.save();
-    fx.translate(X(r.x), Y(r.y)); fx.rotate((r.h * Math.PI) / 180); fx.scale(k, k);   // local: +y up the screen is forward
-    const hw = BODY.hw, hl = BODY.hl;
-    fx.fillStyle = "rgba(0,0,0,.25)"; fx.beginPath(); fx.roundRect(-hw - 30 + 14, -hl + 18, hw * 2 + 60, hl * 2, 30); fx.fill();
+    // robot (local frame: forward = up the screen = -y)
+    const r = sim.robot, hw = sim.hw, hl = sim.hl, wd = sim.geo.wheelD;
+    fx.save(); fx.translate(X(r.x), Y(r.y)); fx.rotate((r.h * Math.PI) / 180); fx.scale(k, k);
+    const spots = robot.drive.type === "tank6" ? [-1, 0, 1] : [-1, 1];
     fx.fillStyle = "#212121";
-    for (const [wx, wy] of [[-hw - 26, -hl + 20], [hw + 2, -hl + 20], [-hw - 26, hl - 120], [hw + 2, hl - 120]]) { fx.beginPath(); fx.roundRect(wx, wy, 24, 100, 8); fx.fill(); }
-    fx.fillStyle = "#b0bec5"; fx.strokeStyle = "#78909c"; fx.lineWidth = 6;
+    for (const s of [-1, 1]) for (const z of spots) { fx.beginPath(); fx.roundRect(s > 0 ? hw + 2 : -hw - 30, z * (hl - wd / 2 - 15) - wd / 2, 28, wd, 8); fx.fill(); }
+    fx.fillStyle = "#b0bec5"; fx.strokeStyle = robot.color; fx.lineWidth = 10;
     fx.beginPath(); fx.roundRect(-hw, -hl, hw * 2, hl * 2, 22); fx.fill(); fx.stroke();
-    fx.fillStyle = "#90a4ae";
-    for (let yy = -hl + 30; yy < hl - 20; yy += 36) { fx.fillRect(-hw + 14, yy, 12, 12); fx.fillRect(hw - 26, yy, 12, 12); }
-    // brain with a face
-    fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-100, -40, 200, 150, 18); fx.fill();
-    fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-84, -26, 168, 110, 10); fx.fill();
-    fx.fillStyle = "#263238"; for (const ex of [-30, 30]) { fx.beginPath(); fx.arc(ex, 12, 10, 0, Math.PI * 2); fx.fill(); }
-    fx.strokeStyle = "#263238"; fx.lineWidth = 8; fx.beginPath(); fx.arc(0, 30, 34, 0.15 * Math.PI, 0.85 * Math.PI); fx.stroke();
-    // bumper
-    fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.beginPath(); fx.roundRect(-hw + 10, -hl - 14, hw * 2 - 20, 14, 6); fx.fill();
-    // arm + claw (higher arm = bigger, with a longer shadow)
-    const lift = r.arm;
-    const reach = 250 + lift * 0.4;
-    fx.save();
-    fx.fillStyle = "rgba(0,0,0,.22)"; fx.fillRect(-18 + lift * 0.5, -(hl + reach - 120) + lift * 0.5, 36, reach - 40);
-    const armShade = 150 + Math.round(lift);
-    fx.fillStyle = `rgb(${armShade - 20},${armShade},${armShade + 10})`; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5;
-    fx.beginPath(); fx.roundRect(-20, -(hl + reach - 120), 40, reach - 40, 8); fx.fill(); fx.stroke();
-    const tipY = -(hl + reach - 120);
-    const open = (1 - r.claw) * 0.9;
-    fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
-    for (const sgn of [-1, 1]) { fx.beginPath(); fx.moveTo(sgn * 18, tipY + 10); fx.lineTo(sgn * (34 + open * 70), tipY - 70); fx.lineTo(sgn * (24 + open * 40), tipY - 120); fx.stroke(); }
-    fx.restore();
+    fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-70, -30, 140, 110, 14); fx.fill();
+    fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-58, -20, 116, 82, 8); fx.fill();
+    if (robot.front.type === "claw") {
+      const reach = 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
+      fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-18, tip, 36, reach - 40, 8); fx.fill(); fx.stroke();
+      fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
+      for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }
+    }
+    if (robot.front.type === "intake") { fx.fillStyle = "#2e7d32"; fx.beginPath(); fx.roundRect(-hw * 0.7, -hl - 60, hw * 1.4, 40, 14); fx.fill(); }
+    if (robot.sensors.some((s) => (s.type === "bumper" || s.type === "limit") && s.mount === "front")) { fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.fillRect(-hw + 10, -hl - 14, hw * 2 - 20, 12); }
     fx.fillStyle = "#ff7043"; fx.beginPath(); fx.moveTo(0, -hl + 6); fx.lineTo(18, -hl + 34); fx.lineTo(-18, -hl + 34); fx.fill();
     fx.restore();
     if (r.held) drawCube(r.held, 10 + r.arm);
   }
 
-  // ---------------------------------------------------------------- readouts
+  // ---------------------------------------------------------------- devices panel (like the Brain's Devices screen)
   const ro = $("readouts");
-  function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d) : "—"; }
-  function renderReadouts() {
-    const m = (p) => sim.motors[p];
-    const d = sim.distance();
-    const rows = [
-      ["grp", "Drive motors (ports 1 and 10)"],
-      ["Left position", fmt(sim.motorGet(1, "pos")) + "°"], ["Right position", fmt(sim.motorGet(10, "pos")) + "°"],
-      ["Left / right speed", fmt(sim.motorGet(1, "vel")) + "% / " + fmt(sim.motorGet(10, "vel")) + "%"],
-      ["grp", "Arm and claw (ports 8 and 3)"],
-      ["Arm angle", fmt(sim.robot.arm) + "°"], ["Claw", sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"],
-      ["Arm motor temp", fmt(m(8).temp) + "%"],
-      ["grp", "Sensors"],
-      ["Inertial heading (7)", sim.inertialGet("calibrating") ? "calibrating…" : fmt(sim.heading(), 1) + "°"],
-      ["Distance (5)", d >= 9999 ? "nothing in range" : fmt(d) + " mm"],
-      ["Optical (6)", sim.optical("near") ? sim.optical("color").toLowerCase() + ", hue " + sim.optical("hue") : "nothing near"],
-      ["Bumper (A)", sim.bumper() ? "PRESSED" : "not pressed"],
-    ];
-    ro.innerHTML = rows.map(([a, b]) => (a === "grp" ? `<dt class="grp eyebrow">${b}</dt>` : `<dt>${a}</dt><dd>${b}</dd>`)).join("");
+  const fmt = (v, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : "—");
+  function renderDevices() {
+    const map = RB.devices(robot), rows = [];
+    const ports = Object.keys(map).sort((a, b) => (isNaN(a) ? 100 + a.charCodeAt(0) : +a) - (isNaN(b) ? 100 + b.charCodeAt(0) : +b));
+    for (const p of ports) {
+      const d = map[p][0], label = isNaN(p) ? "3-wire " + p : "Port " + p;
+      let what = "", val = "";
+      if (map[p].length > 1) { what = "⚠ " + map[p].length + " devices!"; val = "unplug one"; }
+      else if (d.kind === "radio") { what = "Radio"; val = "linked"; }
+      else if (d.kind === "motor") {
+        const name = d.group === "drive" ? RB.ROLE_NAMES[d.role] : d.group[0].toUpperCase() + d.group.slice(1);
+        what = `${name} motor <span style="color:${{ red: "#e53935", green: "#43a047", blue: "#1e88e5" }[d.cart]}">●</span>`;
+        const m = sim.motors[p]; val = `${fmt(sim.motorGet(+p, "pos"))}° · ${fmt(sim.motorGet(+p, "vel"))}%${m && m.temp > 55 ? " · hot!" : ""}`;
+      } else if (d.kind === "sensor") {
+        what = RB.SENSOR_TYPES[d.type].label + ` (${d.mount})`;
+        if (d.type === "distance") { const v = sim.distance(isNaN(p) ? p : +p); val = v >= 9999 ? "nothing" : fmt(v) + " mm"; }
+        if (d.type === "optical") val = sim.optical("near", +p) ? sim.optical("color", +p).toLowerCase() : "nothing near";
+        if (d.type === "inertial") val = sim.inertialGet("calibrating", +p) ? "calibrating…" : fmt(sim.heading(), 1) + "°";
+        if (d.type === "bumper" || d.type === "limit") val = sim.bumper(p) ? "PRESSED" : "released";
+      }
+      rows.push(`<dt>${label} · ${what}</dt><dd>${val}</dd>`);
+    }
+    if (robot.front.type === "claw") rows.push(`<dt class="grp eyebrow">Arm and claw</dt>`, `<dt>Arm angle</dt><dd>${fmt(sim.robot.arm)}°</dd>`,
+      `<dt>Claw</dt><dd>${sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"}</dd>`);
+    if (robot.front.type === "intake") rows.push(`<dt class="grp eyebrow">Intake</dt>`, `<dt>Cubes inside</dt><dd>${sim.robot.stored.length} / 2</dd>`);
+    ro.innerHTML = rows.join("");
     const sc = sim.score();
     $("score").hidden = !sc;
     if (sc) $("score").textContent = `Score ${sc.total} · base ${sc.base} · color ${sc.color} · auton bonus ${sc.auton} · ${sc.parked ? "parked" : "not parked"}`;
   }
 
   // ---------------------------------------------------------------- main loop
-  let last = performance.now(), roTimer = 0, toastTimer = null;
+  let last = performance.now(), tick = 0, toastTimer = null;
   function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
   function frame(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -405,12 +605,14 @@
     rt.tick();
     for (const e of sim.events) {
       if (e.type === "hint") out("Hint: " + e.data + "\n", "hint");
-      if (e.type === "grab") toast("Grabbed a " + e.data.toLowerCase() + " cube");
-      if (e.type === "drop") toast("Dropped the " + e.data.toLowerCase() + " cube");
+      if (e.type === "warn") out("Warning: " + e.data + "\n", "hint");
+      if (e.type === "grab") toast("Got a " + e.data.toLowerCase() + " cube");
+      if (e.type === "drop") toast("Let go of the " + e.data.toLowerCase() + " cube");
     }
     sim.events = [];
-    drawField();
-    roTimer += 1; if (roTimer % 6 === 0) renderReadouts();
+    if (view === "2d" || !v3d) draw2D();
+    else v3d.update(sim, { trail: $("optTrail").checked, beam: $("optBeam").checked, follow: $("optFollow").checked });
+    if (++tick % 6 === 0) renderDevices();
     requestAnimationFrame(frame);
   }
 
@@ -418,10 +620,11 @@
   sim.realism = store.get("realism", true); $("realism").checked = sim.realism;
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
-  if (!store.get("code", null)) setScenario("open");
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
+  renderRobotList(); renderBuilder(); renderKeys(); setView(view);
   showTab(store.get("tab", "code"));
   if (!window.Sk) out("Python couldn't load (Skulpt didn't download). Check your internet connection and reload the page.\n", "error");
-  else out("Welcome! Pick an example from the lessons, or write your own program, then press Run (⌘/Ctrl + Enter).\n", "info");
+  else out(`Welcome! You're using "${robot.name}". Build your own robot in the Robot tab, pick an example, or write a program, then press Run (⌘/Ctrl + Enter).\n`, "info");
+  if (!v3d) out("3D isn't available in this browser, so you're seeing the 2D map.\n", "info");
   requestAnimationFrame(frame);
 })();

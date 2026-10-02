@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rover Simulator</title>
-<meta name="description" content="Write VEXcode V5 Python and watch Rover drive a virtual VEX field, or drive it with an on-screen V5 Controller.">
+<meta name="description" content="Design your own VEX V5 robot, wire its ports, program it in VEXcode-style Python, and test it on a 3D field.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -148,6 +148,39 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
 .stick .knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #90a4ae, #546e7a); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
 .stick-l { font-size: 11.5px; text-align: center; color: #90a4ae; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
+/* view bar + 3d */
+.viewbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; flex-wrap: wrap; }
+.viewbar .sp { flex: 1; }
+canvas#field3d { width: 100%; aspect-ratio: 1 / 1; display: block; border-radius: 10px; touch-action: none; background: #dfe7ea; }
+
+/* robot builder */
+.bsec { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.bsec h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.brow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; }
+.brow label { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); }
+.brow select, .brow input[type="number"], .brow input[type="text"] { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 9px; padding: 5px 8px; color: var(--ink); }
+.brow input[type="number"] { width: 5.2em; }
+.brow input[type="text"] { min-width: 0; flex: 1 1 160px; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1.5px var(--line); cursor: pointer; padding: 0; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+table.wiring { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.wiring th { text-align: left; font-weight: 700; color: var(--soft); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; padding: 4px 6px; }
+table.wiring td { padding: 4px 6px; border-top: 1px solid var(--line); }
+table.wiring select { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 6px; color: var(--ink); }
+.wrap-x { overflow-x: auto; }
+.portbad { border-color: var(--err) !important; color: var(--err) !important; font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.stat { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; }
+.stat b { display: block; font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--soft); }
+.issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.issues li { padding: 6px 10px; border-radius: 9px; background: var(--panel-2); border-left: 4px solid var(--ok); }
+.issues li.warn { border-left-color: var(--warn); }
+.issues li.error { border-left-color: var(--err); }
+pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; overflow-x: auto; margin: 0; white-space: pre; }
+.small { font-size: 12.5px; color: var(--soft); }
+.importbox { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; background: var(--code-bg); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; }
+
 /* help */
 .help { padding: 4px 16px 14px; font-size: 14px; }
 .help h3 { font-family: var(--font-display); font-weight: 600; font-size: 15px; margin: 12px 0 4px; }
@@ -175,7 +208,7 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
 <div class="app">
   <header class="bar">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i></div>
-      <div><h1>Rover Simulator</h1><small>VEX V5 Python on a virtual field</small></div></div>
+      <div><h1>Rover Simulator</h1><small>Build a VEX V5 robot, wire it, code it, test it</small></div></div>
     <label class="ctl" for="scenario">Field
       <select id="scenario"></select></label>
     <label class="chk ctl" title="Real robots never drive perfectly straight. Turn this off for a perfect robot."><input type="checkbox" id="realism" checked> Real-world wobble</label>
@@ -186,7 +219,9 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
     <div class="help">
       <h3>What this is</h3>
       <p>A practice field for the <b>VEX V5 Robotics for Kids</b> course. Write Python in the <b>Code</b> tab (the same commands as VEXcode V5) and press <b>Run</b>, or switch to the <b>Drive</b> tab and drive Rover with the controller. The physics are simplified, so a real robot will behave a little differently. That's normal!</p>
-      <h3>Rover's wiring (same as the course)</h3>
+      <h3>Build your own robot</h3>
+      <p>Open the <b>Robot</b> tab to design a robot: pick a drivetrain, wheels, gears, an arm with a claw or an intake, and sensors, then plug each one into a port. Your code must use the same ports, just like a real robot. Press <b>Put config into my program</b> to get matching VEXcode configuration code. Robots are saved in this browser; use <b>Export</b> to keep a copy as a file.</p>
+      <h3>Rover's wiring (the course robot)</h3>
       <table><tbody>
         <tr><td>Port 1</td><td>Left drive motor</td><td>Port 10</td><td>Right drive motor (mounted mirrored, so set it reversed)</td></tr>
         <tr><td>Port 8</td><td>Arm motor (12T driving 84T, 7:1)</td><td>Port 3</td><td>Claw motor (FORWARD closes)</td></tr>
@@ -204,8 +239,19 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
     <div class="col">
       <section class="card">
         <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tab-robot" aria-selected="false" aria-controls="pane-robot">Robot</button>
           <button class="tab" role="tab" id="tab-code" aria-selected="true" aria-controls="pane-code">Code</button>
           <button class="tab" role="tab" id="tab-drive" aria-selected="false" aria-controls="pane-drive">Drive</button>
+        </div>
+        <div class="pane" id="pane-robot" role="tabpanel" aria-labelledby="tab-robot" hidden>
+          <div class="toolbar">
+            <select id="robotSel" aria-label="Choose a robot"></select>
+            <button class="btn" id="robotNew">New</button>
+            <button class="btn" id="robotCopy">Copy</button>
+            <button class="btn" id="robotDel">Delete</button>
+          </div>
+          <div class="undo" id="presetNote" hidden></div>
+          <div id="builder"></div>
         </div>
         <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code">
           <div class="toolbar">
@@ -241,8 +287,18 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
 
     <div class="col field-col">
       <section class="card">
+        <div class="viewbar">
+          <div class="seg" role="group" aria-label="View">
+            <button id="view-orbit" aria-pressed="true">3D</button>
+            <button id="view-chase" aria-pressed="false">Chase cam</button>
+            <button id="view-2d" aria-pressed="false">2D map</button>
+          </div>
+          <span class="sp"></span>
+          <button class="btn ghost" id="camReset" style="padding:4px 8px;font-size:13px">Reset camera</button>
+        </div>
         <div class="field-wrap">
-          <canvas id="field" tabindex="0" aria-label="Top-down view of the field and Rover"></canvas>
+          <canvas id="field3d" tabindex="0" aria-label="3D view of the field and robot"></canvas>
+          <canvas id="field" tabindex="0" aria-label="Top-down map of the field and robot" hidden></canvas>
           <div class="hud"><span class="pill" id="status"><span class="dot"></span><span id="statusText">Ready</span></span><span class="pill match" id="match" hidden></span></div>
           <div class="score"><span class="pill" id="score" hidden></span></div>
           <div class="toast"><span class="pill" id="toast"></span></div>
@@ -250,6 +306,7 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
         <div class="field-opts">
           <label class="chk"><input type="checkbox" id="optTrail" checked> Path trail</label>
           <label class="chk"><input type="checkbox" id="optBeam" checked> Sensor beam</label>
+          <label class="chk"><input type="checkbox" id="optFollow" checked> Camera follows</label>
           <span id="scenarioDesc"></span>
         </div>
       </section>
@@ -289,7 +346,7 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
         </div>
       </section>
       <section class="card">
-        <div class="card-h"><h2>Devices</h2><span class="sp"></span><span class="eyebrow">live readings</span></div>
+        <div class="card-h"><h2>Devices</h2><span class="sp"></span><span class="eyebrow" id="robotNameTag">live readings</span></div>
         <dl class="readouts" id="readouts"></dl>
       </section>
     </div>
@@ -298,19 +355,269 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
 
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-/* Rover Simulator: world, physics, motors, and sensors (no DOM). Units: mm, degrees, seconds.
-   Heading is a compass heading: 0 = up the field (+y), clockwise positive. */
+/* Rover Simulator: robot designs (parts, presets, checks, stats, and VEXcode config code). */
 (function (root) {
+  const IN = 25.4;
+  const WHEELS = { "2.75": { travel: 219.44, label: '2.75"' }, "3.25": { travel: 259.34, label: '3.25"' }, "4": { travel: 319.19, label: '4"' } };
+  const CARTS = {
+    red: { rpm: 100, torque: 2.1, gs: "RATIO_36_1", label: "Red 36:1 (100 RPM)" },
+    green: { rpm: 200, torque: 1.05, gs: "RATIO_18_1", label: "Green 18:1 (200 RPM)" },
+    blue: { rpm: 600, torque: 0.35, gs: "RATIO_6_1", label: "Blue 6:1 (600 RPM)" },
+  };
+  const GEARS = [12, 36, 48, 60, 72, 84];
+  const DRIVE_TYPES = {
+    tank2: { label: "2-motor tank", roles: ["L", "R"] },
+    tank4: { label: "4-motor tank", roles: ["LF", "LB", "RF", "RB"] },
+    tank6: { label: "6-motor tank", roles: ["LF", "LM", "LB", "RF", "RM", "RB"] },
+    mecanum: { label: "Mecanum (drives sideways)", roles: ["FL", "FR", "BL", "BR"] },
+  };
+  const ROLE_NAMES = { L: "Left drive", R: "Right drive", LF: "Left front", LM: "Left middle", LB: "Left back", RF: "Right front", RM: "Right middle", RB: "Right back",
+                       FL: "Front left", FR: "Front right", BL: "Back left", BR: "Back right" };
+  const VAR_NAMES = { L: "left_motor", R: "right_motor", LF: "left_front", LM: "left_middle", LB: "left_back", RF: "right_front", RM: "right_middle", RB: "right_back",
+                      FL: "front_left", FR: "front_right", BL: "back_left", BR: "back_right" };
+  const SENSOR_TYPES = {
+    distance: { label: "Distance Sensor", smart: true, mounts: ["front", "back", "left", "right"], cls: "Distance", var: "distance" },
+    optical: { label: "Optical Sensor", smart: true, mounts: ["claw", "front"], cls: "Optical", var: "optical" },
+    inertial: { label: "Inertial Sensor", smart: true, mounts: ["center"], cls: "Inertial", var: "inertial" },
+    bumper: { label: "Bumper Switch", smart: false, mounts: ["front", "back"], cls: "Bumper", var: "bumper" },
+    limit: { label: "Limit Switch", smart: false, mounts: ["front", "back"], cls: "Limit", var: "limit" },
+  };
+  const side = (role) => (role[0] === "L" || role === "FL" || role === "BL" ? "L" : "R");
+
+  // ---------------------------------------------------------------- presets
+  const PRESETS = [
+    { id: "preset-rover", preset: true, name: "Rover (course robot)", color: "#1e88e5", width: 14.4, length: 15.7,
+      drive: { type: "tank2", wheel: "4", wheelKind: "omni", driving: 36, driven: 36,
+               motors: [{ role: "L", port: 1, cart: "green", flipped: false }, { role: "R", port: 10, cart: "green", flipped: false }] },
+      front: { type: "claw", arm: { port: 8, cart: "green", driving: 12, driven: 84, length: 13 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
+      sensors: [{ type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "claw" }, { type: "inertial", port: 7, mount: "center" }, { type: "bumper", port: "A", mount: "front" }] },
+    { id: "preset-speedbot", preset: true, name: "Speedbot (4-motor, geared fast)", color: "#e53935", width: 15, length: 15,
+      drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 48,
+               motors: [{ role: "LF", port: 1, cart: "blue", flipped: false }, { role: "LB", port: 2, cart: "blue", flipped: false },
+                        { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
+      front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
+      sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
+    { id: "preset-mecanum", preset: true, name: "Mecanum explorer", color: "#43a047", width: 16, length: 16,
+      drive: { type: "mecanum", wheel: "4", wheelKind: "mecanum", driving: 36, driven: 36,
+               motors: [{ role: "FL", port: 1, cart: "green", flipped: false }, { role: "FR", port: 10, cart: "green", flipped: false },
+                        { role: "BL", port: 11, cart: "green", flipped: false }, { role: "BR", port: 20, cart: "green", flipped: false }] },
+      front: { type: "none", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
+      sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }] },
+    { id: "preset-pusher", preset: true, name: "Pusher (6-motor traction)", color: "#fb8c00", width: 17, length: 17,
+      drive: { type: "tank6", wheel: "3.25", wheelKind: "traction", driving: 36, driven: 60,
+               motors: [{ role: "LF", port: 1, cart: "blue", flipped: false }, { role: "LM", port: 2, cart: "blue", flipped: false }, { role: "LB", port: 3, cart: "blue", flipped: false },
+                        { role: "RF", port: 8, cart: "blue", flipped: false }, { role: "RM", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
+      front: { type: "none", arm: { port: 12, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "blue" } },
+      sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "bumper", port: "A", mount: "front" }] },
+  ];
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // ---------------------------------------------------------------- derived numbers
+  function geometry(r) {
+    const width = r.width * IN, length = r.length * IN;
+    const wheelD = parseFloat(r.drive.wheel) * IN;
+    return {
+      hw: width / 2 - 20, hl: length / 2, width, length,
+      track: width - 70,                       // wheel centre to wheel centre
+      wheelbase: length - wheelD - 30,
+      wheelTravel: WHEELS[r.drive.wheel].travel,
+      wheelD,
+      ratio: r.drive.driven / r.drive.driving, // VEXcode external_gear_ratio (driven / driving)
+    };
+  }
+  function devices(r) {
+    // port -> device description
+    const map = {};
+    const add = (port, dev) => { const k = String(port); (map[k] = map[k] || []).push(dev); };
+    for (const m of r.drive.motors) add(m.port, { kind: "motor", role: m.role, side: side(m.role), cart: m.cart, flipped: !!m.flipped, group: "drive" });
+    if (r.front.type === "claw") {
+      add(r.front.arm.port, { kind: "motor", role: "ARM", cart: r.front.arm.cart, flipped: false, group: "arm" });
+      add(r.front.claw.port, { kind: "motor", role: "CLAW", cart: r.front.claw.cart, flipped: false, group: "claw" });
+    }
+    if (r.front.type === "intake") add(r.front.intake.port, { kind: "motor", role: "INTAKE", cart: r.front.intake.cart, flipped: false, group: "intake" });
+    for (const s of r.sensors) add(s.port, { kind: "sensor", type: s.type, mount: s.mount });
+    add(21, { kind: "radio" });
+    return map;
+  }
+  function mass(r) {
+    const motors = r.drive.motors.length + (r.front.type === "claw" ? 2 : r.front.type === "intake" ? 1 : 0);
+    return 2.6 + motors * 0.155 + (r.width * r.length) / 250 * 0.6 + r.sensors.length * 0.06;
+  }
+  function stats(r) {
+    const g = geometry(r);
+    const cart = CARTS[r.drive.motors[0].cart];
+    const wheelRpm = cart.rpm / g.ratio;
+    const speed = wheelRpm / 60 * g.wheelTravel;                      // mm/s
+    const nDrive = r.drive.motors.length;
+    const torqueAtWheel = r.drive.motors.reduce((a, m) => a + CARTS[m.cart].torque, 0) * g.ratio;
+    const push = torqueAtWheel / (g.wheelD / 2000);                   // newtons at the ground (rough)
+    const motors = nDrive + (r.front.type === "claw" ? 2 : r.front.type === "intake" ? 1 : 0);
+    let arm = null;
+    if (r.front.type === "claw") {
+      const a = r.front.arm, L = a.length * IN / 1000;
+      const avail = CARTS[a.cart].torque * (a.driven / a.driving);
+      const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
+      arm = { avail, need, ok: avail > need * 1.15, ratio: a.driven / a.driving, speedDps: CARTS[a.cart].rpm * 6 * (a.driving / a.driven) };
+    }
+    const mixedCarts = new Set(r.drive.motors.map((m) => m.cart)).size > 1;
+    return { speed, speedFt: speed / 304.8, push, motors, watts: motors * 11, mass: mass(r), arm, mixedCarts, g };
+  }
+  function check(r) {
+    const issues = [];   // { level: "error"|"warn"|"ok", text }
+    const map = devices(r);
+    for (const [port, devs] of Object.entries(map)) {
+      if (devs.length > 1) issues.push({ level: "error", text: `Port ${port} has ${devs.length} devices plugged in. Each port takes one device.` });
+    }
+    for (const s of r.sensors) {
+      const smart = SENSOR_TYPES[s.type].smart;
+      if (smart && !(typeof s.port === "number" && s.port >= 1 && s.port <= 21)) issues.push({ level: "error", text: `${SENSOR_TYPES[s.type].label} needs a Smart Port (1–21).` });
+      if (!smart && !/^[A-H]$/.test(String(s.port))) issues.push({ level: "error", text: `${SENSOR_TYPES[s.type].label} plugs into a 3-wire port (A–H).` });
+    }
+    if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", text: "Port 21 is where Rover's radio is. Move that device to another port." });
+    const st = stats(r);
+    if (st.mixedCarts) issues.push({ level: "warn", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
+    if (st.watts > 88) issues.push({ level: "warn", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
+    if (r.width > 18 || r.length > 18) issues.push({ level: "warn", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
+    if (st.arm && !st.arm.ok) issues.push({ level: "warn", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
+    if (r.drive.type === "mecanum" && r.drive.wheelKind !== "mecanum") issues.push({ level: "warn", text: "A mecanum drivetrain needs mecanum wheels to drive sideways." });
+    if (!issues.some((i) => i.level !== "ok")) issues.push({ level: "ok", text: "Wiring looks good. Every device has its own port." });
+    return issues;
+  }
+
+  // ---------------------------------------------------------------- VEXcode configuration code
+  function sensorVar(s) { return SENSOR_TYPES[s.type].var + "_" + String(s.port).toLowerCase(); }
+  function configCode(r) {
+    const g = geometry(r), lines = [];
+    const portExpr = (p) => (typeof p === "number" ? `Ports.PORT${p}` : `brain.three_wire_port.${String(p).toLowerCase()}`);
+    lines.push(`# ---------- Robot configuration: "${r.name}" (made in the Robot tab) ----------`);
+    const motorLine = (name, m, rev) => `${name} = Motor(${portExpr(m.port)}, GearSetting.${CARTS[m.cart].gs}, ${rev ? "True" : "False"})`;
+    const ms = r.drive.motors;
+    for (const m of ms) lines.push(motorLine(VAR_NAMES[m.role], m, (side(m.role) === "R") !== !!m.flipped));
+    const inertial = r.sensors.find((s) => s.type === "inertial");
+    const tw = Math.round(g.track), wb = Math.round(g.wheelbase), ratio = +g.ratio.toFixed(3);
+    if (r.drive.type === "mecanum") {
+      lines.push(`# Mecanum: drive each wheel yourself (see the "Mecanum drive" example)`);
+    } else {
+      let left = VAR_NAMES[ms.find((m) => side(m.role) === "L").role], right = VAR_NAMES[ms.find((m) => side(m.role) === "R").role];
+      if (ms.length > 2) {
+        lines.push(`left_drive = MotorGroup(${ms.filter((m) => side(m.role) === "L").map((m) => VAR_NAMES[m.role]).join(", ")})`);
+        lines.push(`right_drive = MotorGroup(${ms.filter((m) => side(m.role) === "R").map((m) => VAR_NAMES[m.role]).join(", ")})`);
+        left = "left_drive"; right = "right_drive";
+      }
+      if (inertial) {
+        lines.push(`${sensorVar(inertial)} = Inertial(${portExpr(inertial.port)})`);
+        lines.push(`drivetrain = SmartDrive(${left}, ${right}, ${sensorVar(inertial)}, ${g.wheelTravel}, ${tw}, ${wb}, MM, ${ratio})`);
+      } else {
+        lines.push(`drivetrain = DriveTrain(${left}, ${right}, ${g.wheelTravel}, ${tw}, ${wb}, MM, ${ratio})`);
+      }
+    }
+    if (r.front.type === "claw") {
+      lines.push(motorLine("arm_motor", r.front.arm, false));
+      lines.push(motorLine("claw_motor", r.front.claw, false));
+    }
+    if (r.front.type === "intake") lines.push(motorLine("intake_motor", r.front.intake, false));
+    for (const s of r.sensors) {
+      if (s.type === "inertial" && r.drive.type !== "mecanum") continue;
+      lines.push(`${sensorVar(s)} = ${SENSOR_TYPES[s.type].cls}(${portExpr(s.port)})`);
+    }
+    lines.push(`controller_1 = Controller(PRIMARY)`);
+    if (r.front.type === "claw") lines.push(`ARM_RATIO = ${+(r.front.arm.driven / r.front.arm.driving).toFixed(3)}   # ${r.front.arm.driving}T driving ${r.front.arm.driven}T`);
+    lines.push(`# ---------- end of robot configuration ----------`);
+    return lines.join("\n");
+  }
+  // replace (or insert) the configuration block in a program
+  function applyConfig(code, r) {
+    const block = configCode(r);
+    const lines = code.split("\n");
+    const start = lines.findIndex((l) => /^#\s*-{3,}.*(configuration|Rover's configuration)/i.test(l));
+    if (start >= 0) {
+      let end = -1;
+      for (let i = start + 1; i < lines.length; i++) if (/^#\s*-{3,}/.test(lines[i])) { end = i; break; }
+      if (end > start) return [...lines.slice(0, start), block, ...lines.slice(end + 1)].join("\n");
+    }
+    const brainIdx = lines.findIndex((l) => /brain\s*=\s*Brain\(\)/.test(l));
+    if (brainIdx >= 0) return [...lines.slice(0, brainIdx + 1), "", block, ...lines.slice(brainIdx + 1)].join("\n");
+    return `from vex import *\n\nbrain = Brain()\n\n${block}\n\n${code}`;
+  }
+  function blank(name) {
+    const r = clone(PRESETS[0]);
+    r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = name || "My robot";
+    return r;
+  }
+  function rolesFor(type, old) {
+    const roles = DRIVE_TYPES[type].roles;
+    const used = new Set();
+    const leftPorts = [1, 2, 3], rightPorts = [10, 9, 8];
+    return roles.map((role, i) => {
+      const prev = old.find((m) => m.role === role);
+      if (prev) return prev;
+      const s = side(role), list = s === "L" ? leftPorts : rightPorts;
+      const port = list.find((p) => !used.has(p) && !old.some((m) => m.port === p && m.role !== role)) || 11 + i;
+      used.add(port);
+      return { role, port, cart: old[0] ? old[0].cart : "green", flipped: false };
+    });
+  }
+
+
+  // driver-control program for any robot (used by the Drive tab)
+  function driveProgram(r, mode) {
+    const ms = r.drive.motors, V = (role) => VAR_NAMES[role];
+    const L = ms.length > 2 ? "left_drive" : V(ms.find((m) => side(m.role) === "L").role);
+    const R = ms.length > 2 ? "right_drive" : V(ms.find((m) => side(m.role) === "R").role);
+    let drive;
+    if (r.drive.type === "mecanum") {
+      drive = [
+        "    # Mecanum: left stick drives and slides, right stick turns",
+        "    forward = deadband(controller_1.axis3.position())",
+        "    strafe = deadband(controller_1.axis4.position())",
+        "    turn = deadband(controller_1.axis1.position())",
+        "    front_left.spin(FORWARD, forward + strafe + turn, PERCENT)",
+        "    front_right.spin(FORWARD, forward - strafe - turn, PERCENT)",
+        "    back_left.spin(FORWARD, forward - strafe + turn, PERCENT)",
+        "    back_right.spin(FORWARD, forward + strafe - turn, PERCENT)"];
+    } else if (mode === "tank") {
+      drive = [
+        "    # Tank: each stick drives one side",
+        `    ${L}.spin(FORWARD, deadband(controller_1.axis3.position()), PERCENT)`,
+        `    ${R}.spin(FORWARD, deadband(controller_1.axis2.position()), PERCENT)`];
+    } else {
+      drive = [
+        "    # Arcade: left stick up/down drives, right stick left/right turns",
+        "    forward = deadband(controller_1.axis3.position())",
+        "    turn = deadband(controller_1.axis1.position())",
+        `    ${L}.spin(FORWARD, forward + turn, PERCENT)`,
+        `    ${R}.spin(FORWARD, forward - turn, PERCENT)`];
+    }
+    const mech = [];
+    if (r.front.type === "claw") mech.push(
+      "", "    # Arm: R1 up, R2 down", "    if controller_1.buttonR1.pressing():", "        arm_motor.spin(FORWARD, 60, PERCENT)",
+      "    elif controller_1.buttonR2.pressing():", "        arm_motor.spin(REVERSE, 60, PERCENT)", "    else:", "        arm_motor.stop()",
+      "", "    # Claw: L1 close, L2 open", "    if controller_1.buttonL1.pressing():", "        claw_motor.spin(FORWARD, 50, PERCENT)",
+      "    elif controller_1.buttonL2.pressing():", "        claw_motor.spin(REVERSE, 50, PERCENT)", "    else:", "        claw_motor.stop()");
+    if (r.front.type === "intake") mech.push(
+      "", "    # Intake: R1 pulls in, R2 pushes out", "    if controller_1.buttonR1.pressing():", "        intake_motor.spin(FORWARD, 100, PERCENT)",
+      "    elif controller_1.buttonR2.pressing():", "        intake_motor.spin(REVERSE, 100, PERCENT)", "    else:", "        intake_motor.stop()");
+    const setup = r.front.type === "claw" ? ["arm_motor.set_stopping(HOLD)", "claw_motor.set_stopping(HOLD)", ""] : [];
+    return ["from vex import *", "", "brain = Brain()", "", configCode(r), "",
+            "def deadband(value, limit=5):", "    if abs(value) < limit:", "        return 0", "    return value", "",
+            ...setup, "while True:", ...drive, ...mech, "", "    wait(20, MSEC)", ""].join("\n");
+  }
+  root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Rover Simulator: world, physics, motors, and sensors for any robot design (no DOM).
+   Units: mm, degrees, seconds. Heading is a compass heading: 0 = up the field (+y), clockwise positive. */
+(function (root) {
+  const RB = root.RoverRobots;
   const FIELD = 3658;                 // 12 ft square VEX field
   const TILE = FIELD / 6;
-  const WHEEL_TRAVEL = 319.19;        // 4" wheel circumference, mm
-  const TRACK = 295;                  // real wheel-to-wheel width, mm
-  const BODY = { hw: 165, hl: 200 };  // half width (x) / half length (y) of chassis
   const CUBE = 127;                   // 5" cube
-  const ARM_RATIO = 7;                // 12T driving 84T
-  const PORTS = { left: 1, right: 10, arm: 8, claw: 3, distance: 5, optical: 6, inertial: 7, radio: 21, bumper: "A" };
-
   const COLORS = { RED: { hue: 4, rgb: "#e53935" }, BLUE: { hue: 222, rgb: "#1e88e5" },
                    GREEN: { hue: 122, rgb: "#43a047" }, YELLOW: { hue: 52, rgb: "#fdd835" } };
 
@@ -318,16 +625,16 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
   const SCENARIOS = {
     open: { name: "Open field", desc: "An empty field with room to drive.",
       robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [], zones: [] },
-    wall: { name: "Wall ahead", desc: "A wall in front of Rover for distance-sensor practice.",
+    wall: { name: "Wall ahead", desc: "A wall in front of the robot for distance-sensor practice.",
       robot: { x: FIELD / 2, y: 700, h: 0 }, walls: [{ x: 1229, y: 2400, w: 1200, h: 100 }], cubes: [], zones: [] },
     maze: { name: "Robot vacuum room", desc: "Boxes to bump into, for bumper-switch programs.",
       robot: { x: FIELD / 2, y: 1500, h: 20 },
       walls: [{ x: 500, y: 2600, w: 700, h: 260 }, { x: 2500, y: 700, w: 500, h: 500 }, { x: 2600, y: 2500, w: 300, h: 700 }, { x: 600, y: 600, w: 400, h: 300 }],
       cubes: [], zones: [] },
-    pickup: { name: "Cube pickup", desc: "One red cube right in front of Rover (Lesson 11).",
+    pickup: { name: "Cube pickup", desc: "One red cube right in front of the robot (Lesson 11).",
       robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [{ x: FIELD / 2, y: 1450, color: "RED" }], zones: [] },
-    sorter: { name: "Color sorter", desc: "A cube already in Rover's claw (Lesson 13).",
-      robot: { x: FIELD / 2, y: 1500, h: 0 }, walls: [], cubes: [{ x: FIELD / 2, y: 1750, color: "BLUE" }],
+    sorter: { name: "Color sorter", desc: "A cube already in the robot's claw (Lesson 13).",
+      robot: { x: FIELD / 2, y: 1500, h: 0 }, walls: [], cubes: [{ x: FIELD / 2, y: 1750, color: "BLUE" }], cubeInClaw: true,
       zones: [{ x: 300, y: 1200, w: 610, h: 610, color: "RED", label: "red" }, { x: 2748, y: 1200, w: 610, h: 610, color: "BLUE", label: "blue" }] },
     rescue: { name: "Rover Rescue (capstone)", desc: "The capstone game: rescue cubes, sort colors, park.",
       robot: { x: 365, y: 365, h: 0 },
@@ -353,19 +660,6 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
   }
   function inRect(p, q, pad = 0) { return p.x >= q.x - pad && p.x <= q.x + q.w + pad && p.y >= q.y - pad && p.y <= q.y + q.h + pad; }
   function cubeRect(c) { return { x: c.x - CUBE / 2, y: c.y - CUBE / 2, w: CUBE, h: CUBE }; }
-  function robotCorners(r, extraFront = 0) {
-    return [[-BODY.hw, -BODY.hl], [BODY.hw, -BODY.hl], [BODY.hw, BODY.hl + extraFront], [-BODY.hw, BODY.hl + extraFront],
-            [0, BODY.hl + extraFront], [-BODY.hw, 0], [BODY.hw, 0], [0, -BODY.hl]].map(([a, b]) => toWorld(r, a, b));
-  }
-  // closest point on the robot's body (in local frame) to a world point -> distance
-  function distToBody(r, p) {
-    const l = toLocal(r, p.x, p.y);
-    const cx = clamp(l.x, -BODY.hw, BODY.hw), cy = clamp(l.y, -BODY.hl, BODY.hl);
-    const dx = l.x - cx, dy = l.y - cy;
-    const inside = dx === 0 && dy === 0;
-    return { d: Math.hypot(dx, dy), inside, l, cx, cy };
-  }
-  // ray vs axis-aligned box (slab method); returns distance or Infinity
   function rayBox(ox, oy, dx, dy, b) {
     let tmin = -Infinity, tmax = Infinity;
     for (const [o, d, lo, hi] of [[ox, dx, b.x, b.x + b.w], [oy, dy, b.y, b.y + b.h]]) {
@@ -383,16 +677,41 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
   }
 
   // ---------------------------------------------------------------- motors
-  function makeMotor(port) {
-    return { port, gear: 200, reversed: false, mode: "idle", cmd: 0, target: 0, tvel: 50, raw: 0, zero: 0, vel: 0,
-             stopping: "brake", timeout: null, torque: 100, temp: 22, stalled: false, stallTime: 0, done: true, configured: false };
+  // raw = true shaft degrees in the code's frame (after `reversed`); reported = (raw - zero) * scale,
+  // where scale = cartridge in code / real cartridge (a wrong cartridge makes positions wrong, like on a real V5).
+  function makeMotor(port, dev) {
+    const cart = dev && dev.kind === "motor" ? RB.CARTS[dev.cart] : RB.CARTS.green;
+    return { port, dev: dev || null, present: !!(dev && dev.kind === "motor"), rpm: cart.rpm, torque: cart.torque,
+             cfgRpm: cart.rpm, reversed: false, mode: "idle", cmd: 0, target: 0, tvel: 50, raw: 0, zero: 0, vel: 0, want: 0,
+             stopping: "brake", timeout: null, maxTorque: 100, temp: 22, stalled: false, stallTime: 0, done: true, configured: false };
   }
-  const motorPos = (m) => m.raw - m.zero;                 // user-frame degrees
-  const physSign = (m) => (m.reversed ? -1 : 1);
+  const revSign = (m) => (m.reversed ? -1 : 1);
+  const scaleOf = (m) => m.cfgRpm / m.rpm;
 
   // ---------------------------------------------------------------- simulator
   class Sim {
-    constructor() { this.realism = true; this.listeners = []; this.load("open"); }
+    constructor(robot) {
+      this.realism = true;
+      this.warned = new Set();
+      this.setRobot(robot || RB.PRESETS[0]);
+      this.load("open");
+    }
+    setRobot(r) {
+      this.cfg = RB.clone(r);
+      this.geo = RB.geometry(this.cfg);
+      this.devmap = RB.devices(this.cfg);
+      this.hw = this.geo.hw; this.hl = this.geo.hl;
+      this.mass = RB.stats(this.cfg).mass;
+      this.driveMotors = this.cfg.drive.motors.map((m) => m.port);
+      if (this.scenario) this.reset();
+    }
+    dev(port) { const d = this.devmap[String(port)]; return d ? d[0] : null; }
+    sensorAt(port, type) {
+      const d = this.dev(port);
+      if (!d || d.kind !== "sensor") return null;
+      if (!type || d.type === type || (type === "bumper" && d.type === "limit")) return { ...d, port };
+      return null;
+    }
     load(key) {
       const sc = SCENARIOS[key] || SCENARIOS.open;
       this.scenarioKey = key in SCENARIOS ? key : "open";
@@ -404,48 +723,66 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
     reset() {
       const sc = this.scenario;
       this.t = 0;
-      this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null };   // claw starts mostly closed, like a real Clawbot
-      this.cubes = sc.cubes.map((c, i) => ({ id: i, x: c.x, y: c.y, color: c.color, autonZone: null }));
+      this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null, stored: [], wheelL: 0, wheelR: 0, intakeSpin: 0 };
+      this.cubes = sc.cubes.map((c, i) => ({ id: i, x: c.x, y: c.y, color: c.color, autonZone: null, stored: false }));
+      if (sc.cubeInClaw && this.cubes[0]) {        // put the cube where this robot's claw or intake is
+        const p = toWorld(this.robot, 0, this.hl + 55);
+        this.cubes[0].x = p.x; this.cubes[0].y = p.y;
+      }
       this.motors = {};
-      for (let p = 1; p <= 21; p++) this.motors[p] = makeMotor(p);
-      this.motors[PORTS.right].reversed = false;
-      this.inertial = { zero: sc.robot.h, rotZero: sc.robot.h, calibUntil: 0, drift: 0, rotOffset: 0 };
+      for (let p = 1; p <= 21; p++) this.motors[p] = makeMotor(p, this.dev(p));
+      this.inertial = { zero: sc.robot.h, rotZero: sc.robot.h, calibUntil: 0, drift: 0 };
       this.trail = [{ x: this.robot.x, y: this.robot.y }];
       this.waiters = [];
-      this.blocked = false;
-      this.frontBlocked = false;
+      this.blocked = false; this.frontBlocked = false; this.backBlocked = false;
       this.stallHinted = false;
-      this.phase = null;           // "auton" | "driver" | null (competition)
+      this.phase = null;
       this.events = [];
+      this.beams = {};
+      this.warned = new Set();
     }
     emit(type, data) { this.events.push({ type, data }); }
+    warnOnce(key, msg) { if (this.warned.has(key)) return; this.warned.add(key); this.emit("warn", msg); }
 
-    motor(port) { return this.motors[port] || (this.motors[port] = makeMotor(port)); }
+    // ---------- motor commands from the program
+    motor(port) { return this.motors[port] || (this.motors[port] = makeMotor(port, null)); }
     motorCmd(port, kind, a, b) {
       const m = this.motor(port);
+      if (kind === "setup") {
+        m.cfgRpm = a || 200; m.reversed = !!b; m.configured = true;
+        const d = this.dev(port), name = this.cfg.name;
+        if (!d) this.warnOnce("nodev" + port, `Port ${port}: nothing is plugged in on "${name}". Check the wiring in the Robot tab.`);
+        else if (d.kind !== "motor") this.warnOnce("notmotor" + port, `Port ${port}: that's ${d.kind === "radio" ? "the radio" : "a " + RB.SENSOR_TYPES[d.type].label}, not a motor.`);
+        else if (m.cfgRpm !== m.rpm) {
+          const real = Object.values(RB.CARTS).find((c) => c.rpm === m.rpm), said = Object.values(RB.CARTS).find((c) => c.rpm === m.cfgRpm);
+          this.warnOnce("cart" + port, `Port ${port}: this motor has a ${real.label.split(" (")[0]} cartridge, but your code says GearSetting.${said ? said.gs : "?"}. Its positions and distances will be wrong.`);
+        }
+        return;
+      }
+      if (!m.present) return;                                   // nothing plugged in: commands do nothing
       switch (kind) {
-        case "setup": m.gear = a; m.reversed = !!b; m.configured = true; break;
         case "spin": m.mode = "spin"; m.cmd = clamp(a, -100, 100); m.done = false; break;
         case "stop": m.mode = "idle"; m.cmd = 0; m.done = true; if (a) m.stopping = a; break;
-        case "target": m.mode = "target"; m.target = a + m.zero; m.tvel = clamp(Math.abs(b), 1, 100); m.done = false; break;
-        case "setpos": m.zero = m.raw - a; break;
+        case "target": m.mode = "target"; m.target = a / scaleOf(m) + m.zero; m.tvel = clamp(Math.abs(b), 1, 100); m.done = false; break;
+        case "setpos": m.zero = m.raw - a / scaleOf(m); break;
         case "stopping": m.stopping = a; break;
         case "timeout": m.timeout = a; break;
-        case "torque": m.torque = clamp(a, 0, 100); break;
+        case "torque": m.maxTorque = clamp(a, 0, 100); break;
         case "reversed": m.reversed = !!a; break;
       }
     }
     motorGet(port, what) {
       const m = this.motor(port);
+      if (!m.present) return what === "done" ? true : what === "spinning" ? false : 0;
       switch (what) {
-        case "pos": return motorPos(m);
-        case "vel": return (m.vel / (m.gear * 6)) * 100;          // percent
+        case "pos": return (m.raw - m.zero) * scaleOf(m);
+        case "vel": return (m.vel / (m.rpm * 6)) * 100;
         case "rpm": return m.vel / 6;
         case "done": return m.done;
         case "spinning": return Math.abs(m.vel) > 1;
         case "temp": return m.temp;
-        case "current": return m.stalled ? 2.4 : Math.min(2.5, Math.abs(m.vel) / (m.gear * 6) * 1.2 + 0.1);
-        case "torque": return m.stalled ? 1.1 : 0.2;
+        case "current": return m.stalled ? 2.4 : Math.min(2.5, Math.abs(m.vel) / (m.rpm * 6) * 1.2 + 0.1);
+        case "torque": return m.stalled ? m.torque : m.torque * 0.2;
       }
       return 0;
     }
@@ -460,208 +797,304 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
     // ---------- sensors
     heading() { return ((this.robot.h - this.inertial.zero) % 360 + 360) % 360; }
     rotation() { return this.robot.rot - this.inertial.rotZero; }
+    sensorSetup(type, port) {
+      const d = this.dev(port);
+      const label = RB.SENSOR_TYPES[type] ? RB.SENSOR_TYPES[type].label : type;
+      if (!d) this.warnOnce("nos" + port, `Port ${port}: no ${label} is plugged in on "${this.cfg.name}". Check the wiring in the Robot tab.`);
+      else if (!this.sensorAt(port, type)) this.warnOnce("wrong" + port, `Port ${port}: that's ${d.kind === "motor" ? "a motor" : d.kind === "radio" ? "the radio" : "a " + RB.SENSOR_TYPES[d.type].label}, not a ${label}.`);
+    }
     inertialCmd(cmd, v) {
-      if (cmd === "calibrate") { this.inertial.calibUntil = this.t + 2.0; this.inertial.calibStart = { x: this.robot.x, y: this.robot.y, h: this.robot.h }; }
+      if (cmd === "calibrate") { this.inertial.calibUntil = this.t + 2.0; this.inertial.calibStart = { x: this.robot.x, y: this.robot.y, h: this.robot.h }; this.inertial.zero = this.robot.h; this.inertial.rotZero = this.robot.rot; this.inertial.drift = 0; }
       if (cmd === "set_heading") this.inertial.zero = this.robot.h - v;
       if (cmd === "set_rotation") this.inertial.rotZero = this.robot.rot - v;
     }
-    inertialGet(what) {
+    inertialGet(what, port) {
+      if (port != null && !this.sensorAt(port, "inertial")) return what === "calibrating" ? false : 0;
       const cal = this.t < this.inertial.calibUntil;
       if (what === "calibrating") return cal;
       if (what === "heading") return cal ? 0 : this.heading();
       if (what === "rotation") return cal ? 0 : this.rotation();
       return 0;
     }
-    distance() {
-      const o = toWorld(this.robot, 0, BODY.hl + 5);
-      const dx = Math.sin(rad(this.robot.h)), dy = Math.cos(rad(this.robot.h));
+    mountRay(mount) {
+      const r = this.robot, hw = this.hw, hl = this.hl;
+      const local = { front: [0, hl + 5, 0], back: [0, -hl - 5, 180], left: [-hw - 30, 0, -90], right: [hw + 30, 0, 90] }[mount] || [0, hl + 5, 0];
+      const o = toWorld(r, local[0], local[1]);
+      const h = rad(r.h + local[2]);
+      return { o, dx: Math.sin(h), dy: Math.cos(h) };
+    }
+    firstSensor(type) {
+      const s = this.cfg.sensors.find((x) => x.type === type || (type === "bumper" && x.type === "limit"));
+      return s ? { ...s } : null;
+    }
+    distance(port) {
+      const s = port == null ? this.firstSensor("distance") : this.sensorAt(port, "distance");
+      if (!s) return 0;
+      const { o, dx, dy } = this.mountRay(s.mount);
       let t = rayField(o.x, o.y, dx, dy);
       for (const w of this.walls) t = Math.min(t, rayBox(o.x, o.y, dx, dy, w));
-      for (const c of this.cubes) if (this.robot.held !== c) t = Math.min(t, rayBox(o.x, o.y, dx, dy, cubeRect(c)));
-      this.beam = { x1: o.x, y1: o.y, x2: o.x + dx * Math.min(t, 2000), y2: o.y + dy * Math.min(t, 2000), hit: t <= 2000 };
+      for (const c of this.cubes) if (this.robot.held !== c && !c.stored) t = Math.min(t, rayBox(o.x, o.y, dx, dy, cubeRect(c)));
+      this.beams[s.port] = { x1: o.x, y1: o.y, x2: o.x + dx * Math.min(t, 2000), y2: o.y + dy * Math.min(t, 2000), hit: t <= 2000 };
       return t <= 2000 ? Math.max(20, t) : 9999;
     }
-    clawCube() {
+    frontCube() {
       for (const c of this.cubes) {
-        if (this.robot.held === c) continue;
+        if (this.robot.held === c || c.stored) continue;
         const l = toLocal(this.robot, c.x, c.y);
-        if (Math.abs(l.x) < 85 && l.y > BODY.hl - 10 && l.y < BODY.hl + 110) return c;
+        if (Math.abs(l.x) < 85 && l.y > this.hl - 10 && l.y < this.hl + 110) return c;
       }
       return null;
     }
-    optical(what) {
-      const c = this.robot.held || this.clawCube();
+    optical(what, port) {
+      const s = port == null ? this.firstSensor("optical") : this.sensorAt(port, "optical");
+      if (!s) return what === "near" ? false : what === "color" ? "NONE" : 0;
+      const c = this.robot.held || this.frontCube() || (s.mount === "front" ? this.robot.stored[this.robot.stored.length - 1] : null);
       if (what === "near") return !!c;
       if (what === "color") return c ? c.color : "NONE";
       if (what === "hue") return c ? COLORS[c.color].hue : 28;
       if (what === "brightness") return c ? 62 : 6;
       return 0;
     }
-    bumper() {
-      if (this.frontBlocked) return true;                  // pushing into something with the front of the robot
-      for (let lx = -BODY.hw; lx <= BODY.hw; lx += 33) {
-        const p = toWorld(this.robot, lx, BODY.hl + 14);
+    bumper(port) {
+      const s = port == null ? this.firstSensor("bumper") : this.sensorAt(port, "bumper");
+      if (!s) return false;
+      const back = s.mount === "back";
+      if (back ? this.backBlocked : this.frontBlocked) return true;
+      const y = back ? -this.hl - 14 : this.hl + 14;
+      for (let lx = -this.hw; lx <= this.hw; lx += 33) {
+        const p = toWorld(this.robot, lx, y);
         if (p.x < 0 || p.y < 0 || p.x > FIELD || p.y > FIELD) return true;
         for (const w of this.walls) if (inRect(p, w)) return true;
-        for (const c of this.cubes) if (this.robot.held !== c && inRect(p, cubeRect(c))) return true;
+        for (const c of this.cubes) if (this.robot.held !== c && !c.stored && inRect(p, cubeRect(c))) return true;
       }
       return false;
     }
 
-    // ---------- physics step
+    // ---------- collisions
+    corners(r) {
+      const hw = this.hw + 25, hl = this.hl;                      // include the wheels
+      return [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl], [0, hl], [-hw, 0], [hw, 0], [0, -hl]].map(([a, b]) => toWorld(r, a, b));
+    }
     blockedAt(r) {
-      for (const p of robotCorners(r)) {
+      for (const p of this.corners(r)) {
         if (p.x < 0 || p.y < 0 || p.x > FIELD || p.y > FIELD) return true;
         for (const w of this.walls) if (inRect(p, w)) return true;
       }
-      for (const w of this.walls) {          // wall corners poking into the robot
+      for (const w of this.walls) {
         for (const q of [[w.x, w.y], [w.x + w.w, w.y], [w.x, w.y + w.h], [w.x + w.w, w.y + w.h]]) {
           const l = toLocal(r, q[0], q[1]);
-          if (Math.abs(l.x) < BODY.hw && Math.abs(l.y) < BODY.hl) return true;
+          if (Math.abs(l.x) < this.hw + 25 && Math.abs(l.y) < this.hl) return true;
         }
       }
       return false;
     }
     pushCubes(r) {
-      // returns false if a cube can't be pushed out of the way
+      const hw = this.hw + 25, hl = this.hl;
       for (const c of this.cubes) {
-        if (this.robot.held === c) continue;
+        if (this.robot.held === c || c.stored) continue;
         const R = CUBE * 0.55;
-        const g = distToBody(r, c);
-        if (g.d >= R && !g.inside) continue;
+        const l = toLocal(r, c.x, c.y);
+        const cx = clamp(l.x, -hw, hw), cy = clamp(l.y, -hl, hl);
+        const dx = l.x - cx, dy = l.y - cy, d = Math.hypot(dx, dy), inside = dx === 0 && dy === 0;
+        if (d >= R && !inside) continue;
         let nx, ny, push;
-        if (g.inside) { // push out the front/back/sides, whichever is nearest
-          const opts = [[BODY.hl - g.l.y, 0, 1], [g.l.y + BODY.hl, 0, -1], [BODY.hw - g.l.x, 1, 0], [g.l.x + BODY.hw, -1, 0]];
-          opts.sort((a, b) => a[0] - b[0]);
-          const [pen, lx, ly] = opts[0];
-          const w = toWorld({ x: 0, y: 0, h: r.h }, lx, ly);
-          nx = w.x; ny = w.y; push = pen + R;
+        if (inside) {
+          const opts = [[hl - l.y, 0, 1], [l.y + hl, 0, -1], [hw - l.x, 1, 0], [l.x + hw, -1, 0]].sort((a, b) => a[0] - b[0]);
+          const w = toWorld({ x: 0, y: 0, h: r.h }, opts[0][1], opts[0][2]);
+          nx = w.x; ny = w.y; push = opts[0][0] + R;
         } else {
-          const w1 = toWorld(r, g.cx, g.cy);
-          nx = (c.x - w1.x) / (g.d || 1); ny = (c.y - w1.y) / (g.d || 1); push = R - g.d;
+          const w1 = toWorld(r, cx, cy);
+          nx = (c.x - w1.x) / (d || 1); ny = (c.y - w1.y) / (d || 1); push = R - d;
         }
-        const nxp = c.x + nx * push, nyp = c.y + ny * push;
-        const half = CUBE / 2;
+        const nxp = c.x + nx * push, nyp = c.y + ny * push, half = CUBE / 2;
         if (nxp < half || nyp < half || nxp > FIELD - half || nyp > FIELD - half) return false;
         const cr = { x: nxp - half, y: nyp - half, w: CUBE, h: CUBE };
         for (const w of this.walls) if (!(cr.x > w.x + w.w || cr.x + cr.w < w.x || cr.y > w.y + w.h || cr.y + cr.h < w.y)) return false;
-        for (const o of this.cubes) if (o !== c && o !== this.robot.held && Math.abs(o.x - nxp) < CUBE && Math.abs(o.y - nyp) < CUBE) return false;
+        for (const o of this.cubes) if (o !== c && o !== this.robot.held && !o.stored && Math.abs(o.x - nxp) < CUBE && Math.abs(o.y - nyp) < CUBE) return false;
         c.x = nxp; c.y = nyp;
       }
       return true;
     }
+
+    // ---------- physics step
     step(dt) {
       this.t += dt;
-      const r = this.robot;
-      // --- motors
+      const r = this.robot, cfg = this.cfg, geo = this.geo;
+      const driveSet = new Set(this.driveMotors);
+      const nDrive = Math.max(1, this.driveMotors.length);
+      // 1. every motor tries to reach the speed it's told
       for (const p in this.motors) {
         const m = this.motors[p];
-        const maxDps = m.gear * 6;
+        if (!m.present) { m.vel = 0; m.want = 0; continue; }
+        const maxDps = m.rpm * 6;
         let desired = 0;
         if (m.mode === "spin") desired = (m.cmd / 100) * maxDps;
         else if (m.mode === "target") {
           const err = m.target - m.raw;
           const vmax = (m.tvel / 100) * maxDps;
           desired = clamp(err * 9, -vmax, vmax);
-          if (Math.abs(err) < 1.0 && Math.abs(m.vel) < maxDps * 0.08) { m.mode = "idle"; m.done = true; m.raw = m.target; m.vel = 0; desired = 0; }
+          if (Math.abs(err) < 1.0 / scaleOf(m) && Math.abs(m.vel) < maxDps * 0.08) { m.mode = "idle"; m.done = true; m.raw = m.target; m.vel = 0; desired = 0; }
         }
-        const acc = maxDps / 0.12;
+        const tau = driveSet.has(+p) ? 0.12 * (this.mass / 4.5) / (nDrive / 2) : 0.08;
+        const acc = maxDps / Math.max(0.04, tau);
         m.vel += clamp(desired - m.vel, -acc * dt, acc * dt);
         m.want = desired;
         m.stalled = false;
       }
-      // --- arm (port 8) and claw (port 3)
-      const arm = this.motors[PORTS.arm], claw = this.motors[PORTS.claw];
-      let armDeg = (arm.raw * physSign(arm)) / ARM_RATIO;
-      let armMove = (arm.vel * physSign(arm)) / ARM_RATIO * dt;
-      if (arm.mode === "idle" && arm.stopping !== "hold") armMove -= (arm.stopping === "coast" ? 45 : (r.held ? 4 : 0)) * dt;
-      if ((armDeg + armMove > 100 && armMove > 0) || (armDeg + armMove < 0 && armMove < 0)) {
-        armMove = clamp(armDeg + armMove, 0, 100) - armDeg; if (Math.abs(arm.want) > 1) { arm.stalled = true; arm.vel = 0; }
+      // 2. drivetrain: motors on the same side share an axle or chain, so they turn together
+      const gr = geo.ratio;                                      // driven / driving
+      const dirOf = (m) => revSign(m) * (m.dev.side === "R" ? -1 : 1) * (m.dev.flipped ? -1 : 1);
+      const dms = cfg.drive.motors.map((d) => this.motors[d.port]).filter((m) => m && m.present && m.dev && m.dev.group === "drive");
+      const groupKey = cfg.drive.type === "mecanum" ? (m) => m.dev.role : (m) => m.dev.side;
+      const groups = {}, wheelOf = {};
+      for (const m of dms) (groups[groupKey(m)] = groups[groupKey(m)] || []).push(m);
+      for (const [g, list] of Object.entries(groups)) {
+        const mean = list.reduce((a, m) => a + (m.vel * dirOf(m)) / gr, 0) / list.length;   // wheel deg/s
+        wheelOf[g] = mean;
+        for (const m of list) {
+          const v = (mean * gr) / dirOf(m);
+          if (Math.abs(m.want) > m.rpm * 0.6 && Math.abs(v - m.want) > m.rpm * 6 * 0.35) m.stalled = true;   // fighting another motor
+          m.vel = v;
+        }
       }
-      arm.raw += (armMove * ARM_RATIO) * physSign(arm);
-      r.arm = clamp(((arm.raw * physSign(arm)) / ARM_RATIO), 0, 100);
-      const clawLimitHi = r.held ? 0.8 : 1.0;
-      let clawMove = (claw.vel * physSign(claw)) / 180 * dt;
-      if ((r.claw + clawMove > clawLimitHi && clawMove > 0) || (r.claw + clawMove < 0 && clawMove < 0)) {
-        clawMove = clamp(r.claw + clawMove, 0, clawLimitHi) - r.claw; if (Math.abs(claw.want) > 1) { claw.stalled = true; claw.vel = 0; }
+      // both sides told to go the same way, but the wheels turn opposite ways: a missing reversed=True
+      if (cfg.drive.type !== "mecanum" && groups.L && groups.R && !this.warned.has("spinhint")) {
+        const wl = groups.L[0].want, wr = groups.R[0].want;
+        if (Math.abs(wl) > 60 && Math.abs(wr) > 60 && Math.sign(wl) === Math.sign(wr) && Math.abs(wl - wr) < Math.abs(wl) * 0.2 &&
+            Math.sign(wheelOf.L || 0) !== Math.sign(wheelOf.R || 0) && Math.abs(wheelOf.L || 0) > 30)
+          this.warnOnce("spinhint", "Both drive sides were told to go FORWARD, but the wheels are turning opposite ways, so the robot spins. The right-side motors face the other way: set reversed=True for them (or use the Robot tab's config code).");
       }
-      claw.raw += clawMove * 180 * physSign(claw);
-      r.claw = clamp(r.claw + clawMove, 0, 1);
-      if (!r.held && r.claw > 0.72 && r.arm < 30) {
-        const c = this.clawCube();
-        if (c) { r.held = c; r.claw = Math.min(r.claw, 0.8); this.emit("grab", c.color); }
+      const toMm = (degps) => (degps / 360) * geo.wheelTravel;
+      let vF = 0, vS = 0, dh = 0;
+      const realK = this.realism ? 0.985 : 1.0;
+      const scrub = this.realism ? ({ omni: 0.97, traction: 0.85, mecanum: 0.9 }[cfg.drive.wheelKind] || 0.95) : 1.0;
+      if (cfg.drive.type === "mecanum") {
+        const w = (k) => toMm(wheelOf[k] || 0);
+        const FL = w("FL"), FR = w("FR") * realK, BL = w("BL"), BR = w("BR") * realK;
+        vF = (FL + FR + BL + BR) / 4;
+        vS = cfg.drive.wheelKind === "mecanum" ? ((FL - FR - BL + BR) / 4) * 0.85 : 0;
+        const k = (geo.track + geo.wheelbase) / 2;
+        dh = ((FL - FR + BL - BR) / 4 / k) * (180 / Math.PI) * scrub * dt;
+        r.wheelL += (((wheelOf.FL || 0) + (wheelOf.BL || 0)) / 2) * dt; r.wheelR += (((wheelOf.FR || 0) + (wheelOf.BR || 0)) / 2) * dt;
+      } else {
+        const vL = toMm(wheelOf.L || 0), vR = toMm(wheelOf.R || 0) * realK;
+        vF = (vL + vR) / 2;
+        dh = ((vL - vR) / geo.track) * (180 / Math.PI) * scrub * dt;
+        r.wheelL += (wheelOf.L || 0) * dt; r.wheelR += (wheelOf.R || 0) * dt;
       }
-      if (r.held && r.claw < 0.6) { this.emit("drop", r.held.color); this.dropCube(r.held); r.held = null; }
-
-      // --- drivetrain (ports 1 left, 10 right; right motor is mounted mirrored)
-      const L = this.motors[PORTS.left], R = this.motors[PORTS.right];
-      const kL = this.realism ? 1.0 : 1.0, kR = this.realism ? 0.985 : 1.0;          // real robots never drive perfectly straight
-      const vL = (L.vel * physSign(L)) / 360 * WHEEL_TRAVEL * kL;
-      const vR = (-R.vel * physSign(R)) / 360 * WHEEL_TRAVEL * kR;
-      const v = (vL + vR) / 2;
-      const turnScale = this.realism ? 0.97 : 1.0;                                    // a little wheel scrub when turning
-      const dh = ((vL - vR) / TRACK) * (180 / Math.PI) * turnScale * dt;
       const cand = { ...r, h: r.h + dh, rot: r.rot + dh };
-      cand.x = r.x + v * Math.sin(rad(cand.h)) * dt;
-      cand.y = r.y + v * Math.cos(rad(cand.h)) * dt;
+      const hr = rad(cand.h);
+      cand.x = r.x + (vF * Math.sin(hr) + vS * Math.cos(hr)) * dt;
+      cand.y = r.y + (vF * Math.cos(hr) - vS * Math.sin(hr)) * dt;
       this.blocked = false;
-      const wantForward = (L.want * physSign(L) - R.want * physSign(R)) > 1;
-      if (!wantForward) this.frontBlocked = false;
-      if (Math.abs(v) > 0.01 || Math.abs(dh) > 1e-6) {
+      const wantF = dms.reduce((a, m) => a + m.want * dirOf(m), 0);
+      if (wantF <= 1) this.frontBlocked = false;
+      if (wantF >= -1) this.backBlocked = false;
+      if (Math.abs(vF) + Math.abs(vS) > 0.01 || Math.abs(dh) > 1e-6) {
         const save = this.cubes.map((c) => ({ x: c.x, y: c.y }));
         if (this.blockedAt(cand) || !this.pushCubes(cand)) {
           this.cubes.forEach((c, i) => { c.x = save[i].x; c.y = save[i].y; });
-          this.blocked = true;
-          this.frontBlocked = v > 1;
-          for (const m of [L, R]) if (Math.abs(m.want) > 1) { m.stalled = true; m.vel = 0; }
+          this.blocked = true; this.frontBlocked = vF > 1; this.backBlocked = vF < -1;
+          for (const m of dms) if (Math.abs(m.want) > 1) { m.stalled = true; m.vel = 0; }
         } else {
           Object.assign(r, { x: cand.x, y: cand.y, h: cand.h, rot: cand.rot });
         }
       }
-      if (!this.blocked) { L.raw += L.vel * dt; R.raw += R.vel * dt; }
-      // other motors (no physical load) integrate freely
-      for (const p in this.motors) if (+p !== PORTS.left && +p !== PORTS.right && +p !== PORTS.arm && +p !== PORTS.claw) this.motors[p].raw += this.motors[p].vel * dt;
+      for (const m of dms) m.raw += m.vel * dt;
+      // 3. arm + claw
+      const arm = cfg.front.type === "claw" ? this.motors[cfg.front.arm.port] : null;
+      const claw = cfg.front.type === "claw" ? this.motors[cfg.front.claw.port] : null;
+      if (arm && arm.present && arm.dev.group === "arm") {
+        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000;
+        const avail = arm.torque * armRatio * (arm.maxTorque / 100);
+        const need = (0.35 * L / 2 + (r.held ? 0.11 * L : 0)) * 9.81 * Math.cos(rad(r.arm));
+        let move = ((arm.vel * revSign(arm)) / armRatio) * dt;          // arm degrees this step
+        if (move > 0 && need > avail) { move = 0; if (Math.abs(arm.want) > 1) arm.stalled = true; }
+        else if (move > 0) move *= clamp(1 - need / avail, 0.15, 1);
+        if (arm.mode === "idle" && arm.stopping !== "hold") move -= (arm.stopping === "coast" || need > avail ? 45 : (r.held ? 4 : 0)) * dt;
+        if (arm.mode === "idle" && arm.stopping === "hold" && need > avail) move -= 6 * dt;   // too heavy to hold up
+        if ((r.arm + move > 100 && move > 0) || (r.arm + move < 0 && move < 0)) {
+          move = clamp(r.arm + move, 0, 100) - r.arm; if (Math.abs(arm.want) > 1) arm.stalled = true;
+        }
+        r.arm = clamp(r.arm + move, 0, 100);
+        arm.raw += move * armRatio * revSign(arm);
+        if (arm.stalled) arm.vel = 0;
+      }
+      if (claw && claw.present && claw.dev.group === "claw") {
+        const hi = r.held ? 0.8 : 1.0;
+        let move = ((claw.vel * revSign(claw)) / 180) * dt;
+        if ((r.claw + move > hi && move > 0) || (r.claw + move < 0 && move < 0)) {
+          move = clamp(r.claw + move, 0, hi) - r.claw; if (Math.abs(claw.want) > 1) { claw.stalled = true; claw.vel = 0; }
+        }
+        claw.raw += move * 180 * revSign(claw);
+        r.claw = clamp(r.claw + move, 0, 1);
+        if (!r.held && r.claw > 0.72 && r.arm < 30) {
+          const c = this.frontCube();
+          if (c) { r.held = c; r.claw = Math.min(r.claw, 0.8); this.emit("grab", c.color); }
+        }
+        if (r.held && r.claw < 0.6) { this.emit("drop", r.held.color); this.placeFront(r.held); r.held = null; }
+      }
+      // 4. intake rollers: spin forward to pull a cube in, reverse to push one out
+      const intake = cfg.front.type === "intake" ? this.motors[cfg.front.intake.port] : null;
+      if (intake && intake.present && intake.dev.group === "intake") {
+        const sp = (intake.vel * revSign(intake)) / (intake.rpm * 6);
+        r.intakeSpin += intake.vel * revSign(intake) * dt;
+        intake.raw += intake.vel * dt;
+        if (sp > 0.3) {
+          const c = this.frontCube();
+          if (c && r.stored.length < 2) { c.stored = true; r.stored.push(c); this.emit("grab", c.color); }
+          else if (c) intake.stalled = true;
+        } else if (sp < -0.3 && r.stored.length && !this.frontCube()) {
+          if (!this._ejectAt || this.t - this._ejectAt > 0.5) {
+            const c = r.stored.pop(); c.stored = false; this.placeFront(c); this._ejectAt = this.t; this.emit("drop", c.color);
+          }
+        }
+      }
+      for (const p in this.motors) {   // motors with no mechanism attached spin freely
+        const m = this.motors[p];
+        if (m.present && m.dev && !["drive", "arm", "claw", "intake"].includes(m.dev.group)) m.raw += m.vel * dt;
+      }
       r.h = ((r.h % 360) + 360) % 360;
-      if (r.held) { const c = toWorld(r, 0, BODY.hl + 60); r.held.x = c.x; r.held.y = c.y; }
+      if (r.held) { const c = toWorld(r, 0, this.hl + 60); r.held.x = c.x; r.held.y = c.y; }
+      for (const c of r.stored) { c.x = r.x; c.y = r.y; }
       // inertial: moving while calibrating ruins it (slow drift)
       if (this.t < this.inertial.calibUntil && this.inertial.calibStart) {
         const s = this.inertial.calibStart;
         if (Math.hypot(r.x - s.x, r.y - s.y) > 5 || Math.abs(r.h - s.h) > 1) this.inertial.drift = 0.6;
       }
       if (this.inertial.drift) this.inertial.zero -= this.inertial.drift * dt;
-      // temperatures
       for (const p in this.motors) {
         const m = this.motors[p];
         if (m.stalled) { m.stallTime += dt; m.temp = Math.min(100, m.temp + 3 * dt); }
         else { m.stallTime = 0; m.temp = Math.max(22, m.temp - 0.6 * dt); }
       }
-      // trail
       const last = this.trail[this.trail.length - 1];
       if (Math.hypot(r.x - last.x, r.y - last.y) > 25) { this.trail.push({ x: r.x, y: r.y }); if (this.trail.length > 4000) this.trail.shift(); }
-      // waiters
+      // finish (or time out) waiting moves
       this.waiters = this.waiters.filter((w) => {
         const ms = w.ports.map((p) => this.motor(p));
-        if (ms.every((m) => m.done)) { w.resolve(true); return false; }
+        if (ms.every((m) => m.done || !m.present)) { w.resolve(true); return false; }
         if (w.deadline != null && this.t >= w.deadline) { ms.forEach((m) => { m.mode = "idle"; m.done = true; m.cmd = 0; }); w.resolve(false); return false; }
         if (!this.stallHinted && this.t - w.since > 1.5 && ms.some((m) => m.stallTime > 1.2)) {
           this.stallHinted = true;
-          const m = ms.find((x) => x.stallTime > 1.2);
-          this.emit("hint", m.port === PORTS.claw ? "The claw motor is stalled: it's squeezing something and can't reach its target. Use claw_motor.set_timeout(1, SECONDS) so your program doesn't wait forever."
-            : m.port === PORTS.arm ? "The arm motor is stalled at the end of its travel. Try a smaller target, or set_timeout()."
-            : "Rover is pushing against something and its wheels can't turn, so this move can't finish. Press Stop, or use sensors to stop before obstacles.");
+          const m = ms.find((x) => x.stallTime > 1.2), g = m.dev && m.dev.group;
+          this.emit("hint", g === "claw" ? "The claw motor is stalled: it's squeezing something and can't reach its target. Use claw_motor.set_timeout(1, SECONDS) so your program doesn't wait forever."
+            : g === "arm" ? "The arm motor is stalled: it's at the end of its travel or too weak for the load. Try a smaller target, a stronger gear ratio, or set_timeout()."
+            : g === "drive" ? "The drive motors are stalled. Either the robot is pushing against something, or two motors on the same side are fighting (check reversed=True/False and the wiring)."
+            : "A motor is stalled and can't reach its target. Press Stop, or use set_timeout().");
         }
         return true;
       });
       this.updateAutonZones();
     }
-    dropCube(c) {
-      const p = toWorld(this.robot, 0, BODY.hl + 70);
+    placeFront(c) {
+      const p = toWorld(this.robot, 0, this.hl + 70);
       c.x = clamp(p.x, CUBE / 2, FIELD - CUBE / 2); c.y = clamp(p.y, CUBE / 2, FIELD - CUBE / 2);
     }
     updateAutonZones() {
       if (this.phase !== "auton") return;
       for (const c of this.cubes) {
-        if (c.autonZone || this.robot.held === c) continue;
+        if (c.autonZone || this.robot.held === c || c.stored) continue;
         const z = this.zones.find((z) => z.kind && z.kind !== "park" && inRect(c, z));
         if (z) c.autonZone = z.kind;
       }
@@ -670,7 +1103,7 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
       if (this.scenarioKey !== "rescue") return null;
       let base = 0, color = 0, auton = 0;
       for (const c of this.cubes) {
-        if (this.robot.held === c) continue;
+        if (this.robot.held === c || c.stored) continue;
         const z = this.zones.find((z) => z.kind && z.kind !== "park" && inRect(c, z));
         if (!z) continue;
         if (z.kind === "base") base++;
@@ -678,9 +1111,8 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
         if (c.autonZone) auton++;
       }
       const park = this.zones.find((z) => z.kind === "park");
-      const parked = robotCorners(this.robot).every((p) => inRect(p, park));
-      const total = base * 2 + color * 5 + auton * 3 + (parked ? 5 : 0);
-      return { base, color, auton, parked, total };
+      const parked = this.corners(this.robot).every((p) => inRect(p, park));
+      return { base, color, auton, parked, total: base * 2 + color * 5 + auton * 3 + (parked ? 5 : 0) };
     }
     stopAll() {
       for (const p in this.motors) { const m = this.motors[p]; m.mode = "idle"; m.cmd = 0; m.done = true; }
@@ -688,7 +1120,7 @@ canvas#screen { width: 100%; aspect-ratio: 480 / 272; display: block; border-rad
     }
   }
 
-  root.RoverSim = { Sim, SCENARIOS, FIELD, TILE, BODY, CUBE, COLORS, PORTS, WHEEL_TRAVEL, TRACK, toWorld, toLocal };
+  root.RoverSim = { Sim, SCENARIOS, FIELD, TILE, CUBE, COLORS, toWorld, toLocal };
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
@@ -859,6 +1291,32 @@ class MotorGroup:
         return True
     def position(self, units=DEGREES):
         return self.motors[0].position(units)
+    def set_position(self, v, units=DEGREES):
+        for m in self.motors:
+            m.set_position(v, units)
+    def set_timeout(self, t, units=SECONDS):
+        for m in self.motors:
+            m.set_timeout(t, units)
+    def set_max_torque(self, v, units=PERCENT):
+        for m in self.motors:
+            m.set_max_torque(v, units)
+    def spin_to_position(self, pos, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        for m in self.motors:
+            m.spin_to_position(pos, units, velocity, units_v, False)
+        if wait:
+            return _sim.wait_motors([m.port for m in self.motors], None)
+        return True
+    def velocity(self, units=PERCENT):
+        return self.motors[0].velocity(units)
+    def is_done(self):
+        for m in self.motors:
+            if not m.is_done():
+                return False
+        return True
+    def is_spinning(self):
+        return not self.is_done()
+    def count(self):
+        return len(self.motors)
 
 class DriveTrain:
     def __init__(self, left, right, wheel_travel=300, track_width=320, wheel_base=320, units=MM, external_gear_ratio=1.0):
@@ -993,14 +1451,15 @@ class SmartDrive(DriveTrain):
 class Inertial:
     def __init__(self, port=None):
         self.port = port
+        _sim.sensor_setup("inertial", port)
     def calibrate(self):
         _sim.inertial("calibrate", 0)
     def is_calibrating(self):
-        return _sim.inertial_get("calibrating")
+        return _sim.inertial_get("calibrating", self.port)
     def heading(self, units=DEGREES):
-        return _sim.inertial_get("heading")
+        return _sim.inertial_get("heading", self.port)
     def rotation(self, units=DEGREES):
-        return _sim.inertial_get("rotation")
+        return _sim.inertial_get("rotation", self.port)
     def set_heading(self, v, units=DEGREES):
         _sim.inertial("set_heading", v)
     def set_rotation(self, v, units=DEGREES):
@@ -1017,6 +1476,7 @@ Gyro = Inertial
 class Distance:
     def __init__(self, port):
         self.port = port
+        _sim.sensor_setup("distance", port)
     def object_distance(self, units=MM):
         d = _sim.sensor("distance", self.port)
         if d >= 9999:
@@ -1036,6 +1496,7 @@ class Distance:
 class Optical:
     def __init__(self, port):
         self.port = port
+        _sim.sensor_setup("optical", port)
     def set_light(self, state):
         pass
     def set_light_power(self, value, units=PERCENT):
@@ -1056,6 +1517,7 @@ class Optical:
 class Bumper:
     def __init__(self, port):
         self.port = port
+        _sim.sensor_setup("bumper", port)
     def pressing(self):
         return _sim.sensor("bumper", self.port)
     def pressed(self, callback):
@@ -1063,7 +1525,10 @@ class Bumper:
     def released(self, callback):
         _sim.on("bumper_up", self.port, callback)
 
-Limit = Bumper
+class Limit(Bumper):
+    def __init__(self, port):
+        self.port = port
+        _sim.sensor_setup("limit", port)
 
 class _ThreeWire:
     a = "A"; b = "B"; c = "C"; d = "D"; e = "E"; f = "F"; g = "G"; h = "H"
@@ -1249,7 +1714,8 @@ class Competition:
         mod.wait_motors = f(function (ports, timeout) { return R.waitSusp(js(ports), js(timeout)); });
         mod.sensor = f(function (kind, port) { return pyval(R.sensor(js(kind), js(port))); });
         mod.inertial = f(function (cmd, v) { R.sim.inertialCmd(js(cmd), js(v)); return Sk.builtin.none.none$; });
-        mod.inertial_get = f(function (what) { return pyval(R.sim.inertialGet(js(what))); });
+        mod.inertial_get = f(function (what, port) { var p = port === undefined ? null : js(port); return pyval(R.sim.inertialGet(js(what), p)); });
+        mod.sensor_setup = f(function (type, port) { R.sim.sensorSetup(js(type), js(port)); return Sk.builtin.none.none$; });
         mod.ctrl = f(function (kind, key) { var k = js(kind), n = js(key); return pyval(k === "axis" ? Math.round(R.ctrl.axis[n] || 0) : !!R.ctrl.button[n]); });
         mod.ctrl_screen = f(function (op, a, b) { R.hooks.ctrlScreen(js(op), js(a), js(b)); return Sk.builtin.none.none$; });
         mod.screen = f(function (op, args) { R.hooks.screenOp(js(op), js(args)); return Sk.builtin.none.none$; });
@@ -1279,12 +1745,12 @@ class Competition:
     }
     sensor(kind, port) {
       const s = this.sim;
-      if (kind === "distance") return s.distance();
-      if (kind === "optical_color") return s.optical("color");
-      if (kind === "optical_hue") return s.optical("hue");
-      if (kind === "optical_brightness") return s.optical("brightness");
-      if (kind === "optical_near") return s.optical("near");
-      if (kind === "bumper") return s.bumper();
+      if (kind === "distance") return s.distance(port);
+      if (kind === "optical_color") return s.optical("color", port);
+      if (kind === "optical_hue") return s.optical("hue", port);
+      if (kind === "optical_brightness") return s.optical("brightness", port);
+      if (kind === "optical_near") return s.optical("near", port);
+      if (kind === "bumper") return s.bumper(port);
       return 0;
     }
     configure() {
@@ -1333,6 +1799,7 @@ class Competition:
       this.running = true;
       this.mainDone = false;
       this.handlers = [];
+      this.prevSensor = {};
       this.compFns = null;
       this.sim.phase = null;
       this.configure();
@@ -1399,13 +1866,17 @@ class Competition:
         if (!now && was) fire("button_up", n);
       }
       this.prevButtons = { ...this.ctrl.button };
-      const b = this.sim.bumper();
-      if (b && !this.prevBumper) fire("bumper");
-      if (!b && this.prevBumper) fire("bumper_up");
-      this.prevBumper = b;
-      const o = this.sim.optical("near");
-      if (o && !this.prevOptical) fire("optical");
-      this.prevOptical = o;
+      this.prevSensor = this.prevSensor || {};
+      for (const h of this.handlers) {
+        let now;
+        if (h.kind === "bumper" || h.kind === "bumper_up") now = this.sim.bumper(h.key);
+        else if (h.kind === "optical") now = this.sim.optical("near", h.key);
+        else continue;
+        const k = h.kind + ":" + h.key, was = !!this.prevSensor[k];
+        if ((h.kind === "bumper" || h.kind === "optical") && now && !was) this.spawn(h.fn, h.kind);
+        if (h.kind === "bumper_up" && !now && was) this.spawn(h.fn, h.kind);
+        this.prevSensor[k] = now;
+      }
     }
     screenPress(x, y, down) {
       this.screenState = { pressing: down, x: Math.round(x), y: Math.round(y) };
@@ -1435,7 +1906,7 @@ controller_1 = Controller(PRIMARY)
 # --------------------------------------------
 `;
   const EXAMPLES = [
-    { id: "hello", title: "Hello, Rover! (Brain screen)", lesson: 9, scenario: "open", code: `from vex import *
+    { id: "hello", title: "Hello, Rover! (Brain screen)", lesson: 9, scenario: "open", robot: "preset-rover", code: `from vex import *
 
 brain = Brain()
 
@@ -1457,7 +1928,7 @@ for i in range(5):
     brain.screen.print("Blink", i + 1)
     wait(1, SECONDS)
 ` },
-    { id: "square", title: "Drive a square", lesson: 10, scenario: "open", code: CONFIG + `
+    { id: "square", title: "Drive a square", lesson: 10, scenario: "open", robot: "preset-rover", code: CONFIG + `
 drivetrain.set_drive_velocity(50, PERCENT)
 drivetrain.set_turn_velocity(30, PERCENT)
 
@@ -1467,7 +1938,7 @@ for side in range(4):
 
 brain.screen.print("I made it! Am I back at the start?")
 ` },
-    { id: "pickup", title: "Pick up and move a cube", lesson: 11, scenario: "pickup", code: CONFIG + `
+    { id: "pickup", title: "Pick up and move a cube", lesson: 11, scenario: "pickup", robot: "preset-rover", code: CONFIG + `
 ARM_RATIO = 7
 
 def arm_to(arm_degrees):
@@ -1500,7 +1971,7 @@ drivetrain.drive_for(REVERSE, 150, MM)    # back away
 
 brain.screen.print("Delivery complete!")
 ` },
-    { id: "driver", title: "Driver control (arcade)", lesson: 12, scenario: "open", code: CONFIG + `
+    { id: "driver", title: "Driver control (arcade)", lesson: 12, scenario: "open", robot: "preset-rover", code: CONFIG + `
 def deadband(value, limit=5):
     if abs(value) < limit:
         return 0
@@ -1534,7 +2005,36 @@ while True:
 
     wait(20, MSEC)
 ` },
-    { id: "vacuum", title: "Robot vacuum (bumper)", lesson: 13, scenario: "maze", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "bumper_a = Bumper(brain.three_wire_port.a)\n") + `
+    { id: "mecanum", title: "Mecanum drive (sideways!)", lesson: 12, scenario: "open", robot: "preset-mecanum", code: `from vex import *
+
+brain = Brain()
+
+# ---------- Robot configuration: "Mecanum explorer" ----------
+front_left = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+front_right = Motor(Ports.PORT10, GearSetting.RATIO_18_1, True)
+back_left = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
+back_right = Motor(Ports.PORT20, GearSetting.RATIO_18_1, True)
+controller_1 = Controller(PRIMARY)
+# ---------- end of robot configuration ----------
+
+def drive(forward, strafe, turn):
+    front_left.spin(FORWARD, forward + strafe + turn, PERCENT)
+    front_right.spin(FORWARD, forward - strafe - turn, PERCENT)
+    back_left.spin(FORWARD, forward - strafe + turn, PERCENT)
+    back_right.spin(FORWARD, forward + strafe - turn, PERCENT)
+
+# A little dance: forward, slide right, back, slide left
+for forward, strafe in [(50, 0), (0, 50), (-50, 0), (0, -50)]:
+    drive(forward, strafe, 0)
+    wait(1.5, SECONDS)
+drive(0, 0, 0)
+
+brain.screen.print("Now drive me! Left stick slides, right stick turns.")
+while True:
+    drive(controller_1.axis3.position(), controller_1.axis4.position(), controller_1.axis1.position())
+    wait(20, MSEC)
+` },
+    { id: "vacuum", title: "Robot vacuum (bumper)", lesson: 13, scenario: "maze", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "bumper_a = Bumper(brain.three_wire_port.a)\n") + `
 drivetrain.set_drive_velocity(40, PERCENT)
 
 for attempt in range(6):
@@ -1549,7 +2049,7 @@ for attempt in range(6):
     drivetrain.drive_for(REVERSE, 150, MM)
     drivetrain.turn_for(RIGHT, 120, DEGREES)
 ` },
-    { id: "wall", title: "Stop before the wall", lesson: 13, scenario: "wall", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
+    { id: "wall", title: "Stop before the wall", lesson: 13, scenario: "wall", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
 drivetrain.set_drive_velocity(50, PERCENT)
 
 drivetrain.drive(FORWARD)
@@ -1559,7 +2059,7 @@ drivetrain.stop()
 
 brain.screen.print("Stopped at", distance_5.object_distance(MM), "mm")
 ` },
-    { id: "sorter", title: "Color sorter", lesson: 13, scenario: "sorter", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "optical_6 = Optical(Ports.PORT6)\n") + `
+    { id: "sorter", title: "Color sorter", lesson: 13, scenario: "sorter", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "optical_6 = Optical(Ports.PORT6)\n") + `
 claw_motor.set_timeout(1, SECONDS)
 claw_motor.set_stopping(HOLD)
 optical_6.set_light(LedStateType.ON)
@@ -1584,7 +2084,7 @@ else:
 drivetrain.drive_for(FORWARD, 900, MM)
 claw_motor.spin_for(REVERSE, 90, DEGREES)   # let go
 ` },
-    { id: "smartsquare", title: "Perfect square (Inertial + SmartDrive)", lesson: 14, scenario: "open", code: `from vex import *
+    { id: "smartsquare", title: "Perfect square (Inertial + SmartDrive)", lesson: 14, scenario: "open", robot: "preset-rover", code: `from vex import *
 
 brain = Brain()
 
@@ -1613,7 +2113,7 @@ for heading in [90, 180, 270, 0]:
 brain.screen.new_line()
 brain.screen.print("Heading:", inertial_7.heading(DEGREES))
 ` },
-    { id: "pstop", title: "Smooth stop (P-controller)", lesson: 15, scenario: "wall", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
+    { id: "pstop", title: "Smooth stop (P-controller)", lesson: 15, scenario: "wall", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
 TARGET = 200    # mm from the wall
 KP = 0.3        # tune me! Try 0.1, 0.3, 0.6, 1.5
 MAX_SPEED = 60  # percent
@@ -1634,7 +2134,7 @@ left_motor.stop()
 right_motor.stop()
 brain.screen.print("Parked perfectly!")
 ` },
-    { id: "events", title: "Claw toggle + dashboard thread", lesson: 15, scenario: "pickup", code: CONFIG + `
+    { id: "events", title: "Claw toggle + dashboard thread", lesson: 15, scenario: "pickup", robot: "preset-rover", code: CONFIG + `
 claw_closed = False
 
 def toggle_claw():
@@ -1669,7 +2169,7 @@ while True:
     right_motor.spin(FORWARD, forward - turn, PERCENT)
     wait(20, MSEC)
 ` },
-    { id: "competition", title: "Competition template (Rover Rescue)", lesson: 17, scenario: "rescue", code: `from vex import *
+    { id: "competition", title: "Competition template (Rover Rescue)", lesson: 17, scenario: "rescue", robot: "preset-rover", code: `from vex import *
 
 brain = Brain()
 
@@ -1770,17 +2270,285 @@ pre_autonomous()
 
 </script>
 <script>
-/* Rover Simulator: page UI (editor, field drawing, Brain screen, controller, readouts). */
+/* Rover Simulator: 3D view (three.js). Builds the robot from its design and mirrors the simulator each frame.
+   World units are metres. Field +y (up the field) maps to three.js -Z; robot forward is local -Z. */
+(function (root) {
+  const RB = root.RoverRobots;
+  function View3D(canvas) {
+    const THREE = root.THREE;
+    const F = root.RoverSim.FIELD / 1000;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdfe7ea);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.02, 60);
+    camera.position.set(0, 3.2, 3.6);
+    const controls = new THREE.OrbitControls(camera, canvas);
+    controls.enableDamping = true; controls.dampingFactor = 0.12;
+    controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 0.5; controls.maxDistance = 9;
+    controls.target.set(0, 0, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9aa2, 0.75));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+    sun.position.set(2.5, 6, 3); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 15 });
+    scene.add(sun);
+
+    const X = (mm) => mm / 1000 - F / 2, Z = (mm) => -(mm / 1000 - F / 2);
+    const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.05, ...opts });
+    const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+    const canvasTex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
+
+    // ---------------------------------------------------------------- field
+    const floorTex = canvasTex(1024, 1024, (g, w) => {
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? "#b8c1c6" : "#aab4ba"; g.fillRect(i * w / 6, j * w / 6, w / 6, w / 6); }
+      g.strokeStyle = "#97a2a8"; g.lineWidth = 3;
+      for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(i * w / 6, 0); g.lineTo(i * w / 6, w); g.moveTo(0, i * w / 6); g.lineTo(w, i * w / 6); g.stroke(); }
+      g.fillStyle = "rgba(0,0,0,.035)"; for (let k = 0; k < 4000; k++) g.fillRect(Math.random() * w, Math.random() * w, 2, 2);
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(F, F), mat(0xffffff, { map: floorTex, roughness: 0.95 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const outside = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), mat(0xc9d3d7, { roughness: 1 }));
+    outside.rotation.x = -Math.PI / 2; outside.position.y = -0.002; scene.add(outside);
+    const railM = mat(0xeef2f3, { metalness: 0.2 });
+    for (const [w, d, x, z] of [[F + 0.1, 0.05, 0, -F / 2 - 0.025], [F + 0.1, 0.05, 0, F / 2 + 0.025], [0.05, F, -F / 2 - 0.025, 0], [0.05, F, F / 2 + 0.025, 0]]) {
+      const r = box(w, 0.28, d, railM); r.position.set(x, 0.14, z); scene.add(r);
+    }
+    const scenarioGroup = new THREE.Group(); scene.add(scenarioGroup);
+    const cubeMeshes = new Map();
+    const COLORHEX = { RED: 0xe53935, BLUE: 0x1e88e5, GREEN: 0x43a047, YELLOW: 0xfdd835 };
+    function buildScenario(sim) {
+      scenarioGroup.clear(); cubeMeshes.clear();
+      for (const z of sim.zones) {
+        const col = z.color === "RED" ? 0xe53935 : z.color === "BLUE" ? 0x1e88e5 : z.color === "PARK" ? 0xffb300 : 0xffffff;
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(z.w / 1000, z.h / 1000), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false }));
+        p.rotation.x = -Math.PI / 2; p.position.set(X(z.x + z.w / 2), 0.003, Z(z.y + z.h / 2)); scenarioGroup.add(p);
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(z.w / 1000 * 0.9, z.w / 1000 * 0.22),
+          new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(512, 128, (g, w, h) => { g.fillStyle = "rgba(20,28,32,.8)"; g.font = "600 64px Fredoka, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(z.label, w / 2, h / 2); }) }));
+        label.rotation.x = -Math.PI / 2; label.position.set(X(z.x + z.w / 2), 0.005, Z(z.y + z.h / 2)); scenarioGroup.add(label);
+      }
+      const wallM = mat(0x8d6e63, { roughness: 0.8 });
+      for (const w of sim.walls) { const b = box(w.w / 1000, 0.16, w.h / 1000, wallM); b.position.set(X(w.x + w.w / 2), 0.08, Z(w.y + w.h / 2)); scenarioGroup.add(b); }
+      for (const c of sim.cubes) {
+        const m = box(0.127, 0.127, 0.127, mat(COLORHEX[c.color], { roughness: 0.5 }));
+        scenarioGroup.add(m); cubeMeshes.set(c.id, m);
+      }
+    }
+
+    // ---------------------------------------------------------------- robot
+    let robot = null, parts = {};
+    function wheelMesh(dM, kind) {
+      const g = new THREE.Group(), r = dM / 2, wdt = kind === "traction" ? 0.035 : 0.03;
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, wdt, 28), mat(kind === "omni" ? 0x37474f : 0x1b1b1b, { roughness: 0.9 }));
+      tire.rotation.z = Math.PI / 2; tire.castShadow = true; g.add(tire);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, wdt + 0.004, 20), mat(kind === "mecanum" ? 0x455a64 : 0x9e9e9e, { metalness: 0.3 }));
+      hub.rotation.z = Math.PI / 2; g.add(hub);
+      if (kind === "omni" || kind === "mecanum") {
+        const rollerM = mat(kind === "omni" ? 0x111111 : 0x263238);
+        const n = kind === "omni" ? 12 : 9;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const rl = box(kind === "omni" ? wdt * 0.6 : wdt * 1.1, r * 0.22, r * 0.42, rollerM);
+          rl.position.set(0, Math.cos(a) * r * 0.93, Math.sin(a) * r * 0.93);
+          rl.rotation.x = -a; if (kind === "mecanum") rl.rotation.y = Math.PI / 4;
+          g.add(rl);
+        }
+      } else {
+        const tread = mat(0x2a2a2a);
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, t = box(wdt + 0.002, 0.006, r * 0.2, tread); t.position.set(0, Math.cos(a) * r, Math.sin(a) * r); t.rotation.x = -a; g.add(t); }
+      }
+      return g;
+    }
+    function motorMesh(cart) {
+      const g = new THREE.Group();
+      const body = box(0.06, 0.05, 0.075, mat(0x212121, { roughness: 0.5 })); g.add(body);
+      const cap = box(0.012, 0.03, 0.03, mat({ red: 0xe53935, green: 0x43a047, blue: 0x1e88e5 }[cart] || 0x43a047)); cap.position.x = -0.036; g.add(cap);
+      return g;
+    }
+    function buildRobot(cfg) {
+      if (robot) scene.remove(robot);
+      robot = new THREE.Group(); parts = { wheelsL: [], wheelsR: [], rollers: [] };
+      const geo = RB.geometry(cfg);
+      const hw = geo.hw / 1000, hl = geo.hl / 1000, wd = geo.wheelD / 1000, wr = wd / 2;
+      const deck = wr + 0.02;
+      const metal = mat(0xb0bec5, { metalness: 0.35, roughness: 0.45 });
+      const accent = mat(cfg.color || "#1e88e5", { roughness: 0.55 });
+      // side rails (C-channel) and cross bars
+      for (const sx of [-1, 1]) { const rail = box(0.028, 0.05, hl * 2, metal); rail.position.set(sx * (hw - 0.014), deck, 0); robot.add(rail); }
+      for (const sz of [-1, 1]) { const bar = box(hw * 2, 0.026, 0.028, accent); bar.position.set(0, deck, sz * (hl - 0.014)); robot.add(bar); }
+      const plate = box(hw * 1.6, 0.006, hl * 1.2, metal); plate.position.set(0, deck - 0.01, 0.02); robot.add(plate);
+      // wheels + drive motors
+      const zFront = -(hl - wr - 0.015), zBack = hl - wr - 0.015;
+      const motors = cfg.drive.motors;
+      let wheelSpots;
+      if (cfg.drive.type === "tank6") wheelSpots = [["L", zFront], ["L", 0], ["L", zBack], ["R", zFront], ["R", 0], ["R", zBack]];
+      else wheelSpots = [["L", zFront], ["L", zBack], ["R", zFront], ["R", zBack]];
+      for (const [s, z] of wheelSpots) {
+        const w = wheelMesh(wd, cfg.drive.wheelKind); w.position.set((s === "L" ? -1 : 1) * (hw + 0.025), wr, z); robot.add(w);
+        (s === "L" ? parts.wheelsL : parts.wheelsR).push(w);
+      }
+      const motorZ = (m) => { const r = m.role; if (r === "L" || r === "R") return zBack; if (/F$|^F/.test(r)) return zFront; if (/M$/.test(r)) return 0; return zBack; };
+      for (const m of motors) {
+        const mm = motorMesh(m.cart), s = RB.side(m.role) === "L" ? -1 : 1;
+        mm.position.set(s * (hw - 0.065), deck + 0.005, motorZ(m)); if (s > 0) mm.rotation.y = Math.PI; robot.add(mm);
+      }
+      // brain (with Rover's face), battery, radio
+      const brain = box(0.13, 0.03, 0.1, mat(0x263238, { roughness: 0.4 })); brain.position.set(0, deck + 0.03, 0.03); robot.add(brain);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.075), new THREE.MeshBasicMaterial({ map: canvasTex(256, 180, (g, w, h) => {
+        g.fillStyle = "#9fe3ee"; g.fillRect(0, 0, w, h); g.fillStyle = "#263238";
+        g.beginPath(); g.arc(w * 0.36, h * 0.42, 14, 0, 7); g.fill(); g.beginPath(); g.arc(w * 0.64, h * 0.42, 14, 0, 7); g.fill();
+        g.lineWidth = 10; g.strokeStyle = "#263238"; g.beginPath(); g.arc(w / 2, h * 0.5, 50, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); }) }));
+      screen.rotation.x = -Math.PI / 2; screen.position.set(0, deck + 0.0455, 0.03); robot.add(screen);
+      const battery = box(0.08, 0.035, 0.06, mat(0x37474f)); battery.position.set(0, deck + 0.02, hl - 0.07); robot.add(battery);
+      const radio = box(0.035, 0.035, 0.035, mat(0x263238)); radio.position.set(hw - 0.05, deck + 0.06, hl - 0.05); robot.add(radio);
+      // front mechanism
+      if (cfg.front.type === "claw") {
+        const towerH = 0.26, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.07);
+        for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.06, deck + towerH / 2, pz); robot.add(t); }
+        const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.1, deck + towerH - 0.02, pz); robot.add(armMotor);
+        const pivot = new THREE.Group(); pivot.position.set(0, deck + towerH - 0.01, pz); robot.add(pivot);
+        const gear = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 24), mat(0x43a047)); gear.rotation.z = Math.PI / 2; gear.position.x = 0.04; pivot.add(gear);
+        for (const sx of [-1, 1]) { const a = box(0.022, 0.03, L, metal); a.position.set(sx * 0.035, 0, -L / 2); pivot.add(a); }
+        const tip = new THREE.Group(); tip.position.set(0, 0, -L); pivot.add(tip);
+        const clawBase = box(0.11, 0.03, 0.03, mat(0x424242)); tip.add(clawBase);
+        const fingers = [];
+        for (const sx of [-1, 1]) { const f = box(0.018, 0.035, 0.11, mat(0x424242)); f.position.set(sx * 0.045, -0.015, -0.055); const fg = new THREE.Group(); fg.add(f); fg.position.x = sx * 0.01; tip.add(fg); fingers.push([fg, sx]); }
+        const clawMotor = motorMesh(cfg.front.claw.cart); clawMotor.scale.setScalar(0.7); clawMotor.position.set(0, 0.035, 0.01); tip.add(clawMotor);
+        parts.pivot = pivot; parts.tip = tip; parts.fingers = fingers;
+        parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.075) / L));
+      }
+      if (cfg.front.type === "intake") {
+        const fz = -(hl + 0.035);
+        for (const sx of [-1, 1]) { const p = box(0.012, 0.16, 0.12, metal); p.position.set(sx * (hw * 0.7), 0.1, fz + 0.02); robot.add(p); }
+        for (const y of [0.06, 0.14]) {
+          const roll = new THREE.Group(); roll.position.set(0, y, fz);
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, hw * 1.35, 16), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; cyl.castShadow = true; roll.add(cyl);
+          for (let i = 0; i < 6; i++) { const fl = box(hw * 1.3, 0.008, 0.03, mat(0x66bb6a)); const a = (i / 6) * Math.PI * 2; fl.position.set(0, Math.cos(a) * 0.03, Math.sin(a) * 0.03); fl.rotation.x = -a; roll.add(fl); }
+          robot.add(roll); parts.rollers.push(roll);
+        }
+        const im = motorMesh(cfg.front.intake.cart); im.position.set(hw * 0.7 + 0.04, 0.1, fz + 0.03); robot.add(im);
+        parts.storedSpots = [new THREE.Vector3(0, deck + 0.09, -0.05), new THREE.Vector3(0, deck + 0.22, -0.05)];
+      }
+      // sensors
+      parts.bumpers = [];
+      for (const s of cfg.sensors) {
+        if (s.type === "distance") {
+          const d = box(0.04, 0.03, 0.025, mat(0x212121));
+          const lens = new THREE.Mesh(new THREE.CircleGeometry(0.007, 16), new THREE.MeshBasicMaterial({ color: 0xff3d00 }));
+          const spot = { front: [0, deck + 0.04, -hl - 0.012, 0], back: [0, deck + 0.04, hl + 0.012, Math.PI], left: [-hw - 0.06, deck + 0.04, 0, Math.PI / 2], right: [hw + 0.06, deck + 0.04, 0, -Math.PI / 2] }[s.mount];
+          const g = new THREE.Group(); g.add(d); lens.position.set(0.008, 0, -0.0131); g.add(lens);
+          g.position.set(spot[0], spot[1], spot[2]); g.rotation.y = spot[3]; robot.add(g);
+        } else if (s.type === "optical") {
+          const o = box(0.03, 0.025, 0.03, mat(0x212121)); const l = new THREE.Mesh(new THREE.CircleGeometry(0.008, 16), new THREE.MeshBasicMaterial({ color: 0xfff59d }));
+          l.rotation.x = Math.PI / 2; l.position.y = -0.0126; o.add(l);
+          if (s.mount === "claw" && parts.tip) { o.position.set(0, 0.01, -0.06); parts.tip.add(o); } else { o.position.set(0.05, deck + 0.0, -hl - 0.01); robot.add(o); }
+        } else if (s.type === "inertial") {
+          const i = box(0.035, 0.018, 0.035, mat(0x212121)); i.position.set(-0.06, deck + 0.02, 0.03); robot.add(i);
+          const dot = box(0.012, 0.002, 0.012, mat(0x4fc3f7)); dot.position.set(-0.06, deck + 0.03, 0.03); robot.add(dot);
+        } else if (s.type === "bumper" || s.type === "limit") {
+          const back = s.mount === "back";
+          const b = box(hw * 1.5, 0.03, 0.02, mat(0x546e7a)); b.position.set(0, deck - 0.005, back ? hl + 0.012 : -hl - 0.012); robot.add(b);
+          parts.bumpers.push([b, s.port]);
+        }
+      }
+      robot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      scene.add(robot);
+    }
+
+    // ---------------------------------------------------------------- trail + beams
+    const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(4001 * 3), 3));
+    const trail = new THREE.Line(trailGeo, new THREE.LineDashedMaterial({ color: 0xffb300, dashSize: 0.04, gapSize: 0.03 })); scene.add(trail);
+    const beamGeo = new THREE.BufferGeometry(); beamGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6 * 3 * 2), 3));
+    const beams = new THREE.LineSegments(beamGeo, new THREE.LineBasicMaterial({ color: 0xff1744 })); scene.add(beams);
+
+    let mode = "orbit", lastScenario = null, lastRobot = null, size = [0, 0];
+    const v = new THREE.Vector3();
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h || (w === size[0] && h === size[1])) return;
+      size = [w, h]; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    function update(sim, opts) {
+      resize();
+      if (lastScenario !== sim.scenario || lastScenario === null || cubeMeshes.size !== sim.cubes.length) { buildScenario(sim); lastScenario = sim.scenario; }
+      if (lastRobot !== sim.cfg) { buildRobot(sim.cfg); lastRobot = sim.cfg; }
+      const r = sim.robot;
+      robot.position.set(X(r.x), 0, Z(r.y));
+      robot.rotation.y = -(r.h * Math.PI) / 180;
+      for (const w of parts.wheelsL) w.rotation.x = (-r.wheelL * Math.PI) / 180;
+      for (const w of parts.wheelsR) w.rotation.x = (-r.wheelR * Math.PI) / 180;
+      for (const rl of parts.rollers) rl.rotation.x = (r.intakeSpin * Math.PI) / 180 * 0.4;
+      if (parts.pivot) {
+        parts.pivot.rotation.x = parts.lowAngle + (r.arm / 100) * (Math.PI / 2 - parts.lowAngle) * 0.95;
+        parts.tip.rotation.x = -parts.pivot.rotation.x;          // keep the claw level
+        const open = (1 - r.claw) * 0.55;
+        for (const [fg, sx] of parts.fingers) fg.rotation.y = -sx * open;
+      }
+      for (const [b, port] of parts.bumpers) b.material.color.setHex(sim.bumper(port) ? 0xffb300 : 0x546e7a);
+      robot.updateMatrixWorld(true);
+      for (const c of sim.cubes) {
+        const m = cubeMeshes.get(c.id); if (!m) continue;
+        if (r.held === c && parts.tip) { parts.tip.getWorldPosition(v); m.position.set(v.x, v.y - 0.04, v.z); v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - 0.035, v.z); m.rotation.y = robot.rotation.y; m.visible = true; }
+        else if (c.stored && parts.storedSpots) { const i = r.stored.indexOf(c); v.copy(parts.storedSpots[Math.max(0, i)]); robot.localToWorld(v); m.position.copy(v); m.rotation.y = robot.rotation.y; m.visible = true; }
+        else { m.position.set(X(c.x), 0.0635, Z(c.y)); m.rotation.y = 0; m.visible = true; }
+      }
+      // trail
+      const pts = opts.trail ? sim.trail : [];
+      const arr = trailGeo.attributes.position.array; let n = 0;
+      for (const p of pts) { if (n >= 4000) break; arr[n * 3] = X(p.x); arr[n * 3 + 1] = 0.006; arr[n * 3 + 2] = Z(p.y); n++; }
+      if (n) { arr[n * 3] = X(r.x); arr[n * 3 + 1] = 0.006; arr[n * 3 + 2] = Z(r.y); n++; }
+      trailGeo.setDrawRange(0, n); trailGeo.attributes.position.needsUpdate = true; trailGeo.computeBoundingSphere(); trail.computeLineDistances();
+      // sensor beams
+      const ba = beamGeo.attributes.position.array; let k = 0;
+      if (opts.beam) for (const s of sim.cfg.sensors) {
+        if (s.type !== "distance" || k >= 6) continue;
+        sim.distance(s.port); const b = sim.beams[s.port]; if (!b) continue;
+        ba.set([X(b.x1), 0.06, Z(b.y1), X(b.x2), 0.06, Z(b.y2)], k * 6); k++;
+      }
+      beamGeo.setDrawRange(0, k * 2); beamGeo.attributes.position.needsUpdate = true; beamGeo.computeBoundingSphere();
+      // camera
+      const rp = new THREE.Vector3(X(r.x), 0.12, Z(r.y));
+      if (mode === "chase") {
+        const hr = (r.h * Math.PI) / 180;
+        const want = new THREE.Vector3(rp.x - Math.sin(hr) * 0.95, 0.62, rp.z + Math.cos(hr) * 0.95);
+        camera.position.lerp(want, 0.12);
+        camera.lookAt(rp.x + Math.sin(hr) * 0.4, 0.1, rp.z - Math.cos(hr) * 0.4);
+        controls.enabled = false;
+      } else {
+        controls.enabled = true;
+        if (opts.follow) { const d = rp.clone().sub(controls.target).multiplyScalar(0.08); controls.target.add(d); camera.position.add(d); }
+        controls.update();
+      }
+      renderer.render(scene, camera);
+    }
+    function setMode(m) {
+      mode = m;
+      if (m === "orbit") { controls.enabled = true; }
+    }
+    function resetCamera() { camera.position.set(0, 3.2, 3.6); controls.target.set(0, 0, 0); controls.update(); }
+    function invalidateRobot() { lastRobot = null; }
+    return { update, setMode, resetCamera, invalidateRobot, get mode() { return mode; } };
+  }
+  root.RoverView3D = { create: (canvas) => View3D(canvas) };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Rover Simulator: page UI (robot builder, editor, 3D/2D views, Brain screen, controller, devices). */
 (function () {
-  const { Sim, SCENARIOS, FIELD, TILE, BODY, CUBE, COLORS, toWorld } = window.RoverSim;
-  const { EXAMPLES, DRIVE_PROGRAMS } = window.RoverExamples;
+  const RB = window.RoverRobots;
+  const { Sim, SCENARIOS, FIELD, TILE, CUBE, COLORS } = window.RoverSim;
+  const { EXAMPLES } = window.RoverExamples;
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = {
     get(k, d) { try { const v = localStorage.getItem("rover-sim:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("rover-sim:" + k, JSON.stringify(v)); } catch (e) {} },
   };
-
-  // rounded rectangles on older Safari (before iPadOS 16)
   if (!CanvasRenderingContext2D.prototype.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
       r = Math.min(Math.abs(+r || 0), Math.abs(w) / 2, Math.abs(h) / 2);
@@ -1788,18 +2556,23 @@ pre_autonomous()
       this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
     };
   }
-  const sim = new Sim();
+
+  // ---------------------------------------------------------------- robots (saved in this browser)
+  let myRobots = store.get("robots", []);
+  let activeId = store.get("activeRobot", "preset-rover");
+  const allRobots = () => [...RB.PRESETS, ...myRobots];
+  const findRobot = (id) => allRobots().find((r) => r.id === id) || RB.PRESETS[0];
+  let robot = RB.clone(findRobot(activeId));
+  function saveRobots() { store.set("robots", myRobots); store.set("activeRobot", activeId); }
+
+  const sim = new Sim(robot);
   sim.load(store.get("scenario", "open"));
 
   // ---------------------------------------------------------------- console
   const consoleEl = $("console");
   let pending = "";
-  function out(text, kind = "out", line) {
-    if (kind === "out") {          // Skulpt sends print() output in pieces; join until newline
-      pending += text;
-      if (!pending.includes("\n")) return;
-      text = pending; pending = "";
-    }
+  function out(text, kind = "out") {
+    if (kind === "out") { pending += text; if (!pending.includes("\n")) return; text = pending; pending = ""; }
     const span = document.createElement("span");
     span.className = kind; span.textContent = text;
     consoleEl.appendChild(span);
@@ -1817,8 +2590,7 @@ pre_autonomous()
   function screenReset() { Object.assign(bs, { row: 1, col: 1, pen: "#ffffff", fill: "#000000", width: 1, font: 20 }); screenClear(); }
   function screenOp(op, a) {
     const cw = bs.font * 0.5, rh = bs.font;
-    sx.font = `${bs.font}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
-    sx.textBaseline = "alphabetic";
+    sx.font = `${bs.font}px "JetBrains Mono", ui-monospace, Menlo, monospace`; sx.textBaseline = "alphabetic";
     switch (op) {
       case "print": { const t = String(a[0]); sx.fillStyle = bs.pen; sx.fillText(t, (bs.col - 1) * cw + 2, bs.row * rh - 4); bs.col += t.length; break; }
       case "print_at": sx.fillStyle = bs.pen; sx.fillText(String(a[0]), a[1], a[2]); break;
@@ -1885,10 +2657,10 @@ pre_autonomous()
     const n = code.value.split("\n").length;
     let html = "";
     for (let i = 1; i <= n; i++) html += i === errLine ? `<div class="err">${i}</div>` : `<div>${i}</div>`;
-    gutter.innerHTML = html;
-    gutter.scrollTop = code.scrollTop;
+    gutter.innerHTML = html; gutter.scrollTop = code.scrollTop;
   }
   function markError(line) { errLine = line || null; renderGutter(); }
+  function setCode(v) { code.value = v; markError(null); store.set("code", code.value); }
   code.addEventListener("input", () => { if (errLine) errLine = null; renderGutter(); store.set("code", code.value); });
   code.addEventListener("scroll", () => (gutter.scrollTop = code.scrollTop));
   code.addEventListener("keydown", (e) => {
@@ -1897,7 +2669,7 @@ pre_autonomous()
       e.preventDefault();
       const ls = v.lastIndexOf("\n", s - 1) + 1;
       if (e.shiftKey) { if (v.slice(ls, ls + 4) === "    ") { code.value = v.slice(0, ls) + v.slice(ls + 4); code.selectionStart = code.selectionEnd = Math.max(ls, s - 4); } }
-      else { code.setRangeText("    ", s, en, "end"); }
+      else code.setRangeText("    ", s, en, "end");
       code.dispatchEvent(new Event("input"));
     } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
       const ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s);
@@ -1909,27 +2681,27 @@ pre_autonomous()
 
   // examples
   const exSel = $("example");
-  exSel.innerHTML = `<option value="">Examples from the lessons…</option>` + EXAMPLES.map((x) => `<option value="${x.id}">Lesson ${x.lesson}: ${x.title}</option>`).join("");
+  exSel.innerHTML = `<option value="">Examples from the lessons…</option>` + EXAMPLES.map((x) => `<option value="${x.id}">Lesson ${x.lesson}: ${esc(x.title)}</option>`).join("");
   let undoCode = null, undoTimer = null;
   exSel.addEventListener("change", () => {
     const ex = EXAMPLES.find((x) => x.id === exSel.value);
     if (!ex) return;
-    undoCode = code.value;
-    code.value = ex.code; markError(null); store.set("code", code.value);
+    undoCode = code.value; setCode(ex.code); renderGutter();
+    if (ex.robot && ex.robot !== activeId) { selectRobot(ex.robot); out(`Switched to the robot "${findRobot(ex.robot).name}", because this example is written for it.\n`, "info"); }
     setScenario(ex.scenario);
     $("undo").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => ($("undo").hidden = true), 12000);
     exSel.value = "";
     out(`Loaded "${ex.title}" and the "${SCENARIOS[ex.scenario].name}" field. Press Run!\n`, "info");
   });
-  $("undoBtn").addEventListener("click", () => { if (undoCode != null) { code.value = undoCode; renderGutter(); store.set("code", code.value); } $("undo").hidden = true; });
+  $("undoBtn").addEventListener("click", () => { if (undoCode != null) { setCode(undoCode); renderGutter(); } $("undo").hidden = true; });
 
   // ---------------------------------------------------------------- run / stop
   function resetField() { rt.stop(true); sim.reset(); screenReset(); ctrlScreen("clear"); compPhase(null); status("ready"); }
   function runCode(src, label) {
     if (rt.running) rt.stop(true);
-    if ($("autoreset").checked || src) { sim.reset(); }
+    if ($("autoreset").checked || src) sim.reset();
     screenReset(); ctrlScreen("clear"); markError(null);
-    out(`\n— ${label || "Run"} at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} —\n`, "info");
+    out(`\n— ${label || "Run"} on "${robot.name}" at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} —\n`, "info");
     rt.run(src || code.value);
   }
   $("runBtn").addEventListener("click", () => runCode());
@@ -1943,26 +2715,26 @@ pre_autonomous()
   $("mode-tank").addEventListener("click", () => setMode("tank"));
   $("driveBtn").addEventListener("click", () => {
     if (rt.running && rt._driving) { rt.stop(); $("driveBtn").textContent = "Start driving"; rt._driving = false; return; }
-    runCode(DRIVE_PROGRAMS[driveMode], driveMode === "arcade" ? "Arcade drive" : "Tank drive");
+    runCode(RB.driveProgram(robot, driveMode), robot.drive.type === "mecanum" ? "Mecanum drive" : driveMode === "arcade" ? "Arcade drive" : "Tank drive");
     rt._driving = true; $("driveBtn").textContent = "Stop driving";
     $("controller").focus({ preventScroll: true });
   });
   $("driveReset").addEventListener("click", () => { resetField(); $("driveBtn").textContent = "Start driving"; rt._driving = false; });
   function renderKeys() {
-    const drive = driveMode === "arcade"
-      ? [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]]
-      : [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
-    const rows = [...drive, ["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]];
+    let rows;
+    if (robot.drive.type === "mecanum") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Left stick left/right", "Slide sideways", "A D"], ["Right stick left/right", "Turn", "← →"]];
+    else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]];
+    else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
+    if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
+    if (robot.front.type === "intake") rows.push(["R1 / R2", "Intake in / out", "E C"]);
     $("driveKeys").innerHTML = rows.map(([c, w, k]) => `<span><b>${c}</b><br><span style="color:var(--soft)">${w}</span></span><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ")}</span>`).join("");
+    $("pane-drive").querySelector(".notice").textContent = `This runs a driver-control program made for "${robot.name}". The Robot tab's config code plus the Lesson 12 example show how it works.`;
   }
-  renderKeys();
-  // tabs
   function showTab(t) {
-    for (const n of ["code", "drive"]) { $("tab-" + n).setAttribute("aria-selected", n === t); $("pane-" + n).hidden = n !== t; }
+    for (const n of ["robot", "code", "drive"]) { $("tab-" + n).setAttribute("aria-selected", n === t); $("pane-" + n).hidden = n !== t; }
     store.set("tab", t);
   }
-  $("tab-code").addEventListener("click", () => showTab("code"));
-  $("tab-drive").addEventListener("click", () => showTab("drive"));
+  for (const n of ["robot", "code", "drive"]) $("tab-" + n).addEventListener("click", () => showTab(n));
 
   // scenario select
   const scSel = $("scenario");
@@ -1972,9 +2744,229 @@ pre_autonomous()
   $("realism").addEventListener("change", (e) => { sim.realism = e.target.checked; store.set("realism", sim.realism); });
   $("helpBtn").addEventListener("click", () => { const h = $("help"); h.hidden = !h.hidden; $("helpBtn").setAttribute("aria-expanded", !h.hidden); });
 
+  // ---------------------------------------------------------------- robot builder
+  const builder = $("builder");
+  const SWATCHES = ["#1e88e5", "#e53935", "#43a047", "#fb8c00", "#8e24aa", "#00897b", "#546e7a"];
+  const portOpts = (sel, smart = true) => (smart ? Array.from({ length: 21 }, (_, i) => i + 1) : ["A", "B", "C", "D", "E", "F", "G", "H"])
+    .map((p) => `<option value="${p}"${String(p) === String(sel) ? " selected" : ""}>${smart ? "Port " + p : "3-wire " + p}</option>`).join("");
+  const cartOpts = (sel) => Object.entries(RB.CARTS).map(([k, c]) => `<option value="${k}"${k === sel ? " selected" : ""}>${c.label}</option>`).join("");
+  const gearOpts = (sel) => RB.GEARS.map((g) => `<option value="${g}"${+g === +sel ? " selected" : ""}>${g}T</option>`).join("");
+  function renderRobotList() {
+    $("robotSel").innerHTML = `<optgroup label="Presets">${RB.PRESETS.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` +
+      (myRobots.length ? `<optgroup label="My robots">${myRobots.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` : "");
+    $("robotSel").value = activeId;
+    $("robotDel").disabled = !!findRobot(activeId).preset;
+    $("robotNameTag").textContent = robot.name;
+  }
+  function selectRobot(id) {
+    activeId = id; robot = RB.clone(findRobot(id)); saveRobots();
+    rt.stop(true); sim.setRobot(robot); screenReset(); status("ready");
+    renderRobotList(); renderBuilder(); renderKeys();
+  }
+  // every edit goes through here: presets are copied first, then the robot is saved and rebuilt
+  function edit(fn, rerender = true) {
+    if (robot.preset) {
+      const copy = RB.clone(robot); copy.preset = false; copy.id = "robot-" + Date.now().toString(36); copy.name = "My " + robot.name.replace(/\s*\(.*\)$/, "");
+      myRobots.push(copy); activeId = copy.id; robot = copy;
+      const note = $("presetNote"); note.hidden = false; note.textContent = `Presets can't be changed, so you're now editing your own copy: "${copy.name}".`;
+      setTimeout(() => (note.hidden = true), 7000);
+    }
+    fn(robot);
+    const i = myRobots.findIndex((r) => r.id === robot.id); if (i >= 0) myRobots[i] = robot;
+    saveRobots();
+    rt.stop(true); sim.setRobot(robot);
+    renderRobotList(); renderKeys();
+    if (rerender) renderBuilder(); else renderChecks();
+  }
+  function renderBuilder() {
+    const r = robot, d = r.drive, f = r.front;
+    const dupPorts = Object.entries(RB.devices(r)).filter(([, v]) => v.length > 1).map(([p]) => p);
+    const bad = (p) => (dupPorts.includes(String(p)) ? " portbad" : "");
+    const motorRows = d.motors.map((m, i) => `<tr><td>${RB.ROLE_NAMES[m.role]}</td>
+        <td><select data-k="dport" data-i="${i}" class="${bad(m.port)}" aria-label="${RB.ROLE_NAMES[m.role]} port">${portOpts(m.port)}</select></td>
+        <td><select data-k="dcart" data-i="${i}" aria-label="${RB.ROLE_NAMES[m.role]} cartridge">${cartOpts(m.cart)}</select></td>
+        <td><label class="chk"><input type="checkbox" data-k="dflip" data-i="${i}"${m.flipped ? " checked" : ""}> backwards</label></td></tr>`).join("");
+    const sensorRows = r.sensors.map((s, i) => {
+      const t = RB.SENSOR_TYPES[s.type];
+      return `<tr><td><select data-k="stype" data-i="${i}" aria-label="Sensor type">${Object.entries(RB.SENSOR_TYPES).map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v.label}</option>`).join("")}</select></td>
+        <td><select data-k="sport" data-i="${i}" class="${bad(s.port)}" aria-label="Sensor port">${portOpts(s.port, t.smart)}</select></td>
+        <td><select data-k="smount" data-i="${i}" aria-label="Where it's mounted">${t.mounts.map((mt) => `<option${mt === s.mount ? " selected" : ""}>${mt}</option>`).join("")}</select></td>
+        <td><button class="btn ghost" data-k="sdel" data-i="${i}" aria-label="Remove sensor" style="padding:2px 8px">✕</button></td></tr>`;
+    }).join("");
+    builder.innerHTML = `
+      <div class="bsec" style="border-top:0;padding-top:0">
+        <div class="brow"><label for="bName">Name</label><input type="text" id="bName" value="${esc(r.name)}" maxlength="40"></div>
+        <div class="brow"><span class="small">Color</span>${SWATCHES.map((c) => `<button class="swatch" data-k="color" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === r.color}"></button>`).join("")}</div>
+      </div>
+      <div class="bsec">
+        <h3>Drivetrain</h3>
+        <div class="brow"><div class="seg" role="group" aria-label="Drivetrain type">${Object.entries(RB.DRIVE_TYPES).map(([k, v]) => `<button data-k="dtype" data-v="${k}" aria-pressed="${k === d.type}">${v.label.replace(" (drives sideways)", "")}</button>`).join("")}</div></div>
+        <div class="brow">
+          <label>Wheels <select data-k="wheel">${Object.entries(RB.WHEELS).map(([k, v]) => `<option value="${k}"${k === d.wheel ? " selected" : ""}>${v.label}</option>`).join("")}</select></label>
+          <select data-k="wkind" aria-label="Wheel type">${["omni", "traction", "mecanum"].map((k) => `<option value="${k}"${k === d.wheelKind ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select>
+          <label>Gears: motor <select data-k="ddriving">${gearOpts(d.driving)}</select> → wheel <select data-k="ddriven">${gearOpts(d.driven)}</select></label>
+        </div>
+        <div class="wrap-x"><table class="wiring"><thead><tr><th>Motor</th><th>Plugged into</th><th>Cartridge</th><th>Mounted</th></tr></thead><tbody>${motorRows}</tbody></table></div>
+        <p class="small" style="margin:0">Right-side motors face the other way, so your code needs <code>reversed=True</code> for them. Tick "backwards" if you mounted a motor the opposite way on purpose.</p>
+      </div>
+      <div class="bsec">
+        <h3>Front mechanism</h3>
+        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
+        ${f.type === "claw" ? `
+        <div class="brow"><b style="min-width:3.5em">Arm</b><select data-k="aport" class="${bad(f.arm.port)}" aria-label="Arm port">${portOpts(f.arm.port)}</select><select data-k="acart" aria-label="Arm cartridge">${cartOpts(f.arm.cart)}</select>
+          <label>motor <select data-k="adriving">${gearOpts(f.arm.driving)}</select> → arm <select data-k="adriven">${gearOpts(f.arm.driven)}</select></label>
+          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+        <div class="brow"><b style="min-width:3.5em">Claw</b><select data-k="cport" class="${bad(f.claw.port)}" aria-label="Claw port">${portOpts(f.claw.port)}</select><select data-k="ccart" aria-label="Claw cartridge">${cartOpts(f.claw.cart)}</select></div>` : ""}
+        ${f.type === "intake" ? `
+        <div class="brow"><b style="min-width:3.5em">Intake</b><select data-k="iport" class="${bad(f.intake.port)}" aria-label="Intake port">${portOpts(f.intake.port)}</select><select data-k="icart" aria-label="Intake cartridge">${cartOpts(f.intake.cart)}</select>
+          <span class="small">Spin FORWARD to pull cubes in (holds 2), REVERSE to push them out.</span></div>` : ""}
+      </div>
+      <div class="bsec">
+        <h3>Sensors</h3>
+        ${r.sensors.length ? `<div class="wrap-x"><table class="wiring"><thead><tr><th>Sensor</th><th>Plugged into</th><th>Mounted</th><th></th></tr></thead><tbody>${sensorRows}</tbody></table></div>` : `<p class="small" style="margin:0">No sensors yet.</p>`}
+        <div class="brow"><button class="btn" data-k="sadd">+ Add sensor</button></div>
+      </div>
+      <div class="bsec">
+        <h3>Size</h3>
+        <div class="brow"><label>Width <input type="number" data-k="width" min="9" max="24" step="0.1" value="${r.width}"> in</label>
+          <label>Length <input type="number" data-k="length" min="9" max="24" step="0.1" value="${r.length}"> in</label></div>
+      </div>
+      <div class="bsec" id="checks"></div>
+      <div class="bsec">
+        <h3>Configuration code</h3>
+        <p class="small" style="margin:0">This is the VEXcode setup that matches your wiring. Put it in your program so your code talks to the right ports.</p>
+        <pre class="cfg" id="cfgCode"></pre>
+        <div class="brow"><button class="btn primary" id="cfgInsert">Put config into my program</button><button class="btn" id="cfgCopy">Copy</button></div>
+      </div>
+      <div class="bsec">
+        <h3>Save and share</h3>
+        <p class="small" style="margin:0">Your robots are saved in this browser automatically. Export a robot to keep it as a file, or to send it to a friend.</p>
+        <div class="brow"><button class="btn" id="exportBtn">Export robot file</button><label class="btn" for="importFile">Import robot file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button class="btn ghost" id="pasteBtn">Paste robot text</button></div>
+        <div id="pasteBox" hidden><textarea class="importbox" id="pasteText" placeholder="Paste a robot's text here, then press Add"></textarea><div class="brow"><button class="btn" id="pasteAdd">Add robot</button></div></div>
+      </div>`;
+    renderChecks();
+  }
+  function renderChecks() {
+    const st = RB.stats(robot), issues = RB.check(robot);
+    $("checks").innerHTML = `<h3>How it performs</h3>
+      <div class="stats">
+        <div class="stat"><b>${st.speedFt.toFixed(1)} ft/s</b><span>top speed (${Math.round(st.speed)} mm/s)</span></div>
+        <div class="stat"><b>${Math.round(st.push)} N</b><span>pushing power</span></div>
+        ${st.arm ? `<div class="stat"><b>${st.arm.ok ? "✓ lifts" : "✗ too weak"}</b><span>arm ${st.arm.ratio.toFixed(2)}:1, ${Math.round(st.arm.speedDps)}°/s</span></div>` : ""}
+        <div class="stat"><b>${st.watts} W</b><span>${st.motors} motors (limit 88 W)</span></div>
+        <div class="stat"><b>${st.mass.toFixed(1)} kg</b><span>about ${(st.mass * 2.2).toFixed(1)} lb</span></div>
+        <div class="stat"><b>${robot.width}×${robot.length}"</b><span>${robot.width <= 18 && robot.length <= 18 ? "fits the 18\" box" : "too big for 18\""}</span></div>
+      </div>
+      <ul class="issues">${issues.map((i) => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>`;
+    const cfg = $("cfgCode"); if (cfg) cfg.textContent = RB.configCode(robot);
+  }
+  builder.addEventListener("change", (e) => {
+    const t = e.target, k = t.dataset.k, i = +t.dataset.i;
+    if (t.id === "bName") return edit((r) => (r.name = t.value.trim() || "My robot"), false);
+    if (!k) return;
+    edit((r) => {
+      const num = (v) => +v;
+      switch (k) {
+        case "dport": r.drive.motors[i].port = num(t.value); break;
+        case "dcart": r.drive.motors[i].cart = t.value; break;
+        case "dflip": r.drive.motors[i].flipped = t.checked; break;
+        case "wheel": r.drive.wheel = t.value; break;
+        case "wkind": r.drive.wheelKind = t.value; break;
+        case "ddriving": r.drive.driving = num(t.value); break;
+        case "ddriven": r.drive.driven = num(t.value); break;
+        case "aport": r.front.arm.port = num(t.value); break;
+        case "acart": r.front.arm.cart = t.value; break;
+        case "adriving": r.front.arm.driving = num(t.value); break;
+        case "adriven": r.front.arm.driven = num(t.value); break;
+        case "alen": r.front.arm.length = Math.min(24, Math.max(6, num(t.value) || 12)); break;
+        case "cport": r.front.claw.port = num(t.value); break;
+        case "ccart": r.front.claw.cart = t.value; break;
+        case "iport": r.front.intake.port = num(t.value); break;
+        case "icart": r.front.intake.cart = t.value; break;
+        case "stype": { const s = r.sensors[i]; s.type = t.value; const ty = RB.SENSOR_TYPES[s.type]; s.mount = ty.mounts[0];
+          if (ty.smart && typeof s.port !== "number") s.port = 5; if (!ty.smart && typeof s.port === "number") s.port = "A"; break; }
+        case "sport": r.sensors[i].port = RB.SENSOR_TYPES[r.sensors[i].type].smart ? num(t.value) : t.value; break;
+        case "smount": r.sensors[i].mount = t.value; break;
+        case "width": r.width = Math.min(24, Math.max(9, num(t.value) || 14)); break;
+        case "length": r.length = Math.min(24, Math.max(9, num(t.value) || 15)); break;
+      }
+    });
+  });
+  builder.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const k = b.dataset.k;
+    if (k === "color") return edit((r) => (r.color = b.dataset.v));
+    if (k === "dtype") return edit((r) => {
+      r.drive.type = b.dataset.v; r.drive.motors = RB.rolesFor(r.drive.type, r.drive.motors);
+      if (r.drive.type === "mecanum") r.drive.wheelKind = "mecanum"; else if (r.drive.wheelKind === "mecanum") r.drive.wheelKind = "omni";
+    });
+    if (k === "ftype") return edit((r) => (r.front.type = b.dataset.v));
+    if (k === "sadd") return edit((r) => {
+      const used = new Set(Object.keys(RB.devices(r)));
+      const type = ["distance", "inertial", "optical", "bumper"].find((t) => !r.sensors.some((s) => s.type === t)) || "distance";
+      const smart = RB.SENSOR_TYPES[type].smart;
+      const port = smart ? Array.from({ length: 20 }, (_, i) => i + 1).find((p) => !used.has(String(p))) : ["A", "B", "C", "D", "E", "F", "G", "H"].find((p) => !used.has(p));
+      r.sensors.push({ type, port, mount: RB.SENSOR_TYPES[type].mounts[0] });
+    });
+    if (k === "sdel") return edit((r) => r.sensors.splice(+b.dataset.i, 1));
+    if (b.id === "cfgInsert") {
+      undoCode = code.value; setCode(RB.applyConfig(code.value, robot)); renderGutter(); showTab("code");
+      $("undo").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => ($("undo").hidden = true), 12000);
+      out(`Put "${robot.name}"'s configuration into your program.\n`, "info");
+    }
+    if (b.id === "cfgCopy") copyText(RB.configCode(robot), b);
+    if (b.id === "exportBtn") exportRobot();
+    if (b.id === "pasteBtn") { $("pasteBox").hidden = !$("pasteBox").hidden; }
+    if (b.id === "pasteAdd") importText($("pasteText").value);
+  });
+  builder.addEventListener("change", (e) => {
+    if (e.target.id !== "importFile") return;
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); e.target.value = "";
+  });
+  function copyText(text, btn) {
+    const done = () => { const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => (btn.textContent = old), 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text));
+    else fallbackCopy(text);
+  }
+  function fallbackCopy(text) { $("pasteBox").hidden = false; const ta = $("pasteText"); ta.value = text; ta.focus(); ta.select(); out("Copy the robot text from the box in the Robot tab.\n", "info"); }
+  function exportRobot() {
+    const data = JSON.stringify({ roverSimRobot: 1, robot: { ...robot, preset: false } }, null, 2);
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      a.download = robot.name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".robot.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      out(`Exported "${robot.name}". Look for the file in your Downloads.\n`, "info");
+    } catch (e) { fallbackCopy(data); return; }
+    // inside an embedded viewer downloads can be blocked: also show the text so it can be copied
+    let embedded = false; try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+    if (embedded) { fallbackCopy(data); out("If no file appeared, copy the robot text from the box in the Robot tab and save it.\n", "info"); }
+  }
+  function importText(text) {
+    try {
+      const obj = JSON.parse(text); const r = obj.robot || obj;
+      if (!r.drive || !r.drive.motors || !r.front || !r.sensors) throw new Error("not a robot");
+      r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = String(r.name || "Imported robot").slice(0, 40);
+      myRobots.push(r); saveRobots(); selectRobot(r.id);
+      $("pasteBox").hidden = true; out(`Imported "${r.name}".\n`, "info");
+    } catch (e) { out("That doesn't look like a robot file. Export one from the Robot tab and try again.\n", "error"); }
+  }
+  $("robotSel").addEventListener("change", (e) => selectRobot(e.target.value));
+  $("robotNew").addEventListener("click", () => { const r = RB.blank("My robot " + (myRobots.length + 1)); myRobots.push(r); saveRobots(); selectRobot(r.id); });
+  $("robotCopy").addEventListener("click", () => { const r = RB.clone(robot); r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = ("Copy of " + robot.name).slice(0, 40); myRobots.push(r); saveRobots(); selectRobot(r.id); });
+  $("robotDel").addEventListener("click", () => {
+    if (robot.preset) return;
+    const btn = $("robotDel");
+    if (btn.dataset.confirm !== "1") { btn.dataset.confirm = "1"; btn.textContent = "Really delete?"; setTimeout(() => { btn.dataset.confirm = ""; btn.textContent = "Delete"; }, 3000); return; }
+    btn.dataset.confirm = ""; btn.textContent = "Delete";
+    myRobots = myRobots.filter((r) => r.id !== robot.id); saveRobots(); selectRobot("preset-rover");
+  });
+
   // ---------------------------------------------------------------- controller input
   const input = { touch: { 1: 0, 2: 0, 3: 0, 4: 0 }, keys: new Set(), btnTouch: {} };
-  function setupStick(el, ax, ay, label) {
+  function setupStick(el, ax, ay) {
     const knob = el.querySelector(".knob");
     let id = null;
     const move = (e) => {
@@ -1999,24 +2991,20 @@ pre_autonomous()
   const KEYMAP = { KeyQ: "L1", KeyZ: "L2", KeyE: "R1", KeyC: "R2", KeyI: "X", KeyJ: "Y", KeyL: "A", KeyK: "B", KeyT: "Up", KeyG: "Down", KeyF: "Left", KeyH: "Right" };
   const DRIVEKEYS = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", ...Object.keys(KEYMAP)];
   window.addEventListener("keydown", (e) => {
-    if (e.target === code || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    const tg = e.target.tagName;
+    if (e.target === code || tg === "SELECT" || tg === "INPUT" || tg === "TEXTAREA") return;
     if (DRIVEKEYS.includes(e.code)) { input.keys.add(e.code); e.preventDefault(); }
   });
   window.addEventListener("keyup", (e) => input.keys.delete(e.code));
   window.addEventListener("blur", () => input.keys.clear());
-  $("field").addEventListener("pointerdown", () => $("field").focus({ preventScroll: true }));
-
   function readGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const gp = Array.from(pads || []).find((p) => p && p.connected);
     if (!gp) return null;
     const dz = (v) => (Math.abs(v) < 0.08 ? 0 : v);
     const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4));
-    return {
-      axis: { 4: dz(gp.axes[0] || 0) * 100, 3: -dz(gp.axes[1] || 0) * 100, 1: dz(gp.axes[2] || 0) * 100, 2: -dz(gp.axes[3] || 0) * 100 },
-      button: { L1: b(4), L2: b(6), R1: b(5), R2: b(7), Up: b(12), Down: b(13), Left: b(14), Right: b(15), X: b(3), Y: b(2), A: b(1), B: b(0) },
-      id: gp.id,
-    };
+    return { axis: { 4: dz(gp.axes[0] || 0) * 100, 3: -dz(gp.axes[1] || 0) * 100, 1: dz(gp.axes[2] || 0) * 100, 2: -dz(gp.axes[3] || 0) * 100 },
+             button: { L1: b(4), L2: b(6), R1: b(5), R2: b(7), Up: b(12), Down: b(13), Left: b(14), Right: b(15), X: b(3), Y: b(2), A: b(1), B: b(0) } };
   }
   function updateController() {
     const k = input.keys, gp = readGamepad();
@@ -2024,14 +3012,13 @@ pre_autonomous()
                   2: (k.has("ArrowUp") ? 100 : 0) - (k.has("ArrowDown") ? 100 : 0), 1: (k.has("ArrowRight") ? 100 : 0) - (k.has("ArrowLeft") ? 100 : 0) };
     for (const a of [1, 2, 3, 4]) rt.ctrl.axis[a] = Math.max(-100, Math.min(100, input.touch[a] + key[a] + (gp ? gp.axis[a] : 0)));
     for (const n of ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]) {
-      const kb = Object.entries(KEYMAP).some(([code, name]) => name === n && k.has(code));
+      const kb = Object.entries(KEYMAP).some(([c, name]) => name === n && k.has(c));
       rt.ctrl.button[n] = !!(input.btnTouch[n] || kb || (gp && gp.button[n]));
     }
     document.querySelectorAll(".cbtn").forEach((b) => b.classList.toggle("on", !!rt.ctrl.button[b.dataset.b]));
     $("stickLv").textContent = `axis 3: ${Math.round(rt.ctrl.axis[3])} · axis 4: ${Math.round(rt.ctrl.axis[4])}`;
     $("stickRv").textContent = `axis 2: ${Math.round(rt.ctrl.axis[2])} · axis 1: ${Math.round(rt.ctrl.axis[1])}`;
     $("padStatus").textContent = gp ? "Game controller connected" : "Touch · mouse · keys";
-    // show keyboard/gamepad stick positions on the knobs when not touching
     for (const [el, ax, ay] of [[$("stickL"), 4, 3], [$("stickR"), 1, 2]]) {
       if (input.touch[ax] || input.touch[ay]) continue;
       const R = el.getBoundingClientRect().width / 2 - 14;
@@ -2039,136 +3026,117 @@ pre_autonomous()
     }
   }
 
-  // ---------------------------------------------------------------- field drawing
+  // ---------------------------------------------------------------- 3D and 2D views
+  let view = store.get("view", "orbit"), v3d = null;
+  try { if (window.THREE && THREE.OrbitControls) v3d = window.RoverView3D.create($("field3d")); } catch (e) { v3d = null; }
+  if (!v3d) { view = "2d"; $("view-orbit").disabled = true; $("view-chase").disabled = true; }
+  function setView(v) {
+    view = v; store.set("view", v);
+    for (const n of ["orbit", "chase", "2d"]) $("view-" + n).setAttribute("aria-pressed", n === v);
+    $("field3d").hidden = v === "2d"; $("field").hidden = v !== "2d";
+    if (v3d && v !== "2d") v3d.setMode(v);
+    $("camReset").hidden = v !== "orbit";
+  }
+  for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
+  $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
+  for (const c of [$("field"), $("field3d")]) c.addEventListener("pointerdown", () => c.focus({ preventScroll: true }));
+
   const fc = $("field"), fx = fc.getContext("2d");
   let theme = {};
-  function readTheme() {
-    const cs = getComputedStyle(document.documentElement);
-    for (const k of ["tile-a", "tile-b", "seam", "wall", "ink", "panel"]) theme[k] = cs.getPropertyValue("--" + k).trim();
-  }
+  function readTheme() { const cs = getComputedStyle(document.documentElement); for (const k of ["tile-a", "tile-b", "seam", "wall"]) theme[k] = cs.getPropertyValue("--" + k).trim(); }
   readTheme();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
   new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  function sizeCanvas() {
-    const r = fc.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const w = Math.max(200, Math.round(r.width * dpr));
-    if (fc.width !== w) { fc.width = w; fc.height = w; }
-  }
+  function sizeCanvas() { const r = fc.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5); const w = Math.max(200, Math.round((r.width || 400) * dpr)); if (fc.width !== w) { fc.width = w; fc.height = w; } }
   new ResizeObserver(sizeCanvas).observe(fc);
-  sizeCanvas();
-
-  function drawField() {
-    const W = fc.width, k = W / FIELD;
-    const X = (x) => x * k, Y = (y) => (FIELD - y) * k;
+  function draw2D() {
+    sizeCanvas();
+    const W = fc.width, k = W / FIELD, X = (x) => x * k, Y = (y) => (FIELD - y) * k;
     fx.setTransform(1, 0, 0, 1, 0, 0);
-    // tiles
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
-      fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"];
-      fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1);
-    }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"]; fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1); }
     fx.strokeStyle = theme.seam; fx.lineWidth = Math.max(1, W / 500);
     for (let i = 1; i < 6; i++) { fx.beginPath(); fx.moveTo(X(i * TILE), 0); fx.lineTo(X(i * TILE), W); fx.moveTo(0, Y(i * TILE)); fx.lineTo(W, Y(i * TILE)); fx.stroke(); }
-    // zones
     for (const z of sim.zones) {
       const col = z.color === "RED" ? "rgba(229,57,53," : z.color === "BLUE" ? "rgba(30,136,229," : z.color === "PARK" ? "rgba(255,179,0," : "rgba(255,255,255,";
       fx.fillStyle = col + "0.28)"; fx.fillRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k);
-      fx.strokeStyle = col + "0.9)"; fx.lineWidth = Math.max(2, W / 260); fx.setLineDash([W / 90, W / 140]);
-      fx.strokeRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k); fx.setLineDash([]);
-      fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle";
-      fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
+      fx.strokeStyle = col + "0.9)"; fx.lineWidth = Math.max(2, W / 260); fx.setLineDash([W / 90, W / 140]); fx.strokeRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k); fx.setLineDash([]);
+      fx.fillStyle = "rgba(20,28,32,.75)"; fx.font = `600 ${Math.max(10, W / 48)}px Fredoka, system-ui, sans-serif`; fx.textAlign = "center"; fx.textBaseline = "middle"; fx.fillText(z.label, X(z.x + z.w / 2), Y(z.y + z.h / 2));
     }
-    // walls
-    for (const w of sim.walls) {
-      fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k);
-      fx.strokeStyle = "rgba(0,0,0,.25)"; fx.lineWidth = Math.max(1, W / 600);
-      for (let x = w.x + 60; x < w.x + w.w; x += 120) { fx.beginPath(); fx.moveTo(X(x), Y(w.y + w.h)); fx.lineTo(X(x), Y(w.y)); fx.stroke(); }
-    }
-    // trail
+    for (const w of sim.walls) { fx.fillStyle = theme.wall; fx.fillRect(X(w.x), Y(w.y + w.h), w.w * k, w.h * k); }
     if ($("optTrail").checked && sim.trail.length > 1) {
       fx.strokeStyle = "rgba(255,179,0,.85)"; fx.lineWidth = Math.max(2, W / 300); fx.setLineDash([W / 160, W / 220]);
       fx.beginPath(); sim.trail.forEach((p, i) => (i ? fx.lineTo(X(p.x), Y(p.y)) : fx.moveTo(X(p.x), Y(p.y)))); fx.lineTo(X(sim.robot.x), Y(sim.robot.y)); fx.stroke(); fx.setLineDash([]);
     }
-    // cubes (not held)
     const drawCube = (c, lift) => {
       const s = CUBE * k * (1 + lift * 0.0025), x = X(c.x), y = Y(c.y);
-      if (lift) { fx.fillStyle = "rgba(0,0,0,.25)"; fx.fillRect(x - s / 2 + lift * k * 0.6, y - s / 2 + lift * k * 0.6, s, s); }
       fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
-      fx.fillStyle = "rgba(255,255,255,.28)"; fx.beginPath(); fx.roundRect(x - s / 2 + s * 0.12, y - s / 2 + s * 0.12, s * 0.4, s * 0.4, s * 0.1); fx.fill();
-      fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.stroke();
+      fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.stroke();
     };
-    for (const c of sim.cubes) if (c !== sim.robot.held) drawCube(c, 0);
-    // distance beam
-    if ($("optBeam").checked) {
-      sim.distance();
-      const b = sim.beam;
+    for (const c of sim.cubes) if (c !== sim.robot.held && !c.stored) drawCube(c, 0);
+    if ($("optBeam").checked) for (const s of robot.sensors) {
+      if (s.type !== "distance") continue;
+      sim.distance(s.port); const b = sim.beams[s.port]; if (!b) continue;
       fx.strokeStyle = b.hit ? "rgba(229,57,53,.9)" : "rgba(229,57,53,.35)"; fx.lineWidth = Math.max(1.5, W / 450); fx.setLineDash([W / 120, W / 160]);
       fx.beginPath(); fx.moveTo(X(b.x1), Y(b.y1)); fx.lineTo(X(b.x2), Y(b.y2)); fx.stroke(); fx.setLineDash([]);
-      if (b.hit) { fx.fillStyle = "#e53935"; fx.beginPath(); fx.arc(X(b.x2), Y(b.y2), Math.max(3, W / 180), 0, Math.PI * 2); fx.fill(); }
     }
-    // robot
-    const r = sim.robot;
-    fx.save();
-    fx.translate(X(r.x), Y(r.y)); fx.rotate((r.h * Math.PI) / 180); fx.scale(k, k);   // local: +y up the screen is forward
-    const hw = BODY.hw, hl = BODY.hl;
-    fx.fillStyle = "rgba(0,0,0,.25)"; fx.beginPath(); fx.roundRect(-hw - 30 + 14, -hl + 18, hw * 2 + 60, hl * 2, 30); fx.fill();
+    // robot (local frame: forward = up the screen = -y)
+    const r = sim.robot, hw = sim.hw, hl = sim.hl, wd = sim.geo.wheelD;
+    fx.save(); fx.translate(X(r.x), Y(r.y)); fx.rotate((r.h * Math.PI) / 180); fx.scale(k, k);
+    const spots = robot.drive.type === "tank6" ? [-1, 0, 1] : [-1, 1];
     fx.fillStyle = "#212121";
-    for (const [wx, wy] of [[-hw - 26, -hl + 20], [hw + 2, -hl + 20], [-hw - 26, hl - 120], [hw + 2, hl - 120]]) { fx.beginPath(); fx.roundRect(wx, wy, 24, 100, 8); fx.fill(); }
-    fx.fillStyle = "#b0bec5"; fx.strokeStyle = "#78909c"; fx.lineWidth = 6;
+    for (const s of [-1, 1]) for (const z of spots) { fx.beginPath(); fx.roundRect(s > 0 ? hw + 2 : -hw - 30, z * (hl - wd / 2 - 15) - wd / 2, 28, wd, 8); fx.fill(); }
+    fx.fillStyle = "#b0bec5"; fx.strokeStyle = robot.color; fx.lineWidth = 10;
     fx.beginPath(); fx.roundRect(-hw, -hl, hw * 2, hl * 2, 22); fx.fill(); fx.stroke();
-    fx.fillStyle = "#90a4ae";
-    for (let yy = -hl + 30; yy < hl - 20; yy += 36) { fx.fillRect(-hw + 14, yy, 12, 12); fx.fillRect(hw - 26, yy, 12, 12); }
-    // brain with a face
-    fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-100, -40, 200, 150, 18); fx.fill();
-    fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-84, -26, 168, 110, 10); fx.fill();
-    fx.fillStyle = "#263238"; for (const ex of [-30, 30]) { fx.beginPath(); fx.arc(ex, 12, 10, 0, Math.PI * 2); fx.fill(); }
-    fx.strokeStyle = "#263238"; fx.lineWidth = 8; fx.beginPath(); fx.arc(0, 30, 34, 0.15 * Math.PI, 0.85 * Math.PI); fx.stroke();
-    // bumper
-    fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.beginPath(); fx.roundRect(-hw + 10, -hl - 14, hw * 2 - 20, 14, 6); fx.fill();
-    // arm + claw (higher arm = bigger, with a longer shadow)
-    const lift = r.arm;
-    const reach = 250 + lift * 0.4;
-    fx.save();
-    fx.fillStyle = "rgba(0,0,0,.22)"; fx.fillRect(-18 + lift * 0.5, -(hl + reach - 120) + lift * 0.5, 36, reach - 40);
-    const armShade = 150 + Math.round(lift);
-    fx.fillStyle = `rgb(${armShade - 20},${armShade},${armShade + 10})`; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5;
-    fx.beginPath(); fx.roundRect(-20, -(hl + reach - 120), 40, reach - 40, 8); fx.fill(); fx.stroke();
-    const tipY = -(hl + reach - 120);
-    const open = (1 - r.claw) * 0.9;
-    fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
-    for (const sgn of [-1, 1]) { fx.beginPath(); fx.moveTo(sgn * 18, tipY + 10); fx.lineTo(sgn * (34 + open * 70), tipY - 70); fx.lineTo(sgn * (24 + open * 40), tipY - 120); fx.stroke(); }
-    fx.restore();
+    fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-70, -30, 140, 110, 14); fx.fill();
+    fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-58, -20, 116, 82, 8); fx.fill();
+    if (robot.front.type === "claw") {
+      const reach = 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
+      fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-18, tip, 36, reach - 40, 8); fx.fill(); fx.stroke();
+      fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
+      for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }
+    }
+    if (robot.front.type === "intake") { fx.fillStyle = "#2e7d32"; fx.beginPath(); fx.roundRect(-hw * 0.7, -hl - 60, hw * 1.4, 40, 14); fx.fill(); }
+    if (robot.sensors.some((s) => (s.type === "bumper" || s.type === "limit") && s.mount === "front")) { fx.fillStyle = sim.bumper() ? "#ffb300" : "#546e7a"; fx.fillRect(-hw + 10, -hl - 14, hw * 2 - 20, 12); }
     fx.fillStyle = "#ff7043"; fx.beginPath(); fx.moveTo(0, -hl + 6); fx.lineTo(18, -hl + 34); fx.lineTo(-18, -hl + 34); fx.fill();
     fx.restore();
     if (r.held) drawCube(r.held, 10 + r.arm);
   }
 
-  // ---------------------------------------------------------------- readouts
+  // ---------------------------------------------------------------- devices panel (like the Brain's Devices screen)
   const ro = $("readouts");
-  function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d) : "—"; }
-  function renderReadouts() {
-    const m = (p) => sim.motors[p];
-    const d = sim.distance();
-    const rows = [
-      ["grp", "Drive motors (ports 1 and 10)"],
-      ["Left position", fmt(sim.motorGet(1, "pos")) + "°"], ["Right position", fmt(sim.motorGet(10, "pos")) + "°"],
-      ["Left / right speed", fmt(sim.motorGet(1, "vel")) + "% / " + fmt(sim.motorGet(10, "vel")) + "%"],
-      ["grp", "Arm and claw (ports 8 and 3)"],
-      ["Arm angle", fmt(sim.robot.arm) + "°"], ["Claw", sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"],
-      ["Arm motor temp", fmt(m(8).temp) + "%"],
-      ["grp", "Sensors"],
-      ["Inertial heading (7)", sim.inertialGet("calibrating") ? "calibrating…" : fmt(sim.heading(), 1) + "°"],
-      ["Distance (5)", d >= 9999 ? "nothing in range" : fmt(d) + " mm"],
-      ["Optical (6)", sim.optical("near") ? sim.optical("color").toLowerCase() + ", hue " + sim.optical("hue") : "nothing near"],
-      ["Bumper (A)", sim.bumper() ? "PRESSED" : "not pressed"],
-    ];
-    ro.innerHTML = rows.map(([a, b]) => (a === "grp" ? `<dt class="grp eyebrow">${b}</dt>` : `<dt>${a}</dt><dd>${b}</dd>`)).join("");
+  const fmt = (v, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : "—");
+  function renderDevices() {
+    const map = RB.devices(robot), rows = [];
+    const ports = Object.keys(map).sort((a, b) => (isNaN(a) ? 100 + a.charCodeAt(0) : +a) - (isNaN(b) ? 100 + b.charCodeAt(0) : +b));
+    for (const p of ports) {
+      const d = map[p][0], label = isNaN(p) ? "3-wire " + p : "Port " + p;
+      let what = "", val = "";
+      if (map[p].length > 1) { what = "⚠ " + map[p].length + " devices!"; val = "unplug one"; }
+      else if (d.kind === "radio") { what = "Radio"; val = "linked"; }
+      else if (d.kind === "motor") {
+        const name = d.group === "drive" ? RB.ROLE_NAMES[d.role] : d.group[0].toUpperCase() + d.group.slice(1);
+        what = `${name} motor <span style="color:${{ red: "#e53935", green: "#43a047", blue: "#1e88e5" }[d.cart]}">●</span>`;
+        const m = sim.motors[p]; val = `${fmt(sim.motorGet(+p, "pos"))}° · ${fmt(sim.motorGet(+p, "vel"))}%${m && m.temp > 55 ? " · hot!" : ""}`;
+      } else if (d.kind === "sensor") {
+        what = RB.SENSOR_TYPES[d.type].label + ` (${d.mount})`;
+        if (d.type === "distance") { const v = sim.distance(isNaN(p) ? p : +p); val = v >= 9999 ? "nothing" : fmt(v) + " mm"; }
+        if (d.type === "optical") val = sim.optical("near", +p) ? sim.optical("color", +p).toLowerCase() : "nothing near";
+        if (d.type === "inertial") val = sim.inertialGet("calibrating", +p) ? "calibrating…" : fmt(sim.heading(), 1) + "°";
+        if (d.type === "bumper" || d.type === "limit") val = sim.bumper(p) ? "PRESSED" : "released";
+      }
+      rows.push(`<dt>${label} · ${what}</dt><dd>${val}</dd>`);
+    }
+    if (robot.front.type === "claw") rows.push(`<dt class="grp eyebrow">Arm and claw</dt>`, `<dt>Arm angle</dt><dd>${fmt(sim.robot.arm)}°</dd>`,
+      `<dt>Claw</dt><dd>${sim.robot.held ? "holding " + sim.robot.held.color.toLowerCase() : sim.robot.claw > 0.7 ? "closed" : sim.robot.claw < 0.35 ? "open" : "half open"}</dd>`);
+    if (robot.front.type === "intake") rows.push(`<dt class="grp eyebrow">Intake</dt>`, `<dt>Cubes inside</dt><dd>${sim.robot.stored.length} / 2</dd>`);
+    ro.innerHTML = rows.join("");
     const sc = sim.score();
     $("score").hidden = !sc;
     if (sc) $("score").textContent = `Score ${sc.total} · base ${sc.base} · color ${sc.color} · auton bonus ${sc.auton} · ${sc.parked ? "parked" : "not parked"}`;
   }
 
   // ---------------------------------------------------------------- main loop
-  let last = performance.now(), roTimer = 0, toastTimer = null;
+  let last = performance.now(), tick = 0, toastTimer = null;
   function toast(t) { $("toast").textContent = t; const p = $("toast").parentElement; p.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => p.classList.remove("show"), 1600); }
   function frame(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -2177,12 +3145,14 @@ pre_autonomous()
     rt.tick();
     for (const e of sim.events) {
       if (e.type === "hint") out("Hint: " + e.data + "\n", "hint");
-      if (e.type === "grab") toast("Grabbed a " + e.data.toLowerCase() + " cube");
-      if (e.type === "drop") toast("Dropped the " + e.data.toLowerCase() + " cube");
+      if (e.type === "warn") out("Warning: " + e.data + "\n", "hint");
+      if (e.type === "grab") toast("Got a " + e.data.toLowerCase() + " cube");
+      if (e.type === "drop") toast("Let go of the " + e.data.toLowerCase() + " cube");
     }
     sim.events = [];
-    drawField();
-    roTimer += 1; if (roTimer % 6 === 0) renderReadouts();
+    if (view === "2d" || !v3d) draw2D();
+    else v3d.update(sim, { trail: $("optTrail").checked, beam: $("optBeam").checked, follow: $("optFollow").checked });
+    if (++tick % 6 === 0) renderDevices();
     requestAnimationFrame(frame);
   }
 
@@ -2190,11 +3160,12 @@ pre_autonomous()
   sim.realism = store.get("realism", true); $("realism").checked = sim.realism;
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
-  if (!store.get("code", null)) setScenario("open");
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
+  renderRobotList(); renderBuilder(); renderKeys(); setView(view);
   showTab(store.get("tab", "code"));
   if (!window.Sk) out("Python couldn't load (Skulpt didn't download). Check your internet connection and reload the page.\n", "error");
-  else out("Welcome! Pick an example from the lessons, or write your own program, then press Run (⌘/Ctrl + Enter).\n", "info");
+  else out(`Welcome! You're using "${robot.name}". Build your own robot in the Robot tab, pick an example, or write a program, then press Run (⌘/Ctrl + Enter).\n`, "info");
+  if (!v3d) out("3D isn't available in this browser, so you're seeing the 2D map.\n", "info");
   requestAnimationFrame(frame);
 })();
 

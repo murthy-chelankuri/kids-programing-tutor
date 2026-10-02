@@ -14,7 +14,7 @@ controller_1 = Controller(PRIMARY)
 # --------------------------------------------
 `;
   const EXAMPLES = [
-    { id: "hello", title: "Hello, Rover! (Brain screen)", lesson: 9, scenario: "open", code: `from vex import *
+    { id: "hello", title: "Hello, Rover! (Brain screen)", lesson: 9, scenario: "open", robot: "preset-rover", code: `from vex import *
 
 brain = Brain()
 
@@ -36,7 +36,7 @@ for i in range(5):
     brain.screen.print("Blink", i + 1)
     wait(1, SECONDS)
 ` },
-    { id: "square", title: "Drive a square", lesson: 10, scenario: "open", code: CONFIG + `
+    { id: "square", title: "Drive a square", lesson: 10, scenario: "open", robot: "preset-rover", code: CONFIG + `
 drivetrain.set_drive_velocity(50, PERCENT)
 drivetrain.set_turn_velocity(30, PERCENT)
 
@@ -46,7 +46,7 @@ for side in range(4):
 
 brain.screen.print("I made it! Am I back at the start?")
 ` },
-    { id: "pickup", title: "Pick up and move a cube", lesson: 11, scenario: "pickup", code: CONFIG + `
+    { id: "pickup", title: "Pick up and move a cube", lesson: 11, scenario: "pickup", robot: "preset-rover", code: CONFIG + `
 ARM_RATIO = 7
 
 def arm_to(arm_degrees):
@@ -79,7 +79,7 @@ drivetrain.drive_for(REVERSE, 150, MM)    # back away
 
 brain.screen.print("Delivery complete!")
 ` },
-    { id: "driver", title: "Driver control (arcade)", lesson: 12, scenario: "open", code: CONFIG + `
+    { id: "driver", title: "Driver control (arcade)", lesson: 12, scenario: "open", robot: "preset-rover", code: CONFIG + `
 def deadband(value, limit=5):
     if abs(value) < limit:
         return 0
@@ -113,7 +113,36 @@ while True:
 
     wait(20, MSEC)
 ` },
-    { id: "vacuum", title: "Robot vacuum (bumper)", lesson: 13, scenario: "maze", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "bumper_a = Bumper(brain.three_wire_port.a)\n") + `
+    { id: "mecanum", title: "Mecanum drive (sideways!)", lesson: 12, scenario: "open", robot: "preset-mecanum", code: `from vex import *
+
+brain = Brain()
+
+# ---------- Robot configuration: "Mecanum explorer" ----------
+front_left = Motor(Ports.PORT1, GearSetting.RATIO_18_1, False)
+front_right = Motor(Ports.PORT10, GearSetting.RATIO_18_1, True)
+back_left = Motor(Ports.PORT11, GearSetting.RATIO_18_1, False)
+back_right = Motor(Ports.PORT20, GearSetting.RATIO_18_1, True)
+controller_1 = Controller(PRIMARY)
+# ---------- end of robot configuration ----------
+
+def drive(forward, strafe, turn):
+    front_left.spin(FORWARD, forward + strafe + turn, PERCENT)
+    front_right.spin(FORWARD, forward - strafe - turn, PERCENT)
+    back_left.spin(FORWARD, forward - strafe + turn, PERCENT)
+    back_right.spin(FORWARD, forward + strafe - turn, PERCENT)
+
+# A little dance: forward, slide right, back, slide left
+for forward, strafe in [(50, 0), (0, 50), (-50, 0), (0, -50)]:
+    drive(forward, strafe, 0)
+    wait(1.5, SECONDS)
+drive(0, 0, 0)
+
+brain.screen.print("Now drive me! Left stick slides, right stick turns.")
+while True:
+    drive(controller_1.axis3.position(), controller_1.axis4.position(), controller_1.axis1.position())
+    wait(20, MSEC)
+` },
+    { id: "vacuum", title: "Robot vacuum (bumper)", lesson: 13, scenario: "maze", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "bumper_a = Bumper(brain.three_wire_port.a)\n") + `
 drivetrain.set_drive_velocity(40, PERCENT)
 
 for attempt in range(6):
@@ -128,7 +157,7 @@ for attempt in range(6):
     drivetrain.drive_for(REVERSE, 150, MM)
     drivetrain.turn_for(RIGHT, 120, DEGREES)
 ` },
-    { id: "wall", title: "Stop before the wall", lesson: 13, scenario: "wall", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
+    { id: "wall", title: "Stop before the wall", lesson: 13, scenario: "wall", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
 drivetrain.set_drive_velocity(50, PERCENT)
 
 drivetrain.drive(FORWARD)
@@ -138,7 +167,7 @@ drivetrain.stop()
 
 brain.screen.print("Stopped at", distance_5.object_distance(MM), "mm")
 ` },
-    { id: "sorter", title: "Color sorter", lesson: 13, scenario: "sorter", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "optical_6 = Optical(Ports.PORT6)\n") + `
+    { id: "sorter", title: "Color sorter", lesson: 13, scenario: "sorter", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "optical_6 = Optical(Ports.PORT6)\n") + `
 claw_motor.set_timeout(1, SECONDS)
 claw_motor.set_stopping(HOLD)
 optical_6.set_light(LedStateType.ON)
@@ -163,7 +192,7 @@ else:
 drivetrain.drive_for(FORWARD, 900, MM)
 claw_motor.spin_for(REVERSE, 90, DEGREES)   # let go
 ` },
-    { id: "smartsquare", title: "Perfect square (Inertial + SmartDrive)", lesson: 14, scenario: "open", code: `from vex import *
+    { id: "smartsquare", title: "Perfect square (Inertial + SmartDrive)", lesson: 14, scenario: "open", robot: "preset-rover", code: `from vex import *
 
 brain = Brain()
 
@@ -192,7 +221,7 @@ for heading in [90, 180, 270, 0]:
 brain.screen.new_line()
 brain.screen.print("Heading:", inertial_7.heading(DEGREES))
 ` },
-    { id: "pstop", title: "Smooth stop (P-controller)", lesson: 15, scenario: "wall", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
+    { id: "pstop", title: "Smooth stop (P-controller)", lesson: 15, scenario: "wall", robot: "preset-rover", code: CONFIG.replace("controller_1 = Controller(PRIMARY)\n", "distance_5 = Distance(Ports.PORT5)\n") + `
 TARGET = 200    # mm from the wall
 KP = 0.3        # tune me! Try 0.1, 0.3, 0.6, 1.5
 MAX_SPEED = 60  # percent
@@ -213,7 +242,7 @@ left_motor.stop()
 right_motor.stop()
 brain.screen.print("Parked perfectly!")
 ` },
-    { id: "events", title: "Claw toggle + dashboard thread", lesson: 15, scenario: "pickup", code: CONFIG + `
+    { id: "events", title: "Claw toggle + dashboard thread", lesson: 15, scenario: "pickup", robot: "preset-rover", code: CONFIG + `
 claw_closed = False
 
 def toggle_claw():
@@ -248,7 +277,7 @@ while True:
     right_motor.spin(FORWARD, forward - turn, PERCENT)
     wait(20, MSEC)
 ` },
-    { id: "competition", title: "Competition template (Rover Rescue)", lesson: 17, scenario: "rescue", code: `from vex import *
+    { id: "competition", title: "Competition template (Rover Rescue)", lesson: 17, scenario: "rescue", robot: "preset-rover", code: `from vex import *
 
 brain = Brain()
 

@@ -42,10 +42,14 @@ sensors, driver control, competitions, and safety.
 
 ## 🤖 No Robot? Try the Simulator
 
-The **[Rover Simulator](simulator/)** lets you run the lessons' Python
-programs on a virtual VEX field and drive Rover with an on-screen V5
-Controller, on a Mac or iPad. It includes examples from Lessons 9–17
-and the Rover Rescue capstone game.
+The **[Rover Simulator](simulator/)** lets you **design your own robot**
+(drivetrain, wheels, gears, arm or intake, sensors, and which port each
+one plugs into), see it in **3D**, and program it with the same Python as
+the lessons, on a Mac or iPad. Drive it with an on-screen V5 Controller,
+save and share your robots, and try the examples from Lessons 9–17 and
+the Rover Rescue capstone game.
+
+**Open it:** https://murthy-chelankuri.github.io/kids-programing-tutor/kids-vex-v5-curriculum/simulator/
 
 ## 📘 Prefer Paper? Get the Book
 

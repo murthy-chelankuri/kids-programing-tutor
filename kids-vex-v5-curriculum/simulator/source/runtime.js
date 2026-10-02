@@ -164,6 +164,32 @@ class MotorGroup:
         return True
     def position(self, units=DEGREES):
         return self.motors[0].position(units)
+    def set_position(self, v, units=DEGREES):
+        for m in self.motors:
+            m.set_position(v, units)
+    def set_timeout(self, t, units=SECONDS):
+        for m in self.motors:
+            m.set_timeout(t, units)
+    def set_max_torque(self, v, units=PERCENT):
+        for m in self.motors:
+            m.set_max_torque(v, units)
+    def spin_to_position(self, pos, units=DEGREES, velocity=None, units_v=PERCENT, wait=True):
+        for m in self.motors:
+            m.spin_to_position(pos, units, velocity, units_v, False)
+        if wait:
+            return _sim.wait_motors([m.port for m in self.motors], None)
+        return True
+    def velocity(self, units=PERCENT):
+        return self.motors[0].velocity(units)
+    def is_done(self):
+        for m in self.motors:
+            if not m.is_done():
+                return False
+        return True
+    def is_spinning(self):
+        return not self.is_done()
+    def count(self):
+        return len(self.motors)
 
 class DriveTrain:
     def __init__(self, left, right, wheel_travel=300, track_width=320, wheel_base=320, units=MM, external_gear_ratio=1.0):
@@ -298,14 +324,15 @@ class SmartDrive(DriveTrain):
 class Inertial:
     def __init__(self, port=None):
         self.port = port
+        _sim.sensor_setup("inertial", port)
     def calibrate(self):
         _sim.inertial("calibrate", 0)
     def is_calibrating(self):
-        return _sim.inertial_get("calibrating")
+        return _sim.inertial_get("calibrating", self.port)
     def heading(self, units=DEGREES):
-        return _sim.inertial_get("heading")
+        return _sim.inertial_get("heading", self.port)
     def rotation(self, units=DEGREES):
-        return _sim.inertial_get("rotation")
+        return _sim.inertial_get("rotation", self.port)
     def set_heading(self, v, units=DEGREES):
         _sim.inertial("set_heading", v)
     def set_rotation(self, v, units=DEGREES):
@@ -322,6 +349,7 @@ Gyro = Inertial
 class Distance:
     def __init__(self, port):
         self.port = port
+        _sim.sensor_setup("distance", port)
     def object_distance(self, units=MM):
         d = _sim.sensor("distance", self.port)
         if d >= 9999:
@@ -341,6 +369,7 @@ class Distance:
 class Optical:
     def __init__(self, port):
         self.port = port
+        _sim.sensor_setup("optical", port)
     def set_light(self, state):
         pass
     def set_light_power(self, value, units=PERCENT):
@@ -361,6 +390,7 @@ class Optical:
 class Bumper:
     def __init__(self, port):
         self.port = port
+        _sim.sensor_setup("bumper", port)
     def pressing(self):
         return _sim.sensor("bumper", self.port)
     def pressed(self, callback):
@@ -368,7 +398,10 @@ class Bumper:
     def released(self, callback):
         _sim.on("bumper_up", self.port, callback)
 
-Limit = Bumper
+class Limit(Bumper):
+    def __init__(self, port):
+        self.port = port
+        _sim.sensor_setup("limit", port)
 
 class _ThreeWire:
     a = "A"; b = "B"; c = "C"; d = "D"; e = "E"; f = "F"; g = "G"; h = "H"
@@ -554,7 +587,8 @@ class Competition:
         mod.wait_motors = f(function (ports, timeout) { return R.waitSusp(js(ports), js(timeout)); });
         mod.sensor = f(function (kind, port) { return pyval(R.sensor(js(kind), js(port))); });
         mod.inertial = f(function (cmd, v) { R.sim.inertialCmd(js(cmd), js(v)); return Sk.builtin.none.none$; });
-        mod.inertial_get = f(function (what) { return pyval(R.sim.inertialGet(js(what))); });
+        mod.inertial_get = f(function (what, port) { var p = port === undefined ? null : js(port); return pyval(R.sim.inertialGet(js(what), p)); });
+        mod.sensor_setup = f(function (type, port) { R.sim.sensorSetup(js(type), js(port)); return Sk.builtin.none.none$; });
         mod.ctrl = f(function (kind, key) { var k = js(kind), n = js(key); return pyval(k === "axis" ? Math.round(R.ctrl.axis[n] || 0) : !!R.ctrl.button[n]); });
         mod.ctrl_screen = f(function (op, a, b) { R.hooks.ctrlScreen(js(op), js(a), js(b)); return Sk.builtin.none.none$; });
         mod.screen = f(function (op, args) { R.hooks.screenOp(js(op), js(args)); return Sk.builtin.none.none$; });
@@ -584,12 +618,12 @@ class Competition:
     }
     sensor(kind, port) {
       const s = this.sim;
-      if (kind === "distance") return s.distance();
-      if (kind === "optical_color") return s.optical("color");
-      if (kind === "optical_hue") return s.optical("hue");
-      if (kind === "optical_brightness") return s.optical("brightness");
-      if (kind === "optical_near") return s.optical("near");
-      if (kind === "bumper") return s.bumper();
+      if (kind === "distance") return s.distance(port);
+      if (kind === "optical_color") return s.optical("color", port);
+      if (kind === "optical_hue") return s.optical("hue", port);
+      if (kind === "optical_brightness") return s.optical("brightness", port);
+      if (kind === "optical_near") return s.optical("near", port);
+      if (kind === "bumper") return s.bumper(port);
       return 0;
     }
     configure() {
@@ -638,6 +672,7 @@ class Competition:
       this.running = true;
       this.mainDone = false;
       this.handlers = [];
+      this.prevSensor = {};
       this.compFns = null;
       this.sim.phase = null;
       this.configure();
@@ -704,13 +739,17 @@ class Competition:
         if (!now && was) fire("button_up", n);
       }
       this.prevButtons = { ...this.ctrl.button };
-      const b = this.sim.bumper();
-      if (b && !this.prevBumper) fire("bumper");
-      if (!b && this.prevBumper) fire("bumper_up");
-      this.prevBumper = b;
-      const o = this.sim.optical("near");
-      if (o && !this.prevOptical) fire("optical");
-      this.prevOptical = o;
+      this.prevSensor = this.prevSensor || {};
+      for (const h of this.handlers) {
+        let now;
+        if (h.kind === "bumper" || h.kind === "bumper_up") now = this.sim.bumper(h.key);
+        else if (h.kind === "optical") now = this.sim.optical("near", h.key);
+        else continue;
+        const k = h.kind + ":" + h.key, was = !!this.prevSensor[k];
+        if ((h.kind === "bumper" || h.kind === "optical") && now && !was) this.spawn(h.fn, h.kind);
+        if (h.kind === "bumper_up" && !now && was) this.spawn(h.fn, h.kind);
+        this.prevSensor[k] = now;
+      }
     }
     screenPress(x, y, down) {
       this.screenState = { pressing: down, x: Math.round(x), y: Math.round(y) };

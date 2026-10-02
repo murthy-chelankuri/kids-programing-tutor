@@ -1,7 +1,23 @@
 # 🤖 Rover Simulator
 
-Practice the course's Python code **without a real robot**. The Rover
-Simulator is a web page with:
+Design your own VEX V5 robot and practice the course's Python code
+**without a real robot**. The Rover Simulator is a web page with:
+
+- **A Robot tab** where you build your own robot: pick a 2-, 4- or
+  6-motor tank drive or a mecanum drive, wheel size and type
+  (omni, traction, mecanum), gear ratio, gear cartridges, an arm with a
+  claw or intake rollers, and sensors (Distance, Optical, Inertial,
+  Bumper, Limit) with where they're mounted. **You plug every device into
+  a port yourself.** It shows top speed, pushing power, whether the arm
+  can lift a cube, motor watts (88 W limit), size (18" box), and wiring
+  problems, and it writes the matching **VEXcode configuration code**
+- **Real-robot rules.** Your code has to match your wiring, just like a
+  real V5: a wrong port does nothing (with a warning), a missing
+  `reversed=True` makes the robot spin, a wrong gear cartridge in code
+  makes distances wrong, and an arm geared too weakly can't lift
+- **Saved robots.** Robots are saved in your browser, and you can
+  **export/import robot files** to keep them or share them
+- **A 3D view** of your robot on the field (orbit, chase cam, or a 2D map)
 
 - **A code editor** that runs VEXcode V5-style Python, with the same
   commands as the lessons (`drivetrain.drive_for(...)`, `turn_for`,
@@ -23,7 +39,7 @@ Open **[index.html](index.html)** in Safari or Chrome on a Mac or iPad
 [Skulpt](https://skulpt.org) Python interpreter). Your code is saved in
 that browser.
 
-## Rover's wiring (same as the course)
+## Rover's wiring (the course robot, and the "Rover" preset)
 
 | Port | Device | Port | Device |
 |------|--------|------|--------|
@@ -40,11 +56,16 @@ that browser.
   crooked, like a real robot. That's why the `DriveTrain` square in
   Lesson 10 isn't perfect, and the `SmartDrive` + Inertial square in
   Lesson 14 is much better. Turn it off for a perfect robot.
+- Presets to start from: **Rover** (the course robot), **Speedbot**
+  (4 motors, geared fast, with an intake), **Mecanum explorer** (drives
+  sideways), and **Pusher** (6 traction wheels). Editing a preset makes
+  your own copy.
 - Not supported: Vision, GPS, and Rotation sensors, and C++/PROS.
 
 ## For developers
 
-`source/` holds the parts: `sim_core.js` (field, physics, sensors),
+`source/` holds the parts: `robots.js` (robot designs, checks, config
+code), `sim_core.js` (field, physics, sensors), `view3d.js` (3D view),
 `runtime.js` (the `vex` Python module and Skulpt glue), `examples.js`,
 `ui.js`, and `page.html`. Run `python3 source/build.py` to rebuild
 `index.html`, and `node source/test_sim.js` (with `skulpt.min.js` and
