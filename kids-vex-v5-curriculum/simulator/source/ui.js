@@ -182,8 +182,8 @@
   $("driveReset").addEventListener("click", () => { resetField(); $("driveBtn").textContent = "Start driving"; rt._driving = false; });
   function renderKeys() {
     let rows;
-    if (robot.drive.type === "mecanum") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Left stick left/right", "Slide sideways", "A D"], ["Right stick left/right", "Turn", "← →"]];
-    else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]];
+    if (robot.drive.type === "mecanum") rows = [["Left stick up/down", "Drive forward / back", "↑ ↓"], ["Left stick left/right", "Slide sideways", "A D"], ["Right stick left/right", "Turn", "← →"]];
+    else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "↑ ↓"], ["Right stick left/right", "Turn", "← →"]];
     else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
     if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
     if (robot.front.type === "intake") rows.push(["L1 / L2", "Intake in / out", "Q Z"]);
@@ -470,8 +470,13 @@
   }
   function updateController() {
     const k = input.keys, gp = readGamepad();
-    const key = { 3: (k.has("KeyW") ? 100 : 0) - (k.has("KeyS") ? 100 : 0), 4: (k.has("KeyD") ? 100 : 0) - (k.has("KeyA") ? 100 : 0),
-                  2: (k.has("ArrowUp") ? 100 : 0) - (k.has("ArrowDown") ? 100 : 0), 1: (k.has("ArrowRight") ? 100 : 0) - (k.has("ArrowLeft") ? 100 : 0) };
+    const pm = (pos, neg) => (k.has(pos) ? 100 : 0) - (k.has(neg) ? 100 : 0);
+    const tank = driveMode === "tank" && robot.drive.type !== "mecanum" && rt._driving;
+    // arrows drive: up/down = forward/back (axis 3), left/right = turn (axis 1); W/S also drive, A/D slide (axis 4).
+    // In tank mode: W/S = left side (axis 3), up/down = right side (axis 2).
+    const key = tank
+      ? { 3: pm("KeyW", "KeyS"), 2: pm("ArrowUp", "ArrowDown"), 1: pm("ArrowRight", "ArrowLeft"), 4: pm("KeyD", "KeyA") }
+      : { 3: Math.max(-100, Math.min(100, pm("ArrowUp", "ArrowDown") + pm("KeyW", "KeyS"))), 1: pm("ArrowRight", "ArrowLeft"), 4: pm("KeyD", "KeyA"), 2: 0 };
     for (const a of [1, 2, 3, 4]) rt.ctrl.axis[a] = Math.max(-100, Math.min(100, input.touch[a] + key[a] + (gp ? gp.axis[a] : 0)));
     for (const n of ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]) {
       const kb = Object.entries(KEYMAP).some(([c, name]) => name === n && k.has(c));

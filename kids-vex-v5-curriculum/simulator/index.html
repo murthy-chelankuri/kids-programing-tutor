@@ -272,7 +272,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
         <tr><td>Port 7</td><td>Inertial Sensor</td><td>3-wire A</td><td>Bumper Switch (front)</td></tr>
       </tbody></table>
       <h3>Driving with a keyboard or game controller</h3>
-      <p>Click the field or controller first so the keys go to Rover, not the code. <kbd>W</kbd><kbd>S</kbd> left stick up/down (axis 3), <kbd>A</kbd><kbd>D</kbd> left stick sideways (axis 4), <kbd>↑</kbd><kbd>↓</kbd> right stick up/down (axis 2), <kbd>←</kbd><kbd>→</kbd> right stick sideways (axis 1), <kbd>Q</kbd> L1, <kbd>Z</kbd> L2, <kbd>E</kbd> R1, <kbd>C</kbd> R2, <kbd>I</kbd><kbd>J</kbd><kbd>L</kbd><kbd>K</kbd> X Y A B. A Bluetooth game controller (Xbox, PlayStation, or MFi) paired with your iPad or Mac works too.</p>
+      <p>Click the field or controller first so the keys go to Rover, not the code. <kbd>↑</kbd><kbd>↓</kbd> drive forward/back (left stick, axis 3; <kbd>W</kbd><kbd>S</kbd> work too), <kbd>←</kbd><kbd>→</kbd> turn (right stick sideways, axis 1), <kbd>A</kbd><kbd>D</kbd> slide sideways on mecanum (axis 4). In tank mode: <kbd>W</kbd><kbd>S</kbd> left side, <kbd>↑</kbd><kbd>↓</kbd> right side. <kbd>Q</kbd> L1, <kbd>Z</kbd> L2, <kbd>E</kbd> R1, <kbd>C</kbd> R2, <kbd>I</kbd><kbd>J</kbd><kbd>L</kbd><kbd>K</kbd> X Y A B. A Bluetooth game controller (Xbox, PlayStation, or MFi) paired with your iPad or Mac works too.</p>
       <h3>Not supported</h3>
       <p>Vision, GPS and Rotation sensors, PROS/C++, and pixel-perfect physics. Your code is saved in this browser only.</p>
     </div>
@@ -3264,8 +3264,8 @@ pre_autonomous()
   $("driveReset").addEventListener("click", () => { resetField(); $("driveBtn").textContent = "Start driving"; rt._driving = false; });
   function renderKeys() {
     let rows;
-    if (robot.drive.type === "mecanum") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Left stick left/right", "Slide sideways", "A D"], ["Right stick left/right", "Turn", "← →"]];
-    else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "W S"], ["Right stick left/right", "Turn", "← →"]];
+    if (robot.drive.type === "mecanum") rows = [["Left stick up/down", "Drive forward / back", "↑ ↓"], ["Left stick left/right", "Slide sideways", "A D"], ["Right stick left/right", "Turn", "← →"]];
+    else if (driveMode === "arcade") rows = [["Left stick up/down", "Drive forward / back", "↑ ↓"], ["Right stick left/right", "Turn", "← →"]];
     else rows = [["Left stick up/down", "Left side", "W S"], ["Right stick up/down", "Right side", "↑ ↓"]];
     if (robot.front.type === "claw") rows.push(["R1 / R2", "Arm up / down", "E C"], ["L1 / L2", "Claw close / open", "Q Z"]);
     if (robot.front.type === "intake") rows.push(["L1 / L2", "Intake in / out", "Q Z"]);
@@ -3552,8 +3552,13 @@ pre_autonomous()
   }
   function updateController() {
     const k = input.keys, gp = readGamepad();
-    const key = { 3: (k.has("KeyW") ? 100 : 0) - (k.has("KeyS") ? 100 : 0), 4: (k.has("KeyD") ? 100 : 0) - (k.has("KeyA") ? 100 : 0),
-                  2: (k.has("ArrowUp") ? 100 : 0) - (k.has("ArrowDown") ? 100 : 0), 1: (k.has("ArrowRight") ? 100 : 0) - (k.has("ArrowLeft") ? 100 : 0) };
+    const pm = (pos, neg) => (k.has(pos) ? 100 : 0) - (k.has(neg) ? 100 : 0);
+    const tank = driveMode === "tank" && robot.drive.type !== "mecanum" && rt._driving;
+    // arrows drive: up/down = forward/back (axis 3), left/right = turn (axis 1); W/S also drive, A/D slide (axis 4).
+    // In tank mode: W/S = left side (axis 3), up/down = right side (axis 2).
+    const key = tank
+      ? { 3: pm("KeyW", "KeyS"), 2: pm("ArrowUp", "ArrowDown"), 1: pm("ArrowRight", "ArrowLeft"), 4: pm("KeyD", "KeyA") }
+      : { 3: Math.max(-100, Math.min(100, pm("ArrowUp", "ArrowDown") + pm("KeyW", "KeyS"))), 1: pm("ArrowRight", "ArrowLeft"), 4: pm("KeyD", "KeyA"), 2: 0 };
     for (const a of [1, 2, 3, 4]) rt.ctrl.axis[a] = Math.max(-100, Math.min(100, input.touch[a] + key[a] + (gp ? gp.axis[a] : 0)));
     for (const n of ["L1", "L2", "R1", "R2", "Up", "Down", "Left", "Right", "X", "Y", "A", "B"]) {
       const kb = Object.entries(KEYMAP).some(([c, name]) => name === n && k.has(c));
