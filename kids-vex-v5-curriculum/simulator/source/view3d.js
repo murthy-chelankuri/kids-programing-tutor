@@ -148,10 +148,10 @@
     const gearGeos = {};
     const gearRed = mat(0xd32f2f, { roughness: 0.5 }), gearHub = mat(0x8e1b1b, { roughness: 0.6 });
     function gearMesh(teeth, thick = 0.012) {
-      const r = teeth * 0.00066;                       // VEX gears: about 1.32 mm of radius per tooth (84T is about 5.5 cm)
+      const r = teeth * 0.000529;                      // VEX gears: pitch diameter = teeth / 24 inch (60T = 2.5", 84T = 3.5")
       const key = teeth + ":" + thick;
       if (!gearGeos[key]) {
-        const sh = new THREE.Shape(), n = teeth * 2, ro = r, ri = r - 0.0035;
+        const sh = new THREE.Shape(), n = teeth * 2, ro = r + 0.001, ri = r - 0.0013;
         for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, rr = i % 2 ? ri : ro; i ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(rr, 0); }
         const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false, curveSegments: 1 });
         g.translate(0, 0, -thick / 2); g.rotateY(Math.PI / 2);
@@ -182,42 +182,43 @@
       const metal = mat(0xb0bec5, { metalness: 0.35, roughness: 0.45 });
       const accent = mat(cfg.color || "#1e88e5", { roughness: 0.55 });
       // side rails (C-channel) and cross bars
-      for (const sx of [-1, 1]) { const rail = box(0.028, 0.05, hl * 2, metal); rail.position.set(sx * (hw - 0.014), deck, 0); robot.add(rail); }
+      const ends = cfg.drive.type === "tank6" && cfg.drive.layout === "ends";   // wheels front + back, gear train in between
+      if (!ends) for (const sx of [-1, 1]) { const rail = box(0.028, 0.05, hl * 2, metal); rail.position.set(sx * (hw - 0.014), deck, 0); robot.add(rail); }
       for (const sz of [-1, 1]) { const bar = box(hw * 2, 0.026, 0.028, accent); bar.position.set(0, deck, sz * (hl - 0.014)); robot.add(bar); }
       const plate = box(hw * 1.6, 0.006, hl * 1.2, metal); plate.position.set(0, deck - 0.01, 0.02); robot.add(plate);
       // wheels + drive motors
       const zFront = -(hl - wr - 0.015), zBack = hl - wr - 0.015;
       const motors = cfg.drive.motors;
       let wheelSpots;
-      const ends = cfg.drive.type === "tank6" && cfg.drive.layout === "ends";   // wheels front + back, gears in between
       if (ends) wheelSpots = [["L", zFront], ["L", zBack], ["R", zFront], ["R", zBack]];
       else if (cfg.drive.type === "tank6") wheelSpots = [["L", zFront], ["L", 0], ["L", zBack], ["R", zFront], ["R", 0], ["R", zBack]];
       else wheelSpots = [["L", zFront], ["L", zBack], ["R", zFront], ["R", zBack]];
       for (const [s, z] of wheelSpots) {
-        const w = wheelMesh(wd, cfg.drive.wheelKind); w.position.set((s === "L" ? -1 : 1) * (hw + 0.025), wr, z); robot.add(w);
+        const w = wheelMesh(wd, cfg.drive.wheelKind); w.position.set((s === "L" ? -1 : 1) * (ends ? hw - 0.03 : hw + 0.025), wr, z); robot.add(w);
         (s === "L" ? parts.wheelsL : parts.wheelsR).push(w);
       }
       if (ends) {
-        // a row of red gears along each side, meshing from the front wheel to the back wheel
-        const gz = [], span = zBack - zFront, n = 4, step = span / n;
-        for (let i = 1; i < n; i++) gz.push(zFront + i * step);
-        const teeth = Math.max(36, Math.min(84, Math.round((step / 2) / 0.00066)));
+        // like the real robot: each side is a box of two C-channels with the wheels inside it, and one row of
+        // meshing red gears: wheel gear, 3 motor gears, wheel gear (the wheel gears sit just inboard of the wheels)
+        const step = (zBack - zFront) / 4;
+        const teeth = Math.max(36, Math.min(84, Math.round((step / 2) / 0.000529 / 12) * 12));
+        const gx = hw - 0.058, shaftM = mat(0x9e9e9e, { metalness: 0.6, roughness: 0.35 });
+        parts.gearZ = [1, 2, 3].map((i) => zFront + i * step);
         for (const s of [-1, 1]) {
-          const inner = box(0.028, 0.05, hl * 2, metal); inner.position.set(s * (hw - 0.07), deck, 0); robot.add(inner);
-          const wg = [zFront, zBack].map((z) => { const g = gearMesh(teeth); g.position.set(s * (hw - 0.045), wr, z); robot.add(g); return g; });
-          gz.forEach((z, i) => {
-            const g = gearMesh(teeth); g.position.set(s * (hw - 0.045), wr, z); g.rotation.x = i % 2 ? 0 : Math.PI / teeth; robot.add(g);
-            parts.driveGears.push([g, s < 0 ? "L" : "R", i % 2 ? 1 : -1, wr / g.userData.r]);
-          });
-          wg.forEach((g) => parts.driveGears.push([g, s < 0 ? "L" : "R", 1, wr / g.userData.r]));
+          for (const x of [hw + 0.008, hw - 0.075]) { const rail = box(0.022, 0.05, hl * 2, metal); rail.position.set(s * x, wr + 0.005, 0); robot.add(rail); }
+          for (let j = 0; j <= 4; j++) {
+            const g = gearMesh(teeth, 0.009); g.position.set(s * gx, wr, zFront + j * step); robot.add(g);
+            parts.driveGears.push([g, s < 0 ? "L" : "R", j % 2 ? -1 : 1, j % 2 ? Math.PI / teeth : 0]);
+            const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 8), shaftM); sh.rotation.z = Math.PI / 2;
+            sh.position.set(s * (hw - 0.05), wr, zFront + j * step); robot.add(sh);
+          }
         }
-        parts.gearZ = gz;
       }
       const motorZ = (m) => {
-        if (ends) { const i = /F$|^F/.test(m.role) ? 0 : /M$/.test(m.role) ? 1 : 2; return parts.gearZ[i]; } const r = m.role; if (r === "L" || r === "R") return zBack; if (/F$|^F/.test(r)) return zFront; if (/M$/.test(r)) return 0; return zBack; };
+        if (ends) { const i = /F$|^F/.test(m.role) ? 0 : /M$/.test(m.role) ? 1 : 2; return parts.gearZ[i]; }   /* a motor behind each middle gear */ const r = m.role; if (r === "L" || r === "R") return zBack; if (/F$|^F/.test(r)) return zFront; if (/M$/.test(r)) return 0; return zBack; };
       for (const m of motors) {
         const mm = motorMesh(m.cart), s = RB.side(m.role) === "L" ? -1 : 1;
-        mm.position.set(s * (hw - (ends ? 0.105 : 0.065)), ends ? wr : deck + 0.005, motorZ(m)); if (ends) mm.rotation.z = Math.PI / 2; if (s > 0) mm.rotation.y = Math.PI; robot.add(mm);
+        mm.position.set(s * (hw - (ends ? 0.11 : 0.065)), ends ? wr : deck + 0.005, motorZ(m)); if (ends) mm.rotation.z = Math.PI / 2; if (s > 0) mm.rotation.y = Math.PI; robot.add(mm);
       }
       // brain (with Rover's face), battery, radio
       const brain = box(0.13, 0.03, 0.1, mat(0x263238, { roughness: 0.4 })); brain.position.set(0, deck + 0.03, 0.03); robot.add(brain);
@@ -369,7 +370,7 @@
       robot.rotation.y = -(r.h * Math.PI) / 180;
       for (const w of parts.wheelsL) w.rotation.x = (-r.wheelL * Math.PI) / 180;
       for (const w of parts.wheelsR) w.rotation.x = (-r.wheelR * Math.PI) / 180;
-      for (const [g, sd, sign, k] of parts.driveGears) g.rotation.x = (-(sd === "L" ? r.wheelL : r.wheelR) * Math.PI) / 180 * sign * k;
+      for (const [g, sd, sign, off] of parts.driveGears) g.rotation.x = (-(sd === "L" ? r.wheelL : r.wheelR) * Math.PI) / 180 * sign + off;   // same-size gears: neighbours turn the opposite way
       for (const rl of parts.rollers) rl.rotation.x = (r.intakeSpin * Math.PI) / 180 * 0.4;
       if (parts.pivot) {
         parts.pivot.rotation.x = parts.lowAngle + (r.arm / 100) * (Math.PI / 2 - parts.lowAngle) * 0.95;

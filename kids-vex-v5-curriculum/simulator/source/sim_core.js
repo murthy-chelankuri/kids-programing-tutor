@@ -617,6 +617,7 @@
           const m = ms.find((x) => x.stallTime > 1.2), g = m.dev && m.dev.group;
           this.emit("hint", g === "claw" ? "The claw motor is stalled: it's squeezing something and can't reach its target. Use claw_motor.set_timeout(1, SECONDS) so your program doesn't wait forever."
             : g === "arm" ? "The arm motor is stalled: it's at the end of its travel or too weak for the load. Try a smaller target, a stronger gear ratio, or set_timeout()."
+            : g === "drive" && this.cfg.drive.layout === "ends" ? "The drive motors are stalled, probably fighting each other. In a gear train, gears that touch turn opposite ways, so the front and back motors must spin the opposite way from the middle one. Use the Robot tab's config code (it sets reversed=True/False for you)."
             : g === "drive" ? "The drive motors are stalled. Either the robot is pushing against something, or two motors on the same side are fighting (check reversed=True/False and the wiring)."
             : "A motor is stalled and can't reach its target. Press Stop, or use set_timeout().");
         }

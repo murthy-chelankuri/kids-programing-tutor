@@ -138,6 +138,13 @@ brain.screen.print("done", drivetrain.heading())
     const bad = "from vex import *\nbrain = Brain()\n" + RB.configCode(bot).replace("arm_right = Motor(Ports.PORT12, GearSetting.RATIO_18_1, True)", "arm_right = Motor(Ports.PORT12, GearSetting.RATIO_18_1, False)") + "\narm_motor.spin_for(FORWARD, 300, DEGREES, wait=False)\nwait(2, SECONDS)\n";
     const r2 = await run({ code: bad, robot: bot, seconds: 4 });
     show("team arm fight", r2, ["status", "errors", "warns", "arm"]);
+    // forget the gear train: all left motors forward, all right motors reversed
+    const naive = "from vex import *\nbrain = Brain()\n" + RB.configCode(bot).replace(/(left_\w+ = Motor\(Ports\.PORT\d+, GearSetting\.RATIO_18_1, )True/g, "$1False").replace(/(right_\w+ = Motor\(Ports\.PORT\d+, GearSetting\.RATIO_18_1, )False/g, "$1True") + "\ndrivetrain.set_timeout(3, SECONDS)\ndrivetrain.drive_for(FORWARD, 500, MM)\n";
+    const r4 = await run({ code: naive, robot: bot, seconds: 6 });
+    show("team gear fight", r4, ["status", "errors", "warns", "moved"]);
+    const good = "from vex import *\nbrain = Brain()\n" + RB.configCode(bot) + "\ndrivetrain.drive_for(FORWARD, 500, MM)\n";
+    const r5 = await run({ code: good, robot: bot, seconds: 6 });
+    show("team drive 500mm", r5, ["status", "errors", "warns", "moved", "dy"]);
     const e = ex("competition");
     const r3 = await run({ code: RB.competitionProgram ? RB.competitionProgram(bot) : e.code, robot: bot, seconds: 17 });
     show("team competition", r3, ["status", "errors", "warns", "moved", "arm"]);

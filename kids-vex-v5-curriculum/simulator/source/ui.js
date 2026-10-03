@@ -267,6 +267,10 @@
           <select data-k="wkind" aria-label="Wheel type">${["omni", "traction", "mecanum"].map((k) => `<option value="${k}"${k === d.wheelKind ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select>
           <label>Gears: motor <select data-k="ddriving">${gearOpts(d.driving)}</select> → wheel <select data-k="ddriven">${gearOpts(d.driven)}</select></label>
         </div>
+        ${d.type === "tank6" ? `<div class="brow"><label>Layout <select data-k="dlayout">
+          <option value="wheels"${d.layout !== "ends" ? " selected" : ""}>3 wheels per side, a motor on each</option>
+          <option value="ends"${d.layout === "ends" ? " selected" : ""}>2 wheels per side + gear train (3 motor gears between)</option></select></label></div>
+        ${d.layout === "ends" ? `<p class="small" style="margin:0">Each side: wheel gear → motor gear → motor gear → motor gear → wheel gear. Gears that touch turn opposite ways, so the <b>front and back motors are mounted "backwards"</b> compared with the middle one. If they're set wrong, the motors fight and the robot won't move.</p>` : ""}` : ""}
         <div class="wrap-x"><table class="wiring"><thead><tr><th>Motor</th><th>Plugged into</th><th>Cartridge</th><th>Mounted</th></tr></thead><tbody>${motorRows}</tbody></table></div>
         <p class="small" style="margin:0">Right-side motors face the other way, so your code needs <code>reversed=True</code> for them. Tick "backwards" if you mounted a motor the opposite way on purpose.</p>
       </div>
@@ -334,6 +338,7 @@
         case "dport": r.drive.motors[i].port = num(t.value); break;
         case "dcart": r.drive.motors[i].cart = t.value; break;
         case "dflip": r.drive.motors[i].flipped = t.checked; break;
+        case "dlayout": r.drive.layout = t.value; for (const m of r.drive.motors) m.flipped = t.value === "ends" && !/M$/.test(m.role); break;
         case "wheel": r.drive.wheel = t.value; break;
         case "wkind": r.drive.wheelKind = t.value; break;
         case "ddriving": r.drive.driving = num(t.value); break;

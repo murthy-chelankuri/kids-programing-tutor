@@ -41,10 +41,12 @@
                         { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
       front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
       sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
-    { id: "preset-team", preset: true, name: "Team robot (tower lift)", color: "#b0bec5", width: 17, length: 18,
+    { id: "preset-team", preset: true, name: "Team robot (tower lift)", color: "#b0bec5", width: 17, length: 15.25,
       drive: { type: "tank6", layout: "ends", wheel: "4", wheelKind: "omni", driving: 60, driven: 60,
-               motors: [{ role: "LF", port: 1, cart: "green", flipped: false }, { role: "LM", port: 2, cart: "green", flipped: false }, { role: "LB", port: 3, cart: "green", flipped: false },
-                        { role: "RF", port: 8, cart: "green", flipped: false }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: false }] },
+               // gear train: wheel gear - motor gear - motor gear - motor gear - wheel gear. Meshing gears turn
+               // opposite ways, so the front and back motor gears spin backwards compared with the wheels.
+               motors: [{ role: "LF", port: 1, cart: "green", flipped: true }, { role: "LM", port: 2, cart: "green", flipped: false }, { role: "LB", port: 3, cart: "green", flipped: true },
+                        { role: "RF", port: 8, cart: "green", flipped: true }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: true }] },
       front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 20, tower: "back", towerHeight: 18 },
                claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "green" } },
       sensors: [] },

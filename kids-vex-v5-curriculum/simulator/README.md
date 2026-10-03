@@ -77,11 +77,17 @@ that browser.
 - Presets to start from: **Rover** (the course robot), **Speedbot**
   (4 motors, geared fast, with an intake), **Mecanum explorer** (drives
   sideways), **Pusher** (6 traction wheels), and **Team robot (tower
-  lift)**. The team robot is modeled on our team's real robot: 3 motors
-  per side geared together, with omni wheels front and back and a row of
-  red gears between them, plus a lift on tall back towers driven by
-  **2 motors** (`arm_left` + `arm_right` in a `MotorGroup`) and a V5
-  claw. Editing a preset makes your own copy.
+  lift)**. The team robot is modeled on our team's real robot: on each
+  side, 2 omni wheels (front and back) and 3 motors, connected by one
+  row of 60-tooth gears (wheel gear, motor gear, motor gear, motor gear,
+  wheel gear). Gears that touch turn opposite ways, so the front and back
+  motors are set "backwards" compared with the middle one. It also has a
+  lift on tall back towers driven by **2 motors** (`arm_left` +
+  `arm_right` in a `MotorGroup`) and a V5 claw. Editing a preset makes
+  your own copy.
+- A 6-motor drive can use the **"2 wheels per side + gear train"**
+  layout in the Robot tab. If the motor directions are wrong, the motors
+  fight and the simulator explains why.
 - An arm can use **two motors** (the "2nd motor" port in the Robot tab).
   The second motor sits on the other tower facing the other way, so its
   code needs `reversed=True`. If you forget, the two motors fight and
