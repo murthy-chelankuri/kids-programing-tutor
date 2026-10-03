@@ -437,9 +437,14 @@
       mode = m;
       if (m === "orbit") { controls.enabled = true; }
     }
+    function closeUp() {                                       // orbit camera close to the robot, from the front-left side
+      if (!robot) return;
+      const p = robot.position, off = new THREE.Vector3(-0.8, 0.65, -0.25).applyAxisAngle(new THREE.Vector3(0, 1, 0), robot.rotation.y);
+      setMode("orbit"); controls.target.set(p.x, 0.15, p.z); camera.position.set(p.x + off.x, off.y, p.z + off.z); controls.update();
+    }
     function resetCamera() { camera.position.set(0, 3.2, 3.6); controls.target.set(0, 0, 0); controls.update(); }
     function invalidateRobot() { lastRobot = null; }
-    return { update, setMode, resetCamera, invalidateRobot, get mode() { return mode; } };
+    return { update, setMode, resetCamera, closeUp, invalidateRobot, get mode() { return mode; } };
   }
   root.RoverView3D = { create: (canvas) => View3D(canvas) };
 })(typeof window !== "undefined" ? window : globalThis);

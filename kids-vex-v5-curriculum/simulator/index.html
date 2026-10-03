@@ -356,6 +356,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
           <button class="btn ghost" id="fsBtn" title="Fill the whole screen">Fullscreen</button>
           <button class="btn ghost" id="ctlToggle" aria-pressed="true" hidden title="Show or hide the floating controller">Controller</button>
           <span class="sp"></span>
+          <button class="btn ghost" id="camClose" style="padding:4px 8px;font-size:13px" title="Zoom in on the robot">Close-up</button>
           <button class="btn ghost" id="camReset" style="padding:4px 8px;font-size:13px">Reset camera</button>
         </div>
         <div class="quickbar">
@@ -470,7 +471,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
                         { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
       front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
       sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
-    { id: "preset-team", preset: true, name: "Team robot (tower lift)", color: "#b0bec5", width: 17, length: 15.25,
+    { id: "preset-team", preset: true, name: "Our team robot (3 motors + 2 wheels per side, gear drive)", color: "#b0bec5", width: 17, length: 15.25,
       drive: { type: "tank6", layout: "ends", wheel: "4", wheelKind: "omni", driving: 60, driven: 60,
                // gear train: wheel gear - motor gear - motor gear - motor gear - wheel gear. Meshing gears turn
                // opposite ways, so the front and back motor gears spin backwards compared with the wheels.
@@ -3193,9 +3194,14 @@ pre_autonomous()
       mode = m;
       if (m === "orbit") { controls.enabled = true; }
     }
+    function closeUp() {                                       // orbit camera close to the robot, from the front-left side
+      if (!robot) return;
+      const p = robot.position, off = new THREE.Vector3(-0.8, 0.65, -0.25).applyAxisAngle(new THREE.Vector3(0, 1, 0), robot.rotation.y);
+      setMode("orbit"); controls.target.set(p.x, 0.15, p.z); camera.position.set(p.x + off.x, off.y, p.z + off.z); controls.update();
+    }
     function resetCamera() { camera.position.set(0, 3.2, 3.6); controls.target.set(0, 0, 0); controls.update(); }
     function invalidateRobot() { lastRobot = null; }
-    return { update, setMode, resetCamera, invalidateRobot, get mode() { return mode; } };
+    return { update, setMode, resetCamera, closeUp, invalidateRobot, get mode() { return mode; } };
   }
   root.RoverView3D = { create: (canvas) => View3D(canvas) };
 })(typeof window !== "undefined" ? window : globalThis);
@@ -3227,6 +3233,9 @@ pre_autonomous()
   const allRobots = () => [...RB.PRESETS, ...myRobots];
   const findRobot = (id) => allRobots().find((r) => r.id === id) || RB.PRESETS[0];
   let robot = RB.clone(findRobot(activeId));
+  // the first time after the team robot was added, open on it so it's easy to find
+  const showTeam = !store.get("seenTeam", false);
+  if (showTeam) { store.set("seenTeam", true); activeId = "preset-team"; robot = RB.clone(findRobot(activeId)); store.set("activeRobot", activeId); }
   function saveRobots() { store.set("robots", myRobots); store.set("activeRobot", activeId); }
 
   const sim = new Sim(robot);
@@ -3417,7 +3426,7 @@ pre_autonomous()
   const cartOpts = (sel) => Object.entries(RB.CARTS).map(([k, c]) => `<option value="${k}"${k === sel ? " selected" : ""}>${c.label}</option>`).join("");
   const gearOpts = (sel) => RB.GEARS.map((g) => `<option value="${g}"${+g === +sel ? " selected" : ""}>${g}T</option>`).join("");
   function renderRobotList() {
-    $("robotSel").innerHTML = `<optgroup label="Presets">${RB.PRESETS.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` +
+    $("robotSel").innerHTML = `<optgroup label="Presets">${[...RB.PRESETS].sort((a, b) => (b.id === "preset-team") - (a.id === "preset-team")).map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` +
       (myRobots.length ? `<optgroup label="My robots">${myRobots.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</optgroup>` : "");
     $("robotSel").value = activeId;
     $("robotDel").disabled = !!findRobot(activeId).preset;
@@ -3720,11 +3729,13 @@ pre_autonomous()
     for (const n of ["orbit", "chase", "2d"]) $("view-" + n).setAttribute("aria-pressed", n === v);
     $("field3d").hidden = v === "2d"; $("field").hidden = v !== "2d";
     if (v3d && v !== "2d") v3d.setMode(v);
-    $("camReset").hidden = v !== "orbit";
+    $("camReset").hidden = v !== "orbit"; $("camClose").hidden = v === "2d";
     if (typeof fitField === "function") setTimeout(fitField, 0);
   }
   for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
   $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
+  $("camClose").addEventListener("click", () => { if (!v3d) return; if (view !== "orbit") setView("orbit"); setTimeout(() => v3d.closeUp(), 50); });
+  if (showTeam && v3d) setTimeout(() => { if (view !== "orbit") setView("orbit"); v3d.closeUp(); toast("Here's your team robot! Pick other robots in the Robot tab."); }, 600);
   for (const c of [$("field"), $("field3d")]) c.addEventListener("pointerdown", () => c.focus({ preventScroll: true }));
 
   const fc = $("field"), fx = fc.getContext("2d");
@@ -3997,6 +4008,8 @@ pre_autonomous()
   sim.realism = store.get("realism", true); $("realism").checked = sim.realism;
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
+  // first visit with the team robot: if the editor only holds an example (not the kid's own code), give it a matching drive program
+  if (showTeam && (store.get("code", null) == null || EXAMPLES.some((x) => x.code === code.value))) setCode(RB.driveProgram(robot, "arcade"));
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
   renderRobotList(); renderBuilder(); renderKeys(); setView(view); applyLayout();
   showTab(store.get("tab", "code"));
