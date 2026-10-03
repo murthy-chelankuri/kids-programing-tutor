@@ -180,6 +180,7 @@
     if (rt.running && rt._driving) { rt.stop(); $("driveBtn").textContent = "Start driving"; rt._driving = false; return; }
     runCode(RB.driveProgram(robot, driveMode), robot.drive.type === "mecanum" ? "Mecanum drive" : driveMode === "arcade" ? "Arcade drive" : "Tank drive");
     rt._driving = true; $("driveBtn").textContent = "Stop driving";
+    showControllerForDriving();
     $("controller").focus({ preventScroll: true });
   });
   $("driveReset").addEventListener("click", () => { resetField(); $("driveBtn").textContent = "Start driving"; rt._driving = false; });
@@ -718,14 +719,15 @@
   const grid = document.querySelector("main.grid"), app = document.querySelector(".app");
   const ctlEl = $("controller"), ctlHome = ctlEl.parentElement;
   let layout = Object.assign({ left: true, right: true, focus: false, overlay: true }, store.get("layout", {}));
+  let autoOverlay = false;      // controller floated over the field while driving, because its usual spot is off screen (e.g. iPad)
   function applyLayout() {
     const left = layout.focus ? false : layout.left, right = layout.focus ? false : layout.right;
     grid.classList.toggle("hide-left", !left); grid.classList.toggle("hide-right", !right); grid.classList.toggle("focus", layout.focus);
     $("panelLeft").setAttribute("aria-pressed", left); $("panelRight").setAttribute("aria-pressed", right);
     $("focusBtn").setAttribute("aria-pressed", layout.focus);
     $("focusBtn").lastChild.textContent = layout.focus ? "Exit focus" : "Focus field";
-    $("ctlToggle").hidden = !layout.focus; $("ctlToggle").setAttribute("aria-pressed", layout.overlay);
-    const overlayOn = layout.focus && layout.overlay;
+    $("ctlToggle").hidden = !(layout.focus || autoOverlay); $("ctlToggle").setAttribute("aria-pressed", layout.focus ? layout.overlay : autoOverlay);
+    const overlayOn = (layout.focus && layout.overlay) || (!layout.focus && autoOverlay);
     $("ctlOverlay").hidden = !overlayOn;
     if (overlayOn && ctlEl.parentElement !== $("ctlOverlay")) $("ctlOverlay").appendChild(ctlEl);
     if (!overlayOn && ctlEl.parentElement !== ctlHome) ctlHome.appendChild(ctlEl);
@@ -749,7 +751,13 @@
   $("panelLeft").addEventListener("click", () => { if (layout.focus) layout.focus = false; layout.left = !grid.classList.contains("hide-left") ? false : true; applyLayout(); });
   $("panelRight").addEventListener("click", () => { if (layout.focus) layout.focus = false; layout.right = !grid.classList.contains("hide-right") ? false : true; applyLayout(); });
   $("focusBtn").addEventListener("click", () => { layout.focus = !layout.focus; applyLayout(); if (!layout.focus) exitFullscreen(); });
-  $("ctlToggle").addEventListener("click", () => { layout.overlay = !layout.overlay; applyLayout(); });
+  $("ctlToggle").addEventListener("click", () => { if (layout.focus) layout.overlay = !layout.overlay; else autoOverlay = !autoOverlay; applyLayout(); });
+  // after Start driving: if the on-screen controller is off screen and it isn't already over the field, float it over the field
+  function showControllerForDriving() {
+    if (layout.focus || ctlEl.parentElement === $("ctlOverlay")) return;
+    const r = ctlEl.getBoundingClientRect(), vis = r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+    if (!vis) { autoOverlay = true; applyLayout(); }
+  }
   function exitFullscreen() { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
   $("fsBtn").addEventListener("click", () => {
     const d = document, el = d.documentElement;
@@ -767,6 +775,7 @@
   $("quickStop").addEventListener("click", () => { rt.stop(); rt._driving = false; $("driveBtn").textContent = "Start driving"; compMode = null; out("Stopped.\n", "info"); });
   $("quickMatch").addEventListener("click", () => startMatch("match"));
   function renderQuick() {
+    if (autoOverlay && !(rt.running && rt._driving)) { autoOverlay = false; applyLayout(); }   // driving stopped: put the controller back
     $("quickDrive").textContent = rt.running && rt._driving ? "Stop driving" : "Start driving";
     $("quickMatch").hidden = sim.scenarioKey !== "override";
     const ms = $("miniScore");
