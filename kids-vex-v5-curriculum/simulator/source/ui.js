@@ -795,8 +795,8 @@
     for (const e of sim.events) {
       if (e.type === "hint") out("Hint: " + e.data + "\n", "hint");
       if (e.type === "warn") out("Warning: " + e.data + "\n", "hint");
-      if (e.type === "grab") toast("Got a " + e.data.toLowerCase() + " cube");
-      if (e.type === "drop") toast("Let go of the " + e.data.toLowerCase() + " cube");
+      if (e.type === "grab") toast("Got a " + e.data.toLowerCase());
+      if (e.type === "drop") toast("Let go of the " + e.data.toLowerCase());
     }
     sim.events = [];
     if (view === "2d" || !v3d) draw2D();

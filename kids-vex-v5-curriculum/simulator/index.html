@@ -3040,19 +3040,24 @@ pre_autonomous()
         for (const y of [0, d]) { const cb = box(xS2 * 2 + 0.03, 0.025, 0.05, metal); cb.position.set(0, y, -0.01); car.add(cb); }
         for (const sx of [-1, 1]) { const side = box(0.02, d + 0.03, 0.05, metal); side.position.set(sx * (xS2 + 0.02), d / 2, -0.01); car.add(side); }
         const cg = gearMesh(84, 0.012); cg.rotation.y = Math.PI / 2; cg.position.set(0, d / 2 + 0.01, -0.04); car.add(cg);   // the big red gear on the carriage
-        parts.dr4b = { s1u, s1l, mid, s2l, s2u, car, top, pz, L, g, min: -0.44, max: 1.05 };
+        // folded, the carriage sits just high enough for the claw to reach down around a pin (16.5 cm tall)
+        const carLow = 0.215, min = Math.asin(Math.max(-0.9, (carLow - top - g) / (2 * L)));
+        parts.dr4b = { s1u, s1l, mid, s2l, s2u, car, top, pz, L, g, min, max: 1.05 };
         parts.tip = car; parts.fingers = []; parts.fingerAxis = "z";
-        parts.holdAt = new THREE.Vector3(0, -0.12, -0.07);
+        // the claw sits where the simulator picks pieces up: just in front of the robot
+        const cz = -(hl + 0.04) - pz;
+        parts.holdAt = new THREE.Vector3(0, -0.19 + 0.09, cz);
         if (cfg.front.type === "claw") {
           // claw hanging under the carriage: two fingers pointing down that swing apart sideways to open
           const black = mat(0x1c1c1c, { roughness: 0.5 }), red = mat(0xc62828);
-          const base = box(0.13, 0.025, 0.05, metal); base.position.set(0, -0.02, -0.07); car.add(base);
-          const cm = motorMesh(cfg.front.claw.cart); cm.scale.setScalar(0.7); cm.position.set(0, -0.005, -0.02); car.add(cm);
+          for (const sx of [-1, 1]) { const beam = box(0.02, 0.02, Math.abs(cz) + 0.02, metal); beam.position.set(sx * 0.05, -0.012, cz / 2); car.add(beam); }
+          const base = box(0.13, 0.022, 0.045, black); base.position.set(0, -0.025, cz); car.add(base);
+          const cm = motorMesh(cfg.front.claw.cart); cm.scale.setScalar(0.6); cm.position.set(0, 0.0, cz + 0.045); car.add(cm);
           for (const sx of [-1, 1]) {
-            const fg = new THREE.Group(); fg.position.set(sx * 0.04, -0.03, -0.07);
-            const f = box(0.016, 0.11, 0.035, metal); f.position.y = -0.055; fg.add(f);
-            const toe = box(0.03, 0.016, 0.035, black); toe.position.set(-sx * 0.012, -0.105, 0); fg.add(toe);
-            const pad = box(0.004, 0.06, 0.03, red); pad.position.set(-sx * 0.01, -0.07, 0); fg.add(pad);
+            // finger: hangs straight down from the claw base; its red pad touches a pin (2.1 cm from the middle) when closed
+            const fg = new THREE.Group(); fg.position.set(sx * 0.035, -0.035, cz);
+            const f = box(0.016, 0.15, 0.032, metal); f.position.y = -0.075; fg.add(f);
+            const pad = box(0.004, 0.09, 0.028, red); pad.position.set(-sx * 0.01, -0.095, 0); fg.add(pad);
             car.add(fg); parts.fingers.push([fg, sx]);
           }
         }
@@ -3170,7 +3175,7 @@ pre_autonomous()
         k.s2l.rotation.x = k.s2u.rotation.x = phi;                         // stage 2 turns the opposite way (the middle gears)
         k.car.position.set(0, cy + k.g + k.L * Math.sin(phi), k.pz);       // so the carriage goes straight up
         for (const [g, kk] of parts.towerGears) g.rotation.x = -phi * kk;
-        const open = (1 - r.claw) * 0.5;
+        const open = (0.8 - r.claw) * 0.6;                                 // 0.8 = closed on a piece (the sim stops the claw there)
         for (const [fg, sx] of parts.fingers) fg.rotation.z = sx * open;    // fingers swing apart to open
       }
       if (parts.pivot) {
@@ -4057,8 +4062,8 @@ pre_autonomous()
     for (const e of sim.events) {
       if (e.type === "hint") out("Hint: " + e.data + "\n", "hint");
       if (e.type === "warn") out("Warning: " + e.data + "\n", "hint");
-      if (e.type === "grab") toast("Got a " + e.data.toLowerCase() + " cube");
-      if (e.type === "drop") toast("Let go of the " + e.data.toLowerCase() + " cube");
+      if (e.type === "grab") toast("Got a " + e.data.toLowerCase());
+      if (e.type === "drop") toast("Let go of the " + e.data.toLowerCase());
     }
     sim.events = [];
     if (view === "2d" || !v3d) draw2D();
