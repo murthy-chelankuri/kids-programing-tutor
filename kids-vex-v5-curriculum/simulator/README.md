@@ -81,9 +81,12 @@ that browser.
   side, 2 omni wheels (front and back) and 3 motors, connected by one
   row of 60-tooth gears (wheel gear, motor gear, motor gear, motor gear,
   wheel gear). Gears that touch turn opposite ways, so the front and back
-  motors are set "backwards" compared with the middle one. It also has a
-  lift on tall back towers driven by **2 motors** (`arm_left` +
-  `arm_right` in a `MotorGroup`) and a V5 claw. Editing a preset makes
+  motors are set "backwards" compared with the middle one. Its lift is a
+  four-bar: a tower on each side at the back, with an arm motor on each
+  tower (`arm_left` + `arm_right` in a `MotorGroup`) turning a small gear
+  that drives a big 84T gear, and two parallel bars per side reaching to
+  an upright front frame that holds a V5 claw. Press **Close-up** to
+  see it. Editing a preset makes
   your own copy.
 - A 6-motor drive can use the **"2 wheels per side + gear train"**
   layout in the Robot tab. If the motor directions are wrong, the motors

@@ -232,48 +232,69 @@
       // front mechanism
       const tower = (cfg.front.type === "claw" || cfg.front.type === "manip") && cfg.front.arm.tower === "back";
       if (tower) {
-        // tall C-channel towers at the back, stacked red gears up each tower, a big gear at the pivot,
-        // long arms reaching forward, diagonal braces from the front of the chassis, and the Brain up high
+        // Like the team robot: a tower on each side at the back with a big 84T gear at the top. Each side's
+        // arm motor turns a small gear that drives that 84T gear. Two parallel bars per side (a four-bar lift)
+        // run forward to a front frame that stays upright, with two meshing red gears per side, and the claw on it.
         brain.visible = false; screen.visible = false;
         const a = cfg.front.arm, L = Math.max(0.2, a.length * RB.IN / 1000);
         const top = Math.max(0.3, (a.towerHeight || 18) * RB.IN / 1000 - 0.03), pz = hl - 0.07, tx = hw - 0.1;
+        const big = a.driven, rBig = big * 0.000529, rSmall = a.driving * 0.000529;
+        const d = 2 * 84 * 0.000529;                              // gap between the two bars = two 84T gears touching
+        const gearX = tx - 0.025, barX = tx - 0.048, shaftM = mat(0x9e9e9e, { metalness: 0.6, roughness: 0.35 });
+        const pin = [top - (rBig + rSmall) * 0.7071, pz + (rBig + rSmall) * 0.7071];   // small gear, down and back from the pivot
         for (const sx of [-1, 1]) {
-          for (const dz of [-0.035, 0.035]) { const post = box(0.026, top - deck, 0.026, metal); post.position.set(sx * tx, (top + deck) / 2, pz + dz); robot.add(post); }
-          const brace = box(0.022, 0.022, Math.hypot(top - deck, pz + hl), metal);     // diagonal brace: front corner -> tower top
-          brace.position.set(sx * (tx + 0.03), (top + deck) / 2, (pz - hl) / 2); brace.rotation.x = Math.atan2(top - deck, pz + hl); robot.add(brace);
-          const back = box(0.022, 0.022, Math.hypot(top * 0.6, 0.12), metal);
-          back.position.set(sx * tx, deck + top * 0.3, pz + 0.05); back.rotation.x = -Math.atan2(top * 0.6, 0.12); robot.add(back);
-          // gear stack up the tower: motor gear -> idlers -> big pivot gear
-          const ys = [deck + 0.06, deck + (top - deck) * 0.4, deck + (top - deck) * 0.7];
-          const tg = [a.driving, 60, 60];
-          ys.forEach((y, i) => { const g = gearMesh(tg[i], 0.016); g.position.set(sx * (tx - 0.03), y, pz); robot.add(g); parts.towerGears.push([g, (i % 2 ? -1 : 1) * a.driven / tg[i]]); });
-          const am = motorMesh(a.cart); am.rotation.z = Math.PI / 2; am.position.set(sx * (tx + 0.035), ys[0], pz); robot.add(am);
+          for (const dz of [-0.03, 0.03]) { const post = box(0.026, top + 0.05 - deck, 0.026, metal); post.position.set(sx * tx, (top + 0.05 + deck) / 2, pz + dz); robot.add(post); }
+          const gus = box(0.02, 0.02, Math.hypot(top * 0.55, 0.13), metal);        // brace from the tower back down to the chassis
+          gus.position.set(sx * tx, deck + top * 0.27, pz - 0.06); gus.rotation.x = Math.atan2(top * 0.55, 0.13); robot.add(gus);
+          // arm motor on the outside of the tower, shaft through the tower to the small gear
+          const am = motorMesh(a.cart); am.position.set(sx * (tx + 0.048), pin[0], pin[1]); if (sx < 0) am.rotation.y = Math.PI; robot.add(am);
+          const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8), shaftM); sh.rotation.z = Math.PI / 2; sh.position.set(sx * (tx - 0.005), pin[0], pin[1]); robot.add(sh);
+          const sg = gearMesh(a.driving, 0.012); sg.position.set(sx * gearX, pin[0], pin[1]); robot.add(sg);
+          parts.towerGears.push([sg, -big / a.driving]);
+          const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ map: canvasTex(128, 48, (g, w, h) => {
+            g.fillStyle = "#212121"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "bold 26px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+            g.fillText("P" + (sx < 0 ? a.port : a.port2 || "-"), w / 2, h / 2); }) }));
+          lbl.rotation.y = sx * Math.PI / 2; lbl.position.set(sx * (tx + 0.079), pin[0], pin[1]); robot.add(lbl);
+          // axle for the lower bars
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.04, 10), shaftM); hub.rotation.z = Math.PI / 2; hub.position.set(sx * (tx - 0.025), top - d, pz); robot.add(hub);
         }
-        const cross = box(tx * 2, 0.022, 0.022, metal); cross.position.set(0, top - 0.06, pz + 0.035); robot.add(cross);
+        const cross = box(tx * 2, 0.022, 0.022, metal); cross.position.set(0, deck + 0.12, pz + 0.03); robot.add(cross);
+        // upper bars + 84T gears (driven) and lower bars (follow along, so the front frame stays upright)
         const pivot = new THREE.Group(); pivot.position.set(0, top, pz); robot.add(pivot);
+        const lower = new THREE.Group(); lower.position.set(0, top - d, pz); robot.add(lower);
         for (const sx of [-1, 1]) {
-          const big = gearMesh(a.driven, 0.016); big.position.x = sx * (tx - 0.03); pivot.add(big);
-          const arm = box(0.026, 0.04, L, metal); arm.position.set(sx * (tx - 0.055), 0, -L / 2); pivot.add(arm);
+          const g = gearMesh(big, 0.014); g.position.x = sx * gearX; pivot.add(g);
+          const ub = box(0.022, 0.035, L, metal); ub.position.set(sx * barX, 0, -L / 2); pivot.add(ub);
+          const lb = box(0.022, 0.035, L, metal); lb.position.set(sx * barX, 0, -L / 2); lower.add(lb);
         }
-        const bar = box(tx * 2 - 0.1, 0.022, 0.022, metal); bar.position.set(0, 0, -L + 0.02); pivot.add(bar);
-        const bar2 = box(tx * 2 - 0.1, 0.022, 0.022, metal); bar2.position.set(0, 0, -L * 0.45); pivot.add(bar2);
-        // the V5 Brain mounted upright on the right tower, screen facing out
-        const b = box(0.03, 0.13, 0.1, mat(0x263238, { roughness: 0.4 })); b.position.set(tx + 0.07, top - 0.08, pz - 0.02); robot.add(b);
-        const sc = screen.clone(); sc.visible = true; sc.rotation.set(0, Math.PI / 2, 0); sc.position.set(tx + 0.0855, top - 0.08, pz - 0.02); robot.add(sc);
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, tx * 2 + 0.02, 8), shaftM); axle.rotation.z = Math.PI / 2; pivot.add(axle);
+        parts.followers = [lower];
+        // the V5 Brain mounted upright at the top of the right tower, screen facing out
+        const b = box(0.03, 0.09, 0.125, mat(0x263238, { roughness: 0.4 })); b.position.set(tx + 0.03, top + 0.1, pz); robot.add(b);
+        const sc = screen.clone(); sc.visible = true; sc.rotation.set(0, Math.PI / 2, 0); sc.position.set(tx + 0.0455, top + 0.1, pz); robot.add(sc);
+        // front frame: hangs from the bar ends and stays upright
         const tip = new THREE.Group(); tip.position.set(0, 0, -L); pivot.add(tip);
+        const frameH = d + 0.09;
+        for (const sx of [-1, 1]) {
+          const post = box(0.024, frameH, 0.024, metal); post.position.set(sx * barX, -frameH / 2 + 0.02, 0); tip.add(post);
+          for (const [y, k] of [[0, 1], [-d, -1]]) { const g = gearMesh(84, 0.014); g.position.set(sx * gearX, y, 0); tip.add(g); parts.frameGears = (parts.frameGears || []).concat([[g, k]]); }
+        }
+        for (const y of [0.0, -frameH + 0.03]) { const cb = box(barX * 2, 0.022, 0.022, metal); cb.position.set(0, y, 0.015); tip.add(cb); }
         parts.pivot = pivot; parts.tip = tip; parts.fingers = [];
-        parts.lowAngle = -Math.asin(Math.min(0.95, (top - 0.09) / L));
+        const clawY = -frameH + 0.03;
+        parts.holdAt = new THREE.Vector3(0, clawY, -0.08);
+        parts.lowAngle = Math.asin(Math.max(-0.95, Math.min(0.2, (0.06 - clawY - top) / L)));
         if (cfg.front.type === "claw") {
-          // V5 claw: black plates with red rubber bands
+          // V5 claw: black plates with red rubber bands, on the bottom of the front frame
           const black = mat(0x1c1c1c, { roughness: 0.5 }), red = mat(0xc62828);
-          const base = box(0.12, 0.03, 0.04, black); tip.add(base);
+          const base = box(0.12, 0.03, 0.04, black); base.position.y = clawY; tip.add(base);
           for (const sx of [-1, 1]) {
-            const fg = new THREE.Group(); fg.position.x = sx * 0.02;
+            const fg = new THREE.Group(); fg.position.set(sx * 0.02, clawY, 0);
             const f = box(0.02, 0.04, 0.13, black); f.position.set(sx * 0.04, -0.02, -0.065); fg.add(f);
             const band = box(0.022, 0.012, 0.11, red); band.position.set(sx * 0.04, -0.002, -0.06); fg.add(band);
             tip.add(fg); parts.fingers.push([fg, sx]);
           }
-          const cm = motorMesh(cfg.front.claw.cart); cm.scale.setScalar(0.7); cm.position.set(0, 0.035, 0.01); tip.add(cm);
+          const cm = motorMesh(cfg.front.claw.cart); cm.scale.setScalar(0.7); cm.position.set(0, clawY + 0.035, 0.03); tip.add(cm);
         }
       }
       if (cfg.front.type === "claw" && !tower) {
@@ -376,6 +397,8 @@
         parts.pivot.rotation.x = parts.lowAngle + (r.arm / 100) * (Math.PI / 2 - parts.lowAngle) * 0.95;
         parts.tip.rotation.x = -parts.pivot.rotation.x;          // keep the claw level
         for (const [g, k] of parts.towerGears) g.rotation.x = parts.pivot.rotation.x * k;
+        for (const f of parts.followers || []) f.rotation.x = parts.pivot.rotation.x;     // four-bar: the lower bars stay parallel
+        for (const [g, k] of parts.frameGears || []) g.rotation.x = -parts.pivot.rotation.x * k;
         const open = (1 - r.claw) * 0.55;
         for (const [fg, sx] of parts.fingers) fg.rotation.y = -sx * open;
       }
@@ -386,7 +409,7 @@
       for (const c of sim.cubes) {
         const m = cubeMeshes.get(c.id); if (!m) continue;
         m.visible = true;
-        if (r.held === c && parts.tip) { v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - (c.kind === "cube" ? 0.035 : 0.09), v.z); m.rotation.y = robot.rotation.y; }
+        if (r.held === c && parts.tip) { parts.holdAt ? v.copy(parts.holdAt) : v.set(0, 0, -0.07); parts.tip.localToWorld(v); m.position.set(v.x, v.y - (c.kind === "cube" ? 0.035 : 0.09), v.z); m.rotation.y = robot.rotation.y; }
         else if (c.stored && r.stored.includes(c) && parts.storedSpots) {
           const i = r.stored.indexOf(c); v.copy(parts.storedSpots[Math.max(0, Math.min(1, i))]);
           (parts.storedOnTip ? parts.tip : robot).localToWorld(v); m.position.set(v.x, v.y - (parts.storedOnTip ? 0.08 : 0), v.z); m.rotation.y = robot.rotation.y;
@@ -437,10 +460,10 @@
       mode = m;
       if (m === "orbit") { controls.enabled = true; }
     }
-    function closeUp() {                                       // orbit camera close to the robot, from the front-left side
+    function closeUp() {                                       // orbit camera close to the robot, from behind so both arm motors show
       if (!robot) return;
-      const p = robot.position, off = new THREE.Vector3(-0.8, 0.65, -0.25).applyAxisAngle(new THREE.Vector3(0, 1, 0), robot.rotation.y);
-      setMode("orbit"); controls.target.set(p.x, 0.15, p.z); camera.position.set(p.x + off.x, off.y, p.z + off.z); controls.update();
+      const p = robot.position, off = new THREE.Vector3(0.45, 0.85, 1.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), robot.rotation.y);
+      setMode("orbit"); controls.target.set(p.x, 0.2, p.z); camera.position.set(p.x + off.x, off.y, p.z + off.z); controls.update();
     }
     function resetCamera() { camera.position.set(0, 3.2, 3.6); controls.target.set(0, 0, 0); controls.update(); }
     function invalidateRobot() { lastRobot = null; }

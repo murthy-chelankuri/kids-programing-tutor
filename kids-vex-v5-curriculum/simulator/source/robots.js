@@ -47,7 +47,7 @@
                // opposite ways, so the front and back motor gears spin backwards compared with the wheels.
                motors: [{ role: "LF", port: 1, cart: "green", flipped: true }, { role: "LM", port: 2, cart: "green", flipped: false }, { role: "LB", port: 3, cart: "green", flipped: true },
                         { role: "RF", port: 8, cart: "green", flipped: true }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: true }] },
-      front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 20, tower: "back", towerHeight: 18 },
+      front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 17, tower: "back", towerHeight: 17 },
                claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "green" } },
       sensors: [] },
     { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
