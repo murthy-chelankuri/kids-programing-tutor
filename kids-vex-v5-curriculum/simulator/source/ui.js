@@ -514,6 +514,7 @@
   // ---------------------------------------------------------------- 3D and 2D views
   let view = store.get("view", "orbit"), v3d = null;
   try { if (window.THREE && THREE.OrbitControls) v3d = window.RoverView3D.create($("field3d")); } catch (e) { v3d = null; }
+  window.roverDebug = { sim, get v3d() { return v3d; } };      // handy from the browser console (and for tests)
   if (!v3d) { view = "2d"; $("view-orbit").disabled = true; $("view-chase").disabled = true; }
   function setView(v) {
     view = v; store.set("view", v);
@@ -612,7 +613,8 @@
     fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-70, -30, 140, 110, 14); fx.fill();
     fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-58, -20, 116, 82, 8); fx.fill();
     if (robot.front.type === "claw") {
-      const reach = 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
+      const dr4b = robot.front.arm.lift === "dr4b";           // a DR4B lifts straight up, so the claw doesn't move forward
+      const reach = dr4b ? 150 : 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
       fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-18, tip, 36, reach - 40, 8); fx.fill(); fx.stroke();
       fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
       for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }

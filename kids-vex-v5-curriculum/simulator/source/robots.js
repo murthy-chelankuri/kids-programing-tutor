@@ -47,7 +47,7 @@
                // opposite ways, so the front and back motor gears spin backwards compared with the wheels.
                motors: [{ role: "LF", port: 1, cart: "green", flipped: true }, { role: "LM", port: 2, cart: "green", flipped: false }, { role: "LB", port: 3, cart: "green", flipped: true },
                         { role: "RF", port: 8, cart: "green", flipped: true }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: true }] },
-      front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 17, tower: "back", towerHeight: 17 },
+      front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 12, lift: "dr4b", towerHeight: 13 },
                claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "green" } },
       sensors: [] },
     { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
@@ -119,7 +119,7 @@
     const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0) + (hasArm2(r) ? 1 : 0);
     let arm = null;
     if (r.front.type === "claw" || r.front.type === "manip") {
-      const a = r.front.arm, L = a.length * IN / 1000;
+      const a = r.front.arm, L = a.length * IN / 1000 * (a.lift === "dr4b" ? 2 : 1);   // a DR4B lifts the load with both stages
       const avail = CARTS[a.cart].torque * (a.driven / a.driving) * (a.port2 ? 2 : 1);
       const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
       arm = { avail, need, ok: avail > need * 1.15, ratio: a.driven / a.driving, speedDps: CARTS[a.cart].rpm * 6 * (a.driving / a.driven) };

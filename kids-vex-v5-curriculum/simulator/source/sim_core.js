@@ -520,7 +520,7 @@
       const armMs = hasArm ? [[cfg.front.arm.port, 1], [cfg.front.arm.port2, -1]].filter(([p]) => p)
         .map(([p, mir]) => ({ m: this.motors[p], mir })).filter(({ m }) => m && m.present && m.dev.group === "arm") : [];
       if (armMs.length) {
-        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000;
+        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000 * (a.lift === "dr4b" ? 2 : 1);
         const dir = (x) => revSign(x.m) * x.mir;
         const load = r.held ? (r.held.kind === "cube" ? 0.11 : 0.06) : r.stored.length * 0.06;
         const pushes = armMs.map((x) => x.m.vel * dir(x));
