@@ -275,6 +275,7 @@
         <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
         ${f.type === "claw" || f.type === "manip" ? `
         <div class="brow"><b style="min-width:3.5em">Arm</b><select data-k="aport" class="${bad(f.arm.port)}" aria-label="Arm port">${portOpts(f.arm.port)}</select><select data-k="acart" aria-label="Arm cartridge">${cartOpts(f.arm.cart)}</select>
+          <label>2nd motor <select data-k="aport2" class="${f.arm.port2 ? bad(f.arm.port2) : ""}" aria-label="Second arm motor port"><option value="0"${f.arm.port2 ? "" : " selected"}>none</option>${portOpts(f.arm.port2 || 0)}</select></label>
           <label>motor <select data-k="adriving">${gearOpts(f.arm.driving)}</select> → arm <select data-k="adriven">${gearOpts(f.arm.driven)}</select></label>
           <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>` : ""}
         ${f.type === "claw" ? `
@@ -338,6 +339,7 @@
         case "ddriving": r.drive.driving = num(t.value); break;
         case "ddriven": r.drive.driven = num(t.value); break;
         case "aport": r.front.arm.port = num(t.value); break;
+        case "aport2": r.front.arm.port2 = num(t.value) || 0; break;
         case "acart": r.front.arm.cart = t.value; break;
         case "adriving": r.front.arm.driving = num(t.value); break;
         case "adriven": r.front.arm.driven = num(t.value); break;

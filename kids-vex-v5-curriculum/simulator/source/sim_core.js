@@ -179,7 +179,7 @@
       this.trail = [{ x: this.robot.x, y: this.robot.y }];
       this.waiters = [];
       this.blocked = false; this.frontBlocked = false; this.backBlocked = false;
-      this.stallHinted = false;
+      this.stallHinted = false; this.armFightHinted = false;
       this.phase = null; this._lastPhase = null; this.phaseLeft = 0;
       this.events = [];
       this.beams = {};
@@ -516,23 +516,34 @@
       for (const m of dms) m.raw += m.vel * dt;
       // arm (claw robots and manipulators)
       const hasArm = cfg.front.type === "claw" || cfg.front.type === "manip";
-      const arm = hasArm ? this.motors[cfg.front.arm.port] : null;
-      if (arm && arm.present && arm.dev.group === "arm") {
+      // one or two arm motors (a second motor on the other tower is mounted mirrored, so its code needs reversed=True)
+      const armMs = hasArm ? [[cfg.front.arm.port, 1], [cfg.front.arm.port2, -1]].filter(([p]) => p)
+        .map(([p, mir]) => ({ m: this.motors[p], mir })).filter(({ m }) => m && m.present && m.dev.group === "arm") : [];
+      if (armMs.length) {
         const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000;
+        const dir = (x) => revSign(x.m) * x.mir;
         const load = r.held ? (r.held.kind === "cube" ? 0.11 : 0.06) : r.stored.length * 0.06;
-        const avail = arm.torque * armRatio * (arm.maxTorque / 100);
+        const pushes = armMs.map((x) => x.m.vel * dir(x));
+        const fighting = armMs.length > 1 && pushes[0] * pushes[1] < 0 && armMs.every((x) => Math.abs(x.m.want) > 1);
+        const avail = armMs.reduce((t, x) => t + x.m.torque * (x.m.maxTorque / 100), 0) * armRatio;
         const need = (0.35 * L / 2 + load * L) * 9.81 * Math.cos(rad(r.arm));
-        let move = ((arm.vel * revSign(arm)) / armRatio) * dt;
-        if (move > 0 && need > avail) { move = 0; if (Math.abs(arm.want) > 1) arm.stalled = true; }
+        let move = fighting ? 0 : (pushes.reduce((t, v) => t + v, 0) / armMs.length / armRatio) * dt;
+        let stall = fighting;
+        if (fighting && !this.armFightHinted) { this.armFightHinted = true; this.emit("hint", "The two arm motors are fighting each other! The motor on the other tower is mounted the other way, so one of them needs reversed=True."); }
+        const anyWant = armMs.some((x) => Math.abs(x.m.want) > 1);
+        const idle = armMs.every((x) => x.m.mode === "idle"), hold = armMs.some((x) => x.m.stopping === "hold"), coast = armMs.every((x) => x.m.stopping === "coast");
+        if (move > 0 && need > avail) { move = 0; if (anyWant) stall = true; }
         else if (move > 0) move *= clamp(1 - need / avail, 0.15, 1);
-        if (arm.mode === "idle" && arm.stopping !== "hold") move -= (arm.stopping === "coast" || need > avail ? 45 : (load ? 4 : 0)) * dt;
-        if (arm.mode === "idle" && arm.stopping === "hold" && need > avail) move -= 6 * dt;
+        if (idle && !hold) move -= (coast || need > avail ? 45 : (load ? 4 : 0)) * dt;
+        if (idle && hold && need > avail) move -= 6 * dt;
         if ((r.arm + move > 100 && move > 0) || (r.arm + move < 0 && move < 0)) {
-          move = clamp(r.arm + move, 0, 100) - r.arm; if (Math.abs(arm.want) > 1) arm.stalled = true;
+          move = clamp(r.arm + move, 0, 100) - r.arm; if (anyWant) stall = true;
         }
         r.arm = clamp(r.arm + move, 0, 100);
-        arm.raw += move * armRatio * revSign(arm);
-        if (arm.stalled) arm.vel = 0;
+        for (const x of armMs) {
+          x.m.raw += move * armRatio * dir(x);
+          if (stall && Math.abs(x.m.want) > 1) { x.m.stalled = true; x.m.vel = 0; }
+        }
       }
       // claw
       const claw = cfg.front.type === "claw" ? this.motors[cfg.front.claw.port] : null;

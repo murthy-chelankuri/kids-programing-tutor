@@ -25,6 +25,7 @@
     bumper: { label: "Bumper Switch", smart: false, mounts: ["front", "back"], cls: "Bumper", var: "bumper" },
     limit: { label: "Limit Switch", smart: false, mounts: ["front", "back"], cls: "Limit", var: "limit" },
   };
+  const hasArm2 = (r) => (r.front.type === "claw" || r.front.type === "manip") && !!r.front.arm.port2;
   const side = (role) => (role[0] === "L" || role === "FL" || role === "BL" ? "L" : "R");
 
   // ---------------------------------------------------------------- presets
@@ -40,6 +41,13 @@
                         { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
       front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
       sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
+    { id: "preset-team", preset: true, name: "Team robot (tower lift)", color: "#b0bec5", width: 17, length: 18,
+      drive: { type: "tank6", layout: "ends", wheel: "4", wheelKind: "omni", driving: 60, driven: 60,
+               motors: [{ role: "LF", port: 1, cart: "green", flipped: false }, { role: "LM", port: 2, cart: "green", flipped: false }, { role: "LB", port: 3, cart: "green", flipped: false },
+                        { role: "RF", port: 8, cart: "green", flipped: false }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: false }] },
+      front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 20, tower: "back", towerHeight: 18 },
+               claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "green" } },
+      sensors: [] },
     { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
       drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 48,
                motors: [{ role: "LF", port: 1, cart: "blue", flipped: false }, { role: "LB", port: 2, cart: "blue", flipped: false },
@@ -79,6 +87,8 @@
     const map = {};
     const add = (port, dev) => { const k = String(port); (map[k] = map[k] || []).push(dev); };
     for (const m of r.drive.motors) add(m.port, { kind: "motor", role: m.role, side: side(m.role), cart: m.cart, flipped: !!m.flipped, group: "drive" });
+    const arm2 = (r.front.type === "claw" || r.front.type === "manip") && r.front.arm.port2;
+    if (arm2) add(r.front.arm.port2, { kind: "motor", role: "ARM2", cart: r.front.arm.cart, flipped: false, mirrored: true, group: "arm" });
     if (r.front.type === "claw") {
       add(r.front.arm.port, { kind: "motor", role: "ARM", cart: r.front.arm.cart, flipped: false, group: "arm" });
       add(r.front.claw.port, { kind: "motor", role: "CLAW", cart: r.front.claw.cart, flipped: false, group: "claw" });
@@ -93,7 +103,7 @@
     return map;
   }
   function mass(r) {
-    const motors = r.drive.motors.length + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0);
+    const motors = r.drive.motors.length + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0) + (hasArm2(r) ? 1 : 0);
     return 2.6 + motors * 0.155 + (r.width * r.length) / 250 * 0.6 + r.sensors.length * 0.06;
   }
   function stats(r) {
@@ -104,11 +114,11 @@
     const nDrive = r.drive.motors.length;
     const torqueAtWheel = r.drive.motors.reduce((a, m) => a + CARTS[m.cart].torque, 0) * g.ratio;
     const push = torqueAtWheel / (g.wheelD / 2000);                   // newtons at the ground (rough)
-    const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0);
+    const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0) + (hasArm2(r) ? 1 : 0);
     let arm = null;
     if (r.front.type === "claw" || r.front.type === "manip") {
       const a = r.front.arm, L = a.length * IN / 1000;
-      const avail = CARTS[a.cart].torque * (a.driven / a.driving);
+      const avail = CARTS[a.cart].torque * (a.driven / a.driving) * (a.port2 ? 2 : 1);
       const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
       arm = { avail, need, ok: avail > need * 1.15, ratio: a.driven / a.driving, speedDps: CARTS[a.cart].rpm * 6 * (a.driving / a.driven) };
     }
@@ -165,12 +175,19 @@
         lines.push(`drivetrain = DriveTrain(${left}, ${right}, ${g.wheelTravel}, ${tw}, ${wb}, MM, ${ratio})`);
       }
     }
+    const armLines = () => {
+      if (hasArm2(r)) {
+        lines.push(motorLine("arm_left", r.front.arm, false));
+        lines.push(motorLine("arm_right", { port: r.front.arm.port2, cart: r.front.arm.cart }, true));
+        lines.push("arm_motor = MotorGroup(arm_left, arm_right)   # both arm motors turn the same shaft");
+      } else lines.push(motorLine("arm_motor", r.front.arm, false));
+    };
     if (r.front.type === "claw") {
-      lines.push(motorLine("arm_motor", r.front.arm, false));
+      armLines();
       lines.push(motorLine("claw_motor", r.front.claw, false));
     }
     if (r.front.type === "intake") lines.push(motorLine("intake_motor", r.front.intake, false));
-    if (r.front.type === "manip") { lines.push(motorLine("arm_motor", r.front.arm, false)); lines.push(motorLine("intake_motor", r.front.intake, false)); }
+    if (r.front.type === "manip") { armLines(); lines.push(motorLine("intake_motor", r.front.intake, false)); }
     for (const s of r.sensors) {
       if (s.type === "inertial" && r.drive.type !== "mecanum") continue;
       lines.push(`${sensorVar(s)} = ${SENSOR_TYPES[s.type].cls}(${portExpr(s.port)})`);
@@ -273,5 +290,5 @@
             "competition = Competition(driver_control, autonomous)", ""].join("\n");
   }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2 };
 })(typeof window !== "undefined" ? window : globalThis);

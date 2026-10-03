@@ -129,5 +129,18 @@ brain.screen.print("done", drivetrain.heading())
       setup: (sim, rt) => { sim.noOpponents = true; rt.ctrl.axis[3] = 60; } });
     show("driver skills 5s", r, ["status", "errors", "moved", "ovr"]);
   }
+  if (T("team")) {
+    const bot = robotById("preset-team");
+    console.log("team check():", RB.check(bot).map((i) => i.level + ": " + i.text.slice(0, 70)), RB.stats(bot));
+    console.log(RB.configCode(bot));
+    const r = await run({ code: RB.driveProgram(bot, "arcade"), robot: bot, seconds: 2.5, setup: (sim, rt) => { rt.ctrl.axis[3] = 70; rt.ctrl.button.R1 = true; } });
+    show("team drive+lift", r, ["status", "errors", "warns", "moved", "arm"]);
+    const bad = "from vex import *\nbrain = Brain()\n" + RB.configCode(bot).replace("arm_right = Motor(Ports.PORT12, GearSetting.RATIO_18_1, True)", "arm_right = Motor(Ports.PORT12, GearSetting.RATIO_18_1, False)") + "\narm_motor.spin_for(FORWARD, 300, DEGREES, wait=False)\nwait(2, SECONDS)\n";
+    const r2 = await run({ code: bad, robot: bot, seconds: 4 });
+    show("team arm fight", r2, ["status", "errors", "warns", "arm"]);
+    const e = ex("competition");
+    const r3 = await run({ code: RB.competitionProgram ? RB.competitionProgram(bot) : e.code, robot: bot, seconds: 17 });
+    show("team competition", r3, ["status", "errors", "warns", "moved", "arm"]);
+  }
   process.exit(0);
 })();

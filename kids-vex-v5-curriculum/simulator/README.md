@@ -76,8 +76,16 @@ that browser.
   Lesson 14 is much better. Turn it off for a perfect robot.
 - Presets to start from: **Rover** (the course robot), **Speedbot**
   (4 motors, geared fast, with an intake), **Mecanum explorer** (drives
-  sideways), and **Pusher** (6 traction wheels). Editing a preset makes
-  your own copy.
+  sideways), **Pusher** (6 traction wheels), and **Team robot (tower
+  lift)**. The team robot is modeled on our team's real robot: 3 motors
+  per side geared together, with omni wheels front and back and a row of
+  red gears between them, plus a lift on tall back towers driven by
+  **2 motors** (`arm_left` + `arm_right` in a `MotorGroup`) and a V5
+  claw. Editing a preset makes your own copy.
+- An arm can use **two motors** (the "2nd motor" port in the Robot tab).
+  The second motor sits on the other tower facing the other way, so its
+  code needs `reversed=True`. If you forget, the two motors fight and
+  the simulator tells you.
 - Not supported: Vision, GPS, and Rotation sensors, and C++/PROS.
 
 ## For developers
