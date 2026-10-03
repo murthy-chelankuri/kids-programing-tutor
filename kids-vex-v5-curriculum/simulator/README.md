@@ -87,8 +87,9 @@ that browser.
   (`arm_left` + `arm_right` in a `MotorGroup`) turns a small gear that
   drives a big 84T gear on the first stage. Two meshing red gears per side
   on the middle frame make the second stage turn the opposite way, so the
-  carriage rises straight up, to about 3 feet. The claw hangs under the
-  carriage and opens by swinging its fingers apart. Press **Close-up**
+  carriage rises straight up, to about 3 feet. Under the carriage is a
+  VEX V5 Claw: a motor on top turns two flat meshing gears, so the two
+  rubber-banded fingers swing open and closed sideways like a pincer. Press **Close-up**
   to see it. Editing a preset makes
   your own copy.
 - A 6-motor drive can use the **"2 wheels per side + gear train"**

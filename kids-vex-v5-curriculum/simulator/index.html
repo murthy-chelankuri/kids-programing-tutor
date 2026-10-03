@@ -2924,6 +2924,41 @@ pre_autonomous()
       grp.userData.r = r;
       return grp;
     }
+    // VEX V5 Claw: fingers point forward (-z) and swing sideways around vertical pivots, driven through two
+    // flat meshing red gears by a motor standing on top. Returns the group and [finger group, side] pairs.
+    function v5Claw(cart) {
+      const grp = new THREE.Group(), fingers = [];
+      const black = mat(0x1a1a1a, { roughness: 0.55 }), red = mat(0xd32f2f, { roughness: 0.6 }), steel = mat(0xd0d4d8, { metalness: 0.7, roughness: 0.3 });
+      const px = 0.019, ty = 0.014;                                       // pivots 1.9 cm each side (two 36T gears touching); plate gap
+      const screw = (parent, x, z) => { for (const y of [ty + 0.004, -ty - 0.004]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.003, 10), steel); h.position.set(x, y, z); parent.add(h); } };
+      const standoff = (parent, x, z) => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, ty * 2, 8), black); st.position.set(x, 0, z); parent.add(st); screw(parent, x, z); };
+      // body: top and bottom plates over the gears, mounting tabs at the back
+      for (const y of [ty, -ty]) {
+        const pl = box(0.1, 0.006, 0.075, black); pl.position.set(0, y, 0.025); grp.add(pl);
+        for (const x of [-0.03, 0, 0.03]) { const tab = box(0.018, 0.006, 0.04, black); tab.position.set(x, y, 0.075); grp.add(tab); }
+      }
+      for (const x of [-0.04, 0.04]) standoff(grp, x, 0.05);
+      // motor standing on top, shaft down into the gears, with the VEX logo on top
+      const m = motorMesh(cart); m.rotation.z = Math.PI / 2; m.position.set(px, ty + 0.034, 0.03); grp.add(m);
+      const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.06), new THREE.MeshBasicMaterial({ map: canvasTex(150, 200, (c, w, h) => {
+        c.fillStyle = "#1c1c1c"; c.fillRect(0, 0, w, h); c.fillStyle = "#d32f2f"; c.font = "bold 54px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.save(); c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillText("VEX", 0, 0); c.restore(); }) }));
+      logo.rotation.x = -Math.PI / 2; logo.position.set(px, ty + 0.0645, 0.03); grp.add(logo);
+      for (const sx of [-1, 1]) {
+        const fg = new THREE.Group(); fg.position.set(sx * px, 0, 0); grp.add(fg);
+        const gear = gearMesh(36, 0.008); gear.rotation.z = Math.PI / 2; fg.add(gear);   // flat gear on the pivot
+        const out = 0.03, bend = -0.045, tip = -0.15, la = Math.hypot(out, bend);
+        for (const y of [ty, -ty]) {
+          const a = box(0.02, 0.006, la, black); a.position.set(sx * out / 2, y, bend / 2); a.rotation.y = -sx * Math.atan2(out, -bend); fg.add(a);   // angled part
+          const b = box(0.02, 0.006, bend - tip, black); b.position.set(sx * out, y, (bend + tip) / 2); fg.add(b);                              // straight part
+        }
+        const ix = sx * (out - 0.008);                                    // posts on the inner side carry the rubber bands
+        standoff(fg, ix, bend); standoff(fg, ix, tip + 0.006); standoff(fg, sx * (out + 0.006), tip + 0.006);
+        for (const y of [ty - 0.006, -ty + 0.006]) { const band = box(0.003, 0.004, bend - tip - 0.004, red); band.position.set(ix - sx * 0.004, y, (bend + tip) / 2 + 0.003); fg.add(band); }
+        fingers.push([fg, sx]);
+      }
+      return { group: grp, fingers };
+    }
     function motorMesh(cart) {
       const g = new THREE.Group();
       const body = box(0.06, 0.05, 0.075, mat(0x212121, { roughness: 0.5 })); g.add(body);
@@ -3039,27 +3074,19 @@ pre_autonomous()
         const car = new THREE.Group(); robot.add(car);
         for (const y of [0, d]) { const cb = box(xS2 * 2 + 0.03, 0.025, 0.05, metal); cb.position.set(0, y, -0.01); car.add(cb); }
         for (const sx of [-1, 1]) { const side = box(0.02, d + 0.03, 0.05, metal); side.position.set(sx * (xS2 + 0.02), d / 2, -0.01); car.add(side); }
-        const cg = gearMesh(84, 0.012); cg.rotation.y = Math.PI / 2; cg.position.set(0, d / 2 + 0.01, -0.04); car.add(cg);   // the big red gear on the carriage
-        // folded, the carriage sits just high enough for the claw to reach down around a pin (16.5 cm tall)
-        const carLow = 0.215, min = Math.asin(Math.max(-0.9, (carLow - top - g) / (2 * L)));
+        const cg = gearMesh(84, 0.012); cg.rotation.y = Math.PI / 2; cg.position.set(0, d + 0.055, -0.01); car.add(cg);   // the big red gear on top of the carriage (like the video)
+        // folded, the carriage sits low enough that the claw under it grips a pin (16.5 cm tall) near its top
+        const clawDrop = 0.05, carLow = 0.16, min = Math.asin(Math.max(-0.9, (carLow - top - g) / (2 * L)));
         parts.dr4b = { s1u, s1l, mid, s2l, s2u, car, top, pz, L, g, min, max: 1.05 };
-        parts.tip = car; parts.fingers = []; parts.fingerAxis = "z";
-        // the claw sits where the simulator picks pieces up: just in front of the robot
-        const cz = -(hl + 0.04) - pz;
-        parts.holdAt = new THREE.Vector3(0, -0.19 + 0.09, cz);
+        parts.tip = car; parts.fingers = []; parts.fingerAxis = "y";
+        // the claw's grip sits where the simulator picks pieces up: just in front of the robot
+        const gripZ = -(hl + 0.04) - pz;
+        parts.holdAt = new THREE.Vector3(0, -clawDrop - 0.11 + 0.09, gripZ);
         if (cfg.front.type === "claw") {
-          // claw hanging under the carriage: two fingers pointing down that swing apart sideways to open
-          const black = mat(0x1c1c1c, { roughness: 0.5 }), red = mat(0xc62828);
-          for (const sx of [-1, 1]) { const beam = box(0.02, 0.02, Math.abs(cz) + 0.02, metal); beam.position.set(sx * 0.05, -0.012, cz / 2); car.add(beam); }
-          const base = box(0.13, 0.022, 0.045, black); base.position.set(0, -0.025, cz); car.add(base);
-          const cm = motorMesh(cfg.front.claw.cart); cm.scale.setScalar(0.6); cm.position.set(0, 0.0, cz + 0.045); car.add(cm);
-          for (const sx of [-1, 1]) {
-            // finger: hangs straight down from the claw base; its red pad touches a pin (2.1 cm from the middle) when closed
-            const fg = new THREE.Group(); fg.position.set(sx * 0.035, -0.035, cz);
-            const f = box(0.016, 0.15, 0.032, metal); f.position.y = -0.075; fg.add(f);
-            const pad = box(0.004, 0.09, 0.028, red); pad.position.set(-sx * 0.01, -0.095, 0); fg.add(pad);
-            car.add(fg); parts.fingers.push([fg, sx]);
-          }
+          const claw = v5Claw(cfg.front.claw.cart);
+          claw.group.position.set(0, -clawDrop, gripZ + 0.1);           // fingers grip 10 cm in front of their pivots
+          car.add(claw.group); parts.fingers = claw.fingers;
+          for (const sx of [-1, 1]) { const post = box(0.012, clawDrop + 0.01, 0.012, metal); post.position.set(sx * 0.045, -clawDrop / 2, 0); car.add(post); }
         }
       }
       if (cfg.front.type === "claw" && !tower) {
@@ -3175,8 +3202,8 @@ pre_autonomous()
         k.s2l.rotation.x = k.s2u.rotation.x = phi;                         // stage 2 turns the opposite way (the middle gears)
         k.car.position.set(0, cy + k.g + k.L * Math.sin(phi), k.pz);       // so the carriage goes straight up
         for (const [g, kk] of parts.towerGears) g.rotation.x = -phi * kk;
-        const open = (0.8 - r.claw) * 0.6;                                 // 0.8 = closed on a piece (the sim stops the claw there)
-        for (const [fg, sx] of parts.fingers) fg.rotation.z = sx * open;    // fingers swing apart to open
+        const close = 0.15 + (r.claw - 0.8) * 0.75;                        // 0.8 = closed on a pin (the sim stops the claw there)
+        for (const [fg, sx] of parts.fingers) fg.rotation.y = sx * close;   // fingers swing sideways, in opposite directions (the gears)
       }
       if (parts.pivot) {
         parts.pivot.rotation.x = parts.lowAngle + (r.arm / 100) * (Math.PI / 2 - parts.lowAngle) * 0.95;
