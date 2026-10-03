@@ -471,7 +471,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
                         { role: "RF", port: 9, cart: "blue", flipped: false }, { role: "RB", port: 10, cart: "blue", flipped: false }] },
       front: { type: "intake", arm: { port: 8, cart: "red", driving: 12, driven: 60, length: 12 }, claw: { port: 3, cart: "green" }, intake: { port: 4, cart: "blue" } },
       sensors: [{ type: "inertial", port: 7, mount: "center" }, { type: "distance", port: 5, mount: "front" }, { type: "optical", port: 6, mount: "front" }] },
-    { id: "preset-team", preset: true, name: "Our team robot (3 motors + 2 wheels per side, gear drive)", color: "#b0bec5", width: 17, length: 15.25,
+    { id: "preset-team", preset: true, name: "A4V robot (3 motors + 2 wheels per side, gear drive)", team: "A4V", color: "#b0bec5", width: 17, length: 15.25,
       drive: { type: "tank6", layout: "ends", wheel: "4", wheelKind: "omni", driving: 60, driven: 60,
                // gear train: wheel gear - motor gear - motor gear - motor gear - wheel gear. Meshing gears turn
                // opposite ways, so the front and back motor gears spin backwards compared with the wheels.
@@ -2989,7 +2989,7 @@ pre_autonomous()
       // front mechanism
       const tower = (cfg.front.type === "claw" || cfg.front.type === "manip") && cfg.front.arm.tower === "back";
       if (tower) {
-        // Like the team robot: a tower on each side at the back with a big 84T gear at the top. Each side's
+        // Like team A4V's robot: a tower on each side at the back with a big 84T gear at the top. Each side's
         // arm motor turns a small gear that drives that 84T gear. Two parallel bars per side (a four-bar lift)
         // run forward to a front frame that stays upright, with two meshing red gears per side, and the claw on it.
         brain.visible = false; screen.visible = false;
@@ -3120,6 +3120,15 @@ pre_autonomous()
           const back = s.mount === "back";
           const b = box(hw * 1.5, 0.03, 0.02, mat(0x546e7a)); b.position.set(0, deck - 0.005, back ? hl + 0.012 : -hl - 0.012); robot.add(b);
           parts.bumpers.push([b, s.port]);
+        }
+      }
+      // team license plates on both sides (competition robots must show their team number)
+      if (cfg.team) {
+        const plateTex = canvasTex(256, 80, (g, w, h) => {
+          g.fillStyle = "#c62828"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "bold 58px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cfg.team, w / 2, h / 2 + 3); });
+        for (const sx of [-1, 1]) {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05), new THREE.MeshBasicMaterial({ map: plateTex }));
+          pl.rotation.y = sx * Math.PI / 2; pl.position.set(sx * (hw + 0.021), wr + 0.005, -0.01 * sx); robot.add(pl);
         }
       }
       robot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -3256,7 +3265,7 @@ pre_autonomous()
   const allRobots = () => [...RB.PRESETS, ...myRobots];
   const findRobot = (id) => allRobots().find((r) => r.id === id) || RB.PRESETS[0];
   let robot = RB.clone(findRobot(activeId));
-  // the first time after the team robot was added, open on it so it's easy to find
+  // the first time after the A4V robot was added, open on it so it's easy to find
   const showTeam = !store.get("seenTeam", false);
   if (showTeam) { store.set("seenTeam", true); activeId = "preset-team"; robot = RB.clone(findRobot(activeId)); store.set("activeRobot", activeId); }
   function saveRobots() { store.set("robots", myRobots); store.set("activeRobot", activeId); }
@@ -3758,7 +3767,7 @@ pre_autonomous()
   for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
   $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
   $("camClose").addEventListener("click", () => { if (!v3d) return; if (view !== "orbit") setView("orbit"); setTimeout(() => v3d.closeUp(), 50); });
-  if (showTeam && v3d) setTimeout(() => { if (view !== "orbit") setView("orbit"); v3d.closeUp(); toast("Here's your team robot! Pick other robots in the Robot tab."); }, 600);
+  if (showTeam && v3d) setTimeout(() => { if (view !== "orbit") setView("orbit"); v3d.closeUp(); toast("Here's the A4V robot! Pick other robots in the Robot tab."); }, 600);
   for (const c of [$("field"), $("field3d")]) c.addEventListener("pointerdown", () => c.focus({ preventScroll: true }));
 
   const fc = $("field"), fx = fc.getContext("2d");
@@ -4031,7 +4040,7 @@ pre_autonomous()
   sim.realism = store.get("realism", true); $("realism").checked = sim.realism;
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
-  // first visit with the team robot: if the editor only holds an example (not the kid's own code), give it a matching drive program
+  // first visit with the A4V robot: if the editor only holds an example (not the kid's own code), give it a matching drive program
   if (showTeam && (store.get("code", null) == null || EXAMPLES.some((x) => x.code === code.value))) setCode(RB.driveProgram(robot, "arcade"));
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
   renderRobotList(); renderBuilder(); renderKeys(); setView(view); applyLayout();

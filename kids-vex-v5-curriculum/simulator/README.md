@@ -76,8 +76,9 @@ that browser.
   Lesson 14 is much better. Turn it off for a perfect robot.
 - Presets to start from: **Rover** (the course robot), **Speedbot**
   (4 motors, geared fast, with an intake), **Mecanum explorer** (drives
-  sideways), **Pusher** (6 traction wheels), and **Team robot (tower
-  lift)**. The team robot is modeled on our team's real robot: on each
+  sideways), **Pusher** (6 traction wheels), and the **A4V robot**. The
+  A4V robot is modeled on team A4V's real robot (with A4V license plates
+  on its sides): on each
   side, 2 omni wheels (front and back) and 3 motors, connected by one
   row of 60-tooth gears (wheel gear, motor gear, motor gear, motor gear,
   wheel gear). Gears that touch turn opposite ways, so the front and back

@@ -232,7 +232,7 @@
       // front mechanism
       const tower = (cfg.front.type === "claw" || cfg.front.type === "manip") && cfg.front.arm.tower === "back";
       if (tower) {
-        // Like the team robot: a tower on each side at the back with a big 84T gear at the top. Each side's
+        // Like team A4V's robot: a tower on each side at the back with a big 84T gear at the top. Each side's
         // arm motor turns a small gear that drives that 84T gear. Two parallel bars per side (a four-bar lift)
         // run forward to a front frame that stays upright, with two meshing red gears per side, and the claw on it.
         brain.visible = false; screen.visible = false;
@@ -363,6 +363,15 @@
           const back = s.mount === "back";
           const b = box(hw * 1.5, 0.03, 0.02, mat(0x546e7a)); b.position.set(0, deck - 0.005, back ? hl + 0.012 : -hl - 0.012); robot.add(b);
           parts.bumpers.push([b, s.port]);
+        }
+      }
+      // team license plates on both sides (competition robots must show their team number)
+      if (cfg.team) {
+        const plateTex = canvasTex(256, 80, (g, w, h) => {
+          g.fillStyle = "#c62828"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "bold 58px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cfg.team, w / 2, h / 2 + 3); });
+        for (const sx of [-1, 1]) {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05), new THREE.MeshBasicMaterial({ map: plateTex }));
+          pl.rotation.y = sx * Math.PI / 2; pl.position.set(sx * (hw + 0.021), wr + 0.005, -0.01 * sx); robot.add(pl);
         }
       }
       robot.traverse((o) => { if (o.isMesh) o.castShadow = true; });

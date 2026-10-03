@@ -23,7 +23,7 @@
   const allRobots = () => [...RB.PRESETS, ...myRobots];
   const findRobot = (id) => allRobots().find((r) => r.id === id) || RB.PRESETS[0];
   let robot = RB.clone(findRobot(activeId));
-  // the first time after the team robot was added, open on it so it's easy to find
+  // the first time after the A4V robot was added, open on it so it's easy to find
   const showTeam = !store.get("seenTeam", false);
   if (showTeam) { store.set("seenTeam", true); activeId = "preset-team"; robot = RB.clone(findRobot(activeId)); store.set("activeRobot", activeId); }
   function saveRobots() { store.set("robots", myRobots); store.set("activeRobot", activeId); }
@@ -525,7 +525,7 @@
   for (const n of ["orbit", "chase", "2d"]) $("view-" + n).addEventListener("click", () => setView(n));
   $("camReset").addEventListener("click", () => v3d && v3d.resetCamera());
   $("camClose").addEventListener("click", () => { if (!v3d) return; if (view !== "orbit") setView("orbit"); setTimeout(() => v3d.closeUp(), 50); });
-  if (showTeam && v3d) setTimeout(() => { if (view !== "orbit") setView("orbit"); v3d.closeUp(); toast("Here's your team robot! Pick other robots in the Robot tab."); }, 600);
+  if (showTeam && v3d) setTimeout(() => { if (view !== "orbit") setView("orbit"); v3d.closeUp(); toast("Here's the A4V robot! Pick other robots in the Robot tab."); }, 600);
   for (const c of [$("field"), $("field3d")]) c.addEventListener("pointerdown", () => c.focus({ preventScroll: true }));
 
   const fc = $("field"), fx = fc.getContext("2d");
@@ -798,7 +798,7 @@
   sim.realism = store.get("realism", true); $("realism").checked = sim.realism;
   scSel.value = sim.scenarioKey; $("scenarioDesc").textContent = sim.scenario.desc;
   code.value = store.get("code", EXAMPLES.find((x) => x.id === "square").code);
-  // first visit with the team robot: if the editor only holds an example (not the kid's own code), give it a matching drive program
+  // first visit with the A4V robot: if the editor only holds an example (not the kid's own code), give it a matching drive program
   if (showTeam && (store.get("code", null) == null || EXAMPLES.some((x) => x.code === code.value))) setCode(RB.driveProgram(robot, "arcade"));
   renderGutter(); screenReset(); ctrlScreen("clear"); status("ready");
   renderRobotList(); renderBuilder(); renderKeys(); setView(view); applyLayout();
