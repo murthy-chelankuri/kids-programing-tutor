@@ -145,7 +145,7 @@ def card(im, title, sub, extra, a):
 
 STEPS = [("Build", (30, 136, 229)), ("Code", (142, 36, 170)), ("Drive", (67, 160, 71)), ("Compete", (229, 57, 53))]
 
-def frame(sc, i, t):
+def frame(sc, i, t, cap=True):
     im = bg.copy()
     rec = rec_frame(sc["key"], t)
     im.paste(rec, (OX, OY), mask)
@@ -159,9 +159,7 @@ def frame(sc, i, t):
         card(im, "Your turn!", "Open the Rover Simulator from the VEX V5 course", STEPS, a)
     else:
         scene_title(d, sc, i, t)
-    caption(d, sc, t)
-    fade = min(clamp(t / 0.3), clamp((sc["dur"] - t) / 0.3))
-    if fade < 1: d.rectangle((0, 0, W, H), fill=(255, 255, 255, int(255 * (1 - fade))))
+    if cap: caption(d, sc, t)
     return im.convert("RGB")
 
 def build_audio(path, scenes, t0, total):
@@ -206,11 +204,24 @@ if __name__ == "__main__":
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                              "-i", "narration.wav", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p",
                              "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
-    n = 0
+    n, prev, XF = 0, None, int(0.5 * FPS)        # scenes crossfade into each other (no white flashes)
     for s in scenes:
         i = TL["scenes"].index(s)
         for k in range(int(round(s["dur"] * FPS))):
-            proc.stdin.write(frame(s, i, k / FPS).tobytes()); n += 1
+            if prev is not None and k < XF:      # blend the pictures, then put only the new caption on top
+                im = Image.blend(prev, frame(s, i, k / FPS, cap=False), ease((k + 1) / XF))
+                caption(ImageDraw.Draw(im, "RGBA"), s, k / FPS)
+            else:
+                im = frame(s, i, k / FPS)
+            proc.stdin.write(im.tobytes()); n += 1
+        prev = frame(s, i, (int(round(s["dur"] * FPS)) - 1) / FPS, cap=False)
     proc.stdin.close(); proc.wait()
+    # thumbnail: the title card, embedded as the video's cover picture
+    poster = out.replace(".mp4", "-thumbnail.png")
+    frame(TL["scenes"][0], 0, 1.5).save(poster)
+    tmp = out.replace(".mp4", ".tmp.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out, "-i", poster, "-map", "0", "-map", "1", "-c", "copy",
+                    "-disposition:v:1", "attached_pic", "-movflags", "+faststart", tmp], check=True)
+    os.replace(tmp, out)
     if not keys: srt(out.replace(".mp4", ".srt"), scenes)
     print(out, n, "frames", round(n / FPS, 1), "s")
