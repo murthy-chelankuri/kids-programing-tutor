@@ -331,6 +331,19 @@
           car.add(claw.group); parts.fingers = claw.fingers;
           for (const sx of [-1, 1]) { const post = box(0.012, clawDrop + 0.01, 0.012, metal); post.position.set(sx * 0.045, -clawDrop / 2, 0); car.add(post); }
         }
+        if (cfg.front.type === "manip") {
+          // intake rollers hanging under the carriage; picked-up pieces ride between them
+          for (const sx of [-1, 1]) { const pl = box(0.012, 0.13, 0.12, metal); pl.position.set(sx * 0.08, -0.08, gripZ + 0.03); car.add(pl); }
+          for (const y of [-0.05, -0.12]) {
+            const roll = new THREE.Group(); roll.position.set(0, y, gripZ + 0.06);
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 14), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+            for (let k = 0; k < 5; k++) { const fl = box(0.14, 0.006, 0.025, mat(0x66bb6a)); const a = (k / 5) * Math.PI * 2; fl.position.set(0, Math.cos(a) * 0.024, Math.sin(a) * 0.024); fl.rotation.x = -a; roll.add(fl); }
+            car.add(roll); parts.rollers.push(roll);
+          }
+          const im = motorMesh(cfg.front.intake.cart); im.scale.setScalar(0.7); im.position.set(0.11, -0.05, gripZ + 0.06); car.add(im);
+          parts.storedSpots = [new THREE.Vector3(0, -0.08, gripZ), new THREE.Vector3(0, -0.08, gripZ - 0.09)];
+          parts.storedOnTip = true;
+        }
       }
       if (cfg.front.type === "claw" && !tower) {
         const towerH = 0.26, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.07);
@@ -528,7 +541,8 @@
       const p = robot.position, off = new THREE.Vector3(ox, oy, oz).applyAxisAngle(new THREE.Vector3(0, 1, 0), robot.rotation.y);
       setMode("orbit"); controls.target.set(p.x, ty, p.z); camera.position.set(p.x + off.x, oy, p.z + off.z); controls.update();
     }
-    return { update, setMode, resetCamera, closeUp, viewFrom, invalidateRobot, get mode() { return mode; } };
+    const pieceVisible = (id) => { const m = cubeMeshes.get(id); return !!(m && m.visible); };   // for tests
+    return { update, setMode, resetCamera, closeUp, viewFrom, invalidateRobot, pieceVisible, get mode() { return mode; } };
   }
   root.RoverView3D = { create: (canvas) => View3D(canvas) };
 })(typeof window !== "undefined" ? window : globalThis);

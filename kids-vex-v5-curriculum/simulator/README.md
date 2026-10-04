@@ -6,14 +6,26 @@
 Design your own VEX V5 robot and practice the course's Python code
 **without a real robot**. The Rover Simulator is a web page with:
 
-- **A Robot tab** where you build your own robot: pick a 2-, 4- or
-  6-motor tank drive or a mecanum drive, wheel size and type
-  (omni, traction, mecanum), gear ratio, gear cartridges, an arm with a
-  claw or intake rollers, and sensors (Distance, Optical, Inertial,
-  Bumper, Limit) with where they're mounted. **You plug every device into
-  a port yourself.** It shows top speed, pushing power, whether the arm
-  can lift a cube, motor watts (88 W limit), size (18" box), and wiring
-  problems, and it writes the matching **VEXcode configuration code**
+- **A Robot tab** where you build your own robot, one step at a time.
+  Press **New** and start from a simple robot, a 4-motor robot, or a gear
+  drive with a DR4B lift (like the A4V robot). A drawing of your robot
+  from above shows the port of every motor and sensor. Then follow the
+  numbered steps:
+  1. **Drive base:** 2-, 4- or 6-motor tank (with an optional gear
+     train) or mecanum; wheel size and type; gears; motor speed
+  2. **Arm and claw:** claw, intake rollers, or arm + intake; a single
+     arm or a DR4B lift; one or two arm motors; arm gears and length
+  3. **Sensors:** Distance, Optical, Inertial, Bumper, Limit, and where
+     each one goes
+  4. **Plug it in:** **you plug every device into a port yourself**
+  5. **Size:** the 18" box
+  6. **Test it:** top speed, pushing power, whether the arm can lift,
+     motor watts (88 W limit), and anything that breaks the rules
+  7. **Use it in your code:** the matching **VEXcode configuration code**
+  8. **Save and share**
+
+  Each step shows a ✓ or ⚠ so you can see what still needs fixing, and
+  presets say clearly that changing them makes your own copy.
 - **Real-robot rules.** Your code has to match your wiring, just like a
   real V5: a wrong port does nothing (with a warning), a missing
   `reversed=True` makes the robot spin, a wrong gear cartridge in code
@@ -107,9 +119,11 @@ that browser.
 ## For developers
 
 `source/` holds the parts: `robots.js` (robot designs, checks, config
-code), `sim_core.js` (field, physics, sensors), `view3d.js` (3D view),
+code), `robot_svg.js` (the robot drawing in the Robot tab), `sim_core.js` (field, physics, sensors), `view3d.js` (3D view),
 `runtime.js` (the `vex` Python module and Skulpt glue), `examples.js`,
 `ui.js`, and `page.html`. Run `python3 source/build.py` to rebuild
-`index.html`, and `node source/test_sim.js` (with `skulpt.min.js` and
+`index.html`, `node source/qa.js` to run the end-to-end checks in a
+real browser (it needs Puppeteer; set `PUPPETEER=/path/to/puppeteer` if it
+isn't installed next to it), and `node source/test_sim.js` (with `skulpt.min.js` and
 `skulpt-stdlib.js` downloaded next to it) to run the lesson examples
 headlessly.

@@ -179,6 +179,38 @@ table.wiring select { background: var(--panel-2); border: 1.5px solid var(--line
 .issues li.error { border-left-color: var(--err); }
 pre.cfg { background: var(--code-bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; overflow-x: auto; margin: 0; white-space: pre; }
 .small { font-size: 12.5px; color: var(--soft); }
+/* robot builder: summary card + numbered steps */
+.newwrap { position: relative; display: inline-flex; }
+.newmenu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.18); padding: 6px; width: 260px; display: flex; flex-direction: column; gap: 4px; }
+.newmenu button { text-align: left; border: 0; background: transparent; border-radius: 9px; padding: 8px 10px; cursor: pointer; color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 15px; }
+.newmenu button span { display: block; font-family: var(--font-body, inherit); font-weight: 400; font-size: 12.5px; color: var(--soft); }
+.newmenu button:hover, .newmenu button:focus-visible { background: var(--panel-2); }
+.presetbar { background: #fff8e1; border: 1.5px solid #ffcc80; color: #6d4c00; border-radius: 10px; padding: 8px 10px; font-size: 13.5px; }
+.rcard { background: var(--panel-2); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: minmax(190px, 1.4fr) minmax(170px, 1fr); gap: 4px 14px; align-items: center; }
+.rcard .diagram svg { width: 100%; max-height: 360px; display: block; }
+.rcard .diagram text { font-family: var(--font-display); }
+.rcard .side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rcard .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.chip.ok { color: var(--ok); border-color: var(--ok); } .chip.warn { color: var(--warn); border-color: var(--warn); cursor: pointer; } .chip.error { color: var(--err); border-color: var(--err); cursor: pointer; }
+@media (max-width: 520px) { .rcard { grid-template-columns: 1fr; } }
+details.step { border: 1.5px solid var(--line); border-radius: 12px; background: var(--panel); }
+details.step[open] { border-color: var(--soft); }
+details.step > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 9px 12px; }
+details.step > summary::-webkit-details-marker { display: none; }
+details.step > summary .num { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--panel); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 14px; }
+details.step > summary .ttl { font-family: var(--font-display); font-weight: 600; font-size: 15.5px; line-height: 1.2; }
+details.step > summary .sum { display: block; font-family: inherit; font-weight: 400; font-size: 12.5px; color: var(--soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+details.step > summary .st { font-size: 15px; }
+details.step > summary .st.ok { color: var(--ok); } details.step > summary .st.warn { color: var(--warn); } details.step > summary .st.error { color: var(--err); }
+details.step > summary::after { content: "▾"; grid-column: 3; justify-self: end; color: var(--soft); margin-left: 6px; display: none; }
+details.step .body { padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); }
+.why { font-size: 12.5px; color: var(--soft); margin: 6px 0 0; line-height: 1.45; }
+.why b { color: var(--ink); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > .lbl { font-weight: 700; font-size: 13.5px; }
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.issues li.ok:only-child { border-left-color: var(--ok); }
 .importbox { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; background: var(--code-bg); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; }
 
 /* layout: collapsible panels and focus mode */
@@ -240,6 +272,14 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
   .col.field-col { order: -1; }
   .stick { width: 96px; height: 96px; }
 }
+@media (max-width: 480px) {      /* phones: shrink the controller so it fits */
+  .controller { margin: 8px 4px 10px; padding: 14px 8px 16px; }
+  .cbody { gap: 3px; }
+  .stick { width: 70px; height: 70px; }
+  .stick .knob { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+  .dpad, .face { grid-template-columns: repeat(3, 24px); grid-template-rows: repeat(3, 24px); }
+  .dpad .cbtn, .face .cbtn { width: 24px; height: 24px; font-size: 11px; }
+}
 @media (prefers-reduced-motion: reduce) { .controller.rumble { animation: none; } .toast { transition: none; } }
 </style>
 </head>
@@ -289,7 +329,8 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
         <div class="pane" id="pane-robot" role="tabpanel" aria-labelledby="tab-robot" hidden>
           <div class="toolbar">
             <select id="robotSel" aria-label="Choose a robot"></select>
-            <button class="btn" id="robotNew">New</button>
+            <span class="newwrap"><button class="btn" id="robotNew" aria-haspopup="true" aria-expanded="false">New ▾</button>
+              <div class="newmenu" id="newMenu" hidden></div></span>
             <button class="btn" id="robotCopy">Copy</button>
             <button class="btn" id="robotDel">Delete</button>
           </div>
@@ -561,22 +602,23 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     const issues = [];   // { level: "error"|"warn"|"ok", text }
     const map = devices(r);
     for (const [port, devs] of Object.entries(map)) {
-      if (devs.length > 1) issues.push({ level: "error", text: `Port ${port} has ${devs.length} devices plugged in. Each port takes one device.` });
+      if (devs.length > 1) issues.push({ level: "error", step: "wire", text: `Port ${port} has ${devs.length} devices plugged in. Each port takes one device.` });
     }
     for (const s of r.sensors) {
       const smart = SENSOR_TYPES[s.type].smart;
-      if (smart && !(typeof s.port === "number" && s.port >= 1 && s.port <= 21)) issues.push({ level: "error", text: `${SENSOR_TYPES[s.type].label} needs a Smart Port (1–21).` });
-      if (!smart && !/^[A-H]$/.test(String(s.port))) issues.push({ level: "error", text: `${SENSOR_TYPES[s.type].label} plugs into a 3-wire port (A–H).` });
+      if (smart && !(typeof s.port === "number" && s.port >= 1 && s.port <= 21)) issues.push({ level: "error", step: "wire", text: `${SENSOR_TYPES[s.type].label} needs a Smart Port (1–21).` });
+      if (!smart && !/^[A-H]$/.test(String(s.port))) issues.push({ level: "error", step: "wire", text: `${SENSOR_TYPES[s.type].label} plugs into a 3-wire port (A–H).` });
     }
-    if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", text: "Port 21 is where Rover's radio is. Move that device to another port." });
+    if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", step: "wire", text: "Port 21 is where the robot's radio plugs in. Move that device to another port." });
     const st = stats(r);
-    if (st.mixedCarts) issues.push({ level: "warn", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
-    if (r.drive.motors.length * 11 > 55) issues.push({ level: "warn", text: `Override rule: the drivetrain may use at most 55 W (5 motors). Yours uses ${r.drive.motors.length * 11} W.` });
-    if (st.watts > 88) issues.push({ level: "warn", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
-    if (r.width > 18 || r.length > 18) issues.push({ level: "warn", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
-    if (st.arm && !st.arm.ok) issues.push({ level: "warn", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
-    if (r.drive.type === "mecanum" && r.drive.wheelKind !== "mecanum") issues.push({ level: "warn", text: "A mecanum drivetrain needs mecanum wheels to drive sideways." });
-    if (!issues.some((i) => i.level !== "ok")) issues.push({ level: "ok", text: "Wiring looks good. Every device has its own port." });
+    if (st.mixedCarts) issues.push({ level: "warn", step: "drive", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
+    if (r.drive.motors.length * 11 > 55) issues.push({ level: "warn", step: "drive", text: `Override rule: the drivetrain may use at most 55 W (5 motors). Yours uses ${r.drive.motors.length * 11} W.` });
+    if (st.watts > 88) issues.push({ level: "warn", step: "test", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
+    if (r.width > 18 || r.length > 18) issues.push({ level: "warn", step: "size", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
+    if (st.arm && !st.arm.ok) issues.push({ level: "warn", step: "front", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
+    if (r.drive.type === "mecanum" && r.drive.wheelKind !== "mecanum") issues.push({ level: "warn", step: "drive", text: "A mecanum drivetrain needs mecanum wheels to drive sideways." });
+    if (r.drive.type !== "mecanum" && r.drive.wheelKind === "mecanum") issues.push({ level: "warn", step: "drive", text: "Mecanum wheels only work on a mecanum drivetrain. On a tank drive they slip, so use omni or traction wheels." });
+    if (!issues.some((i) => i.level !== "ok")) issues.push({ level: "ok", step: "test", text: "Everything checks out: every device has its own port, and the robot follows the rules." });
     return issues;
   }
 
@@ -643,9 +685,49 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     if (brainIdx >= 0) return [...lines.slice(0, brainIdx + 1), "", block, ...lines.slice(brainIdx + 1)].join("\n");
     return `from vex import *\n\nbrain = Brain()\n\n${block}\n\n${code}`;
   }
-  function blank(name) {
-    const r = clone(PRESETS[0]);
+  // starting points for "New robot"
+  const TEMPLATES = {
+    simple: { label: "Simple robot", sub: "2 drive motors and a claw", from: "preset-rover", edit: (r) => { r.sensors = []; } },
+    four: { label: "4-motor robot", sub: "faster and stronger drive, arm + claw", from: "preset-rover", edit: (r) => { r.sensors = []; r.drive.type = "tank4"; r.drive.motors = rolesFor("tank4", []); } },
+    dr4b: { label: "Gear drive + DR4B lift", sub: "like the A4V robot", from: "preset-team", edit: () => {} },
+  };
+  function blank(name, template = "simple") {
+    const t = TEMPLATES[template] || TEMPLATES.simple;
+    const r = clone(PRESETS.find((p) => p.id === t.from) || PRESETS[0]);
+    t.edit(r);
     r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = name || "My robot";
+    return r;
+  }
+  // fill in anything missing or invalid (robots saved by older versions, or hand-edited/imported files)
+  function normalize(r) {
+    r = r && typeof r === "object" ? r : {};
+    const num = (v, lo, hi, def) => (Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : def);
+    const smartPort = (p, def) => (Number.isInteger(+p) && +p >= 1 && +p <= 21 ? +p : def);
+    const cart = (c) => (CARTS[c] ? c : "green");
+    const gear = (g, def) => (GEARS.includes(+g) ? +g : def);
+    r.name = String(r.name || "My robot").slice(0, 40);
+    r.color = typeof r.color === "string" && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : "#1e88e5";
+    r.width = num(r.width, 9, 24, 14.4); r.length = num(r.length, 9, 24, 15.7);
+    const d = (r.drive = r.drive && typeof r.drive === "object" ? r.drive : {});
+    if (!DRIVE_TYPES[d.type]) d.type = "tank2";
+    if (!WHEELS[d.wheel]) d.wheel = "4";
+    if (!["omni", "traction", "mecanum"].includes(d.wheelKind)) d.wheelKind = d.type === "mecanum" ? "mecanum" : "omni";
+    d.driving = gear(d.driving, 36); d.driven = gear(d.driven, 36);
+    const old = (Array.isArray(d.motors) ? d.motors : []).filter((m) => m && DRIVE_TYPES[d.type].roles.includes(m.role));
+    d.motors = rolesFor(d.type, old).map((m, i) => ({ role: m.role, port: smartPort(m.port, i + 1), cart: cart(m.cart), flipped: !!m.flipped }));
+    if (d.layout !== "ends" || d.type !== "tank6") delete d.layout;
+    const f = (r.front = r.front && typeof r.front === "object" ? r.front : {});
+    if (!["none", "claw", "intake", "manip"].includes(f.type)) f.type = "none";
+    const a = (f.arm = Object.assign({ port: 8, cart: "green", driving: 12, driven: 84, length: 13 }, f.arm || {}));
+    a.port = smartPort(a.port, 8); a.cart = cart(a.cart); a.driving = gear(a.driving, 12); a.driven = gear(a.driven, 84); a.length = num(a.length, 6, 24, 13);
+    a.port2 = a.port2 ? smartPort(a.port2, 0) : 0;
+    f.claw = Object.assign({ port: 3, cart: "green" }, f.claw || {}); f.claw.port = smartPort(f.claw.port, 3); f.claw.cart = cart(f.claw.cart);
+    f.intake = Object.assign({ port: 4, cart: "green" }, f.intake || {}); f.intake.port = smartPort(f.intake.port, 4); f.intake.cart = cart(f.intake.cart);
+    r.sensors = (Array.isArray(r.sensors) ? r.sensors : []).filter((s) => s && SENSOR_TYPES[s.type]).map((s) => {
+      const t = SENSOR_TYPES[s.type];
+      const port = t.smart ? smartPort(s.port, 5) : (/^[A-H]$/.test(s.port) ? s.port : "A");
+      return { type: s.type, port, mount: t.mounts.includes(s.mount) ? s.mount : t.mounts[0] };
+    });
     return r;
   }
   function rolesFor(type, old) {
@@ -722,7 +804,103 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
             "competition = Competition(driver_control, autonomous)", ""].join("\n");
   }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2 };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2, normalize, TEMPLATES };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+// Top-down drawing of a robot design for the Robot tab: wheels, motors and sensors labeled with their ports.
+(function (root) {
+  const RB = root.RoverRobots;
+  const CART = { red: "#e53935", green: "#43a047", blue: "#1e88e5" };
+  const SENSOR_SHORT = { distance: "Distance", optical: "Color", inertial: "Inertial", bumper: "Bumper", limit: "Limit" };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const portName = (p) => (typeof p === "number" ? "P" + p : p);
+
+  function draw(r, opts = {}) {
+    const dup = opts.dup || new Set();
+    const bad = (p) => dup.has(String(p));
+    const k = Math.min(10.5, 220 / Math.max(r.width, r.length));          // pixels per inch
+    const W = r.width * k, L = r.length * k, cx = 160, cy = 200;
+    const top = cy - L / 2, bot = cy + L / 2, left = cx - W / 2, right = cx + W / 2;
+    const wd = { "2.75": 2.75, "3.25": 3.25, "4": 4 }[r.drive.wheel] * k, ww = 12;
+    const o = [];
+    const label = (x, y, txt, color, anchor = "middle", size = 12) =>
+      o.push(`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="700" fill="${color || "var(--ink)"}">${esc(txt)}</text>`);
+    const tagBox = (x, y, txt, isBad, fill = "var(--panel)") => {
+      const w = Math.max(24, txt.length * 6.6 + 8);
+      o.push(`<rect x="${x - w / 2}" y="${y - 8}" width="${w}" height="16" rx="5" fill="${isBad ? "#ffebee" : fill}" stroke="${isBad ? "var(--err)" : "var(--line)"}" stroke-width="${isBad ? 2 : 1}"/>`);
+      label(x, y + 4, txt, isBad ? "var(--err)" : "var(--ink)", "middle", 10.5);
+    };
+    // chassis + brain
+    o.push(`<rect x="${left}" y="${top}" width="${W}" height="${L}" rx="10" fill="var(--panel-2)" stroke="var(--soft)" stroke-width="2"/>`);
+    o.push(`<rect x="${cx - 26}" y="${cy - 14}" width="52" height="30" rx="5" fill="#263238"/><rect x="${cx - 21}" y="${cy - 10}" width="42" height="22" rx="3" fill="#9fe3ee"/>`);
+    label(cx, cy + 5, "Brain", "#263238", "middle", 10);
+    tagBox(cx, bot - 12, "Radio 21", bad(21));
+    // wheels and drive motors
+    const d = r.drive, ends = d.type === "tank6" && d.layout === "ends";
+    const yF = top + wd / 2 + 6, yB = bot - wd / 2 - 6, yM = cy;
+    const spots = { F: yF, M: yM, B: yB };
+    const wheelYs = d.type === "tank6" && !ends ? [yF, yM, yB] : [yF, yB];
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? left - ww - 2 : right + 2;
+      for (const y of wheelYs) {
+        o.push(`<rect x="${x}" y="${y - wd / 2}" width="${ww}" height="${wd}" rx="4" fill="#37474f"/>`);
+        if (d.wheelKind === "mecanum") for (let i = -1; i <= 1; i++) o.push(`<line x1="${x + 1}" y1="${y + i * wd / 4 - s * 4}" x2="${x + ww - 1}" y2="${y + i * wd / 4 + s * 4}" stroke="#90a4ae" stroke-width="2"/>`);
+        else if (d.wheelKind === "omni") for (let i = -1; i <= 1; i++) o.push(`<rect x="${x + 3}" y="${y + i * wd / 4 - 2}" width="${ww - 6}" height="4" rx="2" fill="#90a4ae"/>`);
+      }
+      if (ends) {                                                        // gear train between the wheels
+        const step = (yB - yF) / 4;
+        for (let i = 1; i <= 3; i++) o.push(`<circle cx="${x + ww / 2}" cy="${yF + i * step}" r="${step / 2 - 1}" fill="#ffcdd2" stroke="#d32f2f" stroke-width="2.5"/>`);
+      }
+    }
+    const motorY = (role) => {
+      if (ends) { const step = (yB - yF) / 4; return yF + step * (/F$|^F/.test(role) ? 1 : /M$/.test(role) ? 2 : 3); }
+      if (role === "L" || role === "R") return yB;
+      if (/^F|F$/.test(role)) return spots.F; if (/M$/.test(role)) return spots.M; return spots.B;
+    };
+    for (const m of d.motors) {
+      const s = RB.side(m.role) === "L" ? -1 : 1, y = motorY(m.role), x = s < 0 ? left + 20 : right - 20;
+      o.push(`<rect x="${x - 13}" y="${y - 10}" width="26" height="20" rx="4" fill="#212121" stroke="${bad(m.port) ? "var(--err)" : "none"}" stroke-width="2.5"/>`);
+      o.push(`<rect x="${x - 13}" y="${y - 10}" width="5" height="20" rx="2" fill="${CART[m.cart]}"/>`);
+      label(x + 3, y + 4, portName(m.port), bad(m.port) ? "#ff8a80" : "#fff", "middle", 10.5);
+      if (m.flipped) label(x + (s < 0 ? 18 : -18), y + 4, "↺", "var(--warn)", "middle", 12);
+    }
+    // front mechanism
+    const f = r.front, armTop = top - 46;
+    if (f.type === "claw" || f.type === "manip") {
+      const arm2 = RB.hasArm2(r), dr4b = f.arm.lift === "dr4b";
+      for (const dx of dr4b ? [-14, 14] : [-6, 6]) o.push(`<rect x="${cx + dx - 3}" y="${armTop + 10}" width="6" height="${top - armTop + 30}" rx="2" fill="#b0bec5" stroke="var(--soft)"/>`);
+      tagBox(cx + (arm2 ? 0 : 0), top + 30, "Arm " + portName(f.arm.port) + (arm2 ? " + " + portName(f.arm.port2) : ""), bad(f.arm.port) || (arm2 && bad(f.arm.port2)));
+      if (dr4b) label(cx, top + 52, "DR4B lift", "var(--soft)", "middle", 9.5);
+      if (f.type === "claw") {
+        o.push(`<path d="M${cx - 16} ${armTop + 12} L${cx - 22} ${armTop - 14} M${cx + 16} ${armTop + 12} L${cx + 22} ${armTop - 14}" stroke="#1c1c1c" stroke-width="6" stroke-linecap="round"/>`);
+        o.push(`<rect x="${cx - 20}" y="${armTop + 8}" width="40" height="10" rx="3" fill="#1c1c1c"/>`);
+        tagBox(cx + 54, armTop + 4, "Claw " + portName(f.claw.port), bad(f.claw.port));
+      } else {
+        o.push(`<rect x="${cx - 30}" y="${armTop - 2}" width="60" height="14" rx="7" fill="#2e7d32"/>`);
+        tagBox(cx + 62, armTop + 4, "Intake " + portName(f.intake.port), bad(f.intake.port));
+      }
+    } else if (f.type === "intake") {
+      o.push(`<rect x="${left + 8}" y="${top - 18}" width="${W - 16}" height="14" rx="7" fill="#2e7d32"/>`);
+      tagBox(cx, top - 30, "Intake " + portName(f.intake.port), bad(f.intake.port));
+    }
+    // sensors
+    const byMount = {};
+    for (const s of r.sensors) (byMount[s.mount] = byMount[s.mount] || []).push(s);
+    for (const [mount, list] of Object.entries(byMount)) {
+      list.forEach((s, i) => {
+        const n = list.length, spread = (i - (n - 1) / 2) * 62;
+        const pos = { front: [cx + spread + (f.type === "none" || f.type === "intake" ? 0 : 52), top + 12], back: [cx + spread, bot - 32], left: [left + 30, cy + 40 + i * 20], right: [right - 30, cy + 40 + i * 20],
+                      center: [cx + spread, cy + 32], claw: [cx - 54, armTop + 4] }[mount] || [cx, cy];
+        o.push(`<circle cx="${pos[0] - (SENSOR_SHORT[s.type].length + 3) * 3.3 - 2}" cy="${pos[1]}" r="3.5" fill="#ff7043"/>`);
+        tagBox(pos[0], pos[1], SENSOR_SHORT[s.type] + " " + portName(s.port), bad(s.port), "#fff3e0");
+      });
+    }
+    label(cx, armTop - 24, "▲ FRONT", "var(--soft)", "middle", 11);
+    return `<svg viewBox="0 ${armTop - 40} 320 ${bot - armTop + 52}" role="img" aria-label="Top view of ${esc(r.name)} with the port for every motor and sensor">${o.join("")}</svg>`;
+  }
+  root.RobotSVG = { draw };
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
@@ -3088,6 +3266,19 @@ pre_autonomous()
           car.add(claw.group); parts.fingers = claw.fingers;
           for (const sx of [-1, 1]) { const post = box(0.012, clawDrop + 0.01, 0.012, metal); post.position.set(sx * 0.045, -clawDrop / 2, 0); car.add(post); }
         }
+        if (cfg.front.type === "manip") {
+          // intake rollers hanging under the carriage; picked-up pieces ride between them
+          for (const sx of [-1, 1]) { const pl = box(0.012, 0.13, 0.12, metal); pl.position.set(sx * 0.08, -0.08, gripZ + 0.03); car.add(pl); }
+          for (const y of [-0.05, -0.12]) {
+            const roll = new THREE.Group(); roll.position.set(0, y, gripZ + 0.06);
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 14), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+            for (let k = 0; k < 5; k++) { const fl = box(0.14, 0.006, 0.025, mat(0x66bb6a)); const a = (k / 5) * Math.PI * 2; fl.position.set(0, Math.cos(a) * 0.024, Math.sin(a) * 0.024); fl.rotation.x = -a; roll.add(fl); }
+            car.add(roll); parts.rollers.push(roll);
+          }
+          const im = motorMesh(cfg.front.intake.cart); im.scale.setScalar(0.7); im.position.set(0.11, -0.05, gripZ + 0.06); car.add(im);
+          parts.storedSpots = [new THREE.Vector3(0, -0.08, gripZ), new THREE.Vector3(0, -0.08, gripZ - 0.09)];
+          parts.storedOnTip = true;
+        }
       }
       if (cfg.front.type === "claw" && !tower) {
         const towerH = 0.26, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.07);
@@ -3285,7 +3476,8 @@ pre_autonomous()
       const p = robot.position, off = new THREE.Vector3(ox, oy, oz).applyAxisAngle(new THREE.Vector3(0, 1, 0), robot.rotation.y);
       setMode("orbit"); controls.target.set(p.x, ty, p.z); camera.position.set(p.x + off.x, oy, p.z + off.z); controls.update();
     }
-    return { update, setMode, resetCamera, closeUp, viewFrom, invalidateRobot, get mode() { return mode; } };
+    const pieceVisible = (id) => { const m = cubeMeshes.get(id); return !!(m && m.visible); };   // for tests
+    return { update, setMode, resetCamera, closeUp, viewFrom, invalidateRobot, pieceVisible, get mode() { return mode; } };
   }
   root.RoverView3D = { create: (canvas) => View3D(canvas) };
 })(typeof window !== "undefined" ? window : globalThis);
@@ -3312,7 +3504,7 @@ pre_autonomous()
   }
 
   // ---------------------------------------------------------------- robots (saved in this browser)
-  let myRobots = store.get("robots", []);
+  let myRobots = (store.get("robots", []) || []).filter((r) => r && r.id).map((r) => Object.assign(RB.normalize(r), { id: r.id, preset: false }));
   let activeId = store.get("activeRobot", "preset-rover");
   const allRobots = () => [...RB.PRESETS, ...myRobots];
   const findRobot = (id) => allRobots().find((r) => r.id === id) || RB.PRESETS[0];
@@ -3456,6 +3648,7 @@ pre_autonomous()
   function resetField() { rt.stop(true); sim.reset(); screenReset(); ctrlScreen("clear"); compPhase(null); status("ready"); }
   function runCode(src, label) {
     if (rt.running) rt.stop(true);
+    if (!src) { rt._driving = false; $("driveBtn").textContent = "Start driving"; }   // a program replaces driver control
     if ($("autoreset").checked || src) sim.reset();
     screenReset(); ctrlScreen("clear"); markError(null);
     out(`\n— ${label || "Run"} on "${robot.name}" at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })} —\n`, "info");
@@ -3537,84 +3730,115 @@ pre_autonomous()
     renderRobotList(); renderKeys();
     if (rerender) renderBuilder(); else renderChecks();
   }
+  const openSteps = new Set(store.get("openSteps", ["drive"]));
+  const ratioText = (a, b) => (a === b ? "1 to 1: the same speed as the motor" : b > a ? `${(b / a).toFixed(1)}× slower but ${(b / a).toFixed(1)}× stronger` : `${(a / b).toFixed(1)}× faster but weaker`);
   function renderBuilder() {
     const r = robot, d = r.drive, f = r.front;
-    const dupPorts = Object.entries(RB.devices(r)).filter(([, v]) => v.length > 1).map(([p]) => p);
-    const bad = (p) => (dupPorts.includes(String(p)) ? " portbad" : "");
-    const motorRows = d.motors.map((m, i) => `<tr><td>${RB.ROLE_NAMES[m.role]}</td>
-        <td><select data-k="dport" data-i="${i}" class="${bad(m.port)}" aria-label="${RB.ROLE_NAMES[m.role]} port">${portOpts(m.port)}</select></td>
-        <td><select data-k="dcart" data-i="${i}" aria-label="${RB.ROLE_NAMES[m.role]} cartridge">${cartOpts(m.cart)}</select></td>
-        <td><label class="chk"><input type="checkbox" data-k="dflip" data-i="${i}"${m.flipped ? " checked" : ""}> backwards</label></td></tr>`).join("");
-    const sensorRows = r.sensors.map((s, i) => {
-      const t = RB.SENSOR_TYPES[s.type];
+    const devs = RB.devices(r);
+    const dupSet = new Set(Object.entries(devs).filter(([, v]) => v.length > 1).map(([p]) => p));
+    const bad = (p) => (dupSet.has(String(p)) ? " portbad" : "");
+    const issues = RB.check(r), st = RB.stats(r);
+    const lvl = (k) => { const l = issues.filter((i) => i.step === k && i.level !== "ok"); return l.some((i) => i.level === "error") ? "error" : l.length ? "warn" : "ok"; };
+    const MARK = { ok: "✓", warn: "⚠", error: "✕" };
+    const issuesFor = (k) => { const l = issues.filter((i) => i.step === k && i.level !== "ok"); return l.length ? `<ul class="issues">${l.map((i) => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>` : ""; };
+    const step = (key, n, title, sum, body, status) => `<details class="step" data-step="${key}"${openSteps.has(key) ? " open" : ""}>
+        <summary><span class="num">${n}</span><span class="ttl">${title}<span class="sum">${esc(sum)}</span></span>${status ? `<span class="st ${status}" title="${status === "ok" ? "Looks good" : "Needs a look"}">${MARK[status]}</span>` : "<span></span>"}</summary>
+        <div class="body">${body}</div></details>`;
+    const hasArm = f.type === "claw" || f.type === "manip", dr4b = hasArm && f.arm.lift === "dr4b", arm2 = RB.hasArm2(r);
+    const driveCart = new Set(d.motors.map((m) => m.cart)).size === 1 ? d.motors[0].cart : "";
+    const typeShort = { tank2: "2-motor tank", tank4: "4-motor tank", tank6: "6-motor tank", mecanum: "Mecanum" }[d.type];
+    const frontName = { none: "Nothing on the front", claw: "Arm + claw", intake: "Intake rollers", manip: "Arm + intake" }[f.type];
+    const nIss = issues.filter((i) => i.level !== "ok").length, worst = issues.some((i) => i.level === "error") ? "error" : nIss ? "warn" : "ok";
+    const nDevices = Object.entries(devs).filter(([p]) => p !== "21").reduce((a, [, v]) => a + v.length, 0);
+    const seg = (k, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
+    const sel = (k, opts, extra = "") => `<select data-k="${k}" ${extra}>${opts}</select>`;
+    // wiring rows: every device and its port
+    const wrow = (name, k, port, i, smart = true, flip = null) => `<tr><td>${name}</td><td><select data-k="${k}"${i != null ? ` data-i="${i}"` : ""} class="${bad(port)}" aria-label="${esc(name)} port">${portOpts(port, smart)}</select></td>
+        <td>${flip == null ? "" : `<label class="chk" title="This motor is mounted facing the other way"><input type="checkbox" data-k="dflip" data-i="${i}"${flip ? " checked" : ""}> flipped</label>`}</td></tr>`;
+    let wires = d.motors.map((m, i) => wrow(RB.ROLE_NAMES[m.role] + " motor", "dport", m.port, i, true, !!m.flipped)).join("");
+    if (hasArm) { wires += wrow(arm2 ? "Arm motor (left)" : "Arm motor", "aport", f.arm.port); if (arm2) wires += wrow("Arm motor (right)", "aport2", f.arm.port2); }
+    if (f.type === "claw") wires += wrow("Claw motor", "cport", f.claw.port);
+    if (f.type === "intake" || f.type === "manip") wires += wrow("Intake motor", "iport", f.intake.port);
+    wires += r.sensors.map((s, i) => wrow(RB.SENSOR_TYPES[s.type].label + ` (${s.mount})`, "sport", s.port, i, RB.SENSOR_TYPES[s.type].smart)).join("");
+    const sensorRows = r.sensors.map((s, i) => { const t = RB.SENSOR_TYPES[s.type];
       return `<tr><td><select data-k="stype" data-i="${i}" aria-label="Sensor type">${Object.entries(RB.SENSOR_TYPES).map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v.label}</option>`).join("")}</select></td>
-        <td><select data-k="sport" data-i="${i}" class="${bad(s.port)}" aria-label="Sensor port">${portOpts(s.port, t.smart)}</select></td>
         <td><select data-k="smount" data-i="${i}" aria-label="Where it's mounted">${t.mounts.map((mt) => `<option${mt === s.mount ? " selected" : ""}>${mt}</option>`).join("")}</select></td>
-        <td><button class="btn ghost" data-k="sdel" data-i="${i}" aria-label="Remove sensor" style="padding:2px 8px">✕</button></td></tr>`;
-    }).join("");
+        <td><button class="btn ghost" data-k="sdel" data-i="${i}" aria-label="Remove sensor" style="padding:2px 8px">✕</button></td></tr>`; }).join("");
+    const armVerdict = st.arm ? (st.arm.ok ? `✓ Strong enough to lift a game piece (${st.arm.ratio.toFixed(1)}:1 gearing).` : `✗ Too weak to lift a game piece. Try a red cartridge, a bigger arm gear, or a second motor.`) : "";
+
     builder.innerHTML = `
-      <div class="bsec" style="border-top:0;padding-top:0">
-        <div class="brow"><label for="bName">Name</label><input type="text" id="bName" value="${esc(r.name)}" maxlength="40"></div>
-        <div class="brow"><span class="small">Color</span>${SWATCHES.map((c) => `<button class="swatch" data-k="color" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === r.color}"></button>`).join("")}</div>
-      </div>
-      <div class="bsec">
-        <h3>Drivetrain</h3>
-        <div class="brow"><div class="seg" role="group" aria-label="Drivetrain type">${Object.entries(RB.DRIVE_TYPES).map(([k, v]) => `<button data-k="dtype" data-v="${k}" aria-pressed="${k === d.type}">${v.label.replace(" (drives sideways)", "")}</button>`).join("")}</div></div>
-        <div class="brow">
-          <label>Wheels <select data-k="wheel">${Object.entries(RB.WHEELS).map(([k, v]) => `<option value="${k}"${k === d.wheel ? " selected" : ""}>${v.label}</option>`).join("")}</select></label>
-          <select data-k="wkind" aria-label="Wheel type">${["omni", "traction", "mecanum"].map((k) => `<option value="${k}"${k === d.wheelKind ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select>
-          <label>Gears: motor <select data-k="ddriving">${gearOpts(d.driving)}</select> → wheel <select data-k="ddriven">${gearOpts(d.driven)}</select></label>
+      ${r.preset ? `<div class="presetbar">📌 <b>This is a preset robot.</b> Look around and drive it as much as you like. If you change anything, you'll get your own copy to edit, and the preset stays the same.</div>` : ""}
+      <div class="rcard">
+        <div class="diagram">${window.RobotSVG ? RobotSVG.draw(r, { dup: dupSet }) : ""}</div>
+        <div class="side">
+          <div class="field"><label class="lbl" for="bName">Name</label><div class="brow"><input type="text" id="bName" value="${esc(r.name)}" maxlength="40"></div></div>
+          <div class="brow">${SWATCHES.map((c) => `<button class="swatch" data-k="color" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === r.color}"></button>`).join("")}</div>
+          <div class="chips">
+            <span class="chip">${st.speedFt.toFixed(1)} ft/s</span><span class="chip">${Math.round(st.push)} N push</span><span class="chip">${st.motors} motors · ${st.watts} W</span>
+            <span class="chip ${worst}" data-k="gotoTest" role="button" tabindex="0">${worst === "ok" ? "✓ Ready to drive" : `${MARK[worst]} ${nIss} thing${nIss > 1 ? "s" : ""} to fix`}</span>
+          </div>
+          <p class="why" style="margin:0">The drawing shows your robot from above, with the port each motor and sensor plugs into. Follow the steps below to change it.</p>
         </div>
-        ${d.type === "tank6" ? `<div class="brow"><label>Layout <select data-k="dlayout">
-          <option value="wheels"${d.layout !== "ends" ? " selected" : ""}>3 wheels per side, a motor on each</option>
-          <option value="ends"${d.layout === "ends" ? " selected" : ""}>2 wheels per side + gear train (3 motor gears between)</option></select></label></div>
-        ${d.layout === "ends" ? `<p class="small" style="margin:0">Each side: wheel gear → motor gear → motor gear → motor gear → wheel gear. Gears that touch turn opposite ways, so the <b>front and back motors are mounted "backwards"</b> compared with the middle one. If they're set wrong, the motors fight and the robot won't move.</p>` : ""}` : ""}
-        <div class="wrap-x"><table class="wiring"><thead><tr><th>Motor</th><th>Plugged into</th><th>Cartridge</th><th>Mounted</th></tr></thead><tbody>${motorRows}</tbody></table></div>
-        <p class="small" style="margin:0">Right-side motors face the other way, so your code needs <code>reversed=True</code> for them. Tick "backwards" if you mounted a motor the opposite way on purpose.</p>
       </div>
-      <div class="bsec">
-        <h3>Front mechanism</h3>
-        <div class="brow"><div class="seg" role="group" aria-label="Front mechanism">${[["none", "None"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]].map(([k, v]) => `<button data-k="ftype" data-v="${k}" aria-pressed="${k === f.type}">${v}</button>`).join("")}</div></div>
-        ${f.type === "claw" || f.type === "manip" ? `
-        <div class="brow"><b style="min-width:3.5em">Arm</b><select data-k="aport" class="${bad(f.arm.port)}" aria-label="Arm port">${portOpts(f.arm.port)}</select><select data-k="acart" aria-label="Arm cartridge">${cartOpts(f.arm.cart)}</select>
-          <label>2nd motor <select data-k="aport2" class="${f.arm.port2 ? bad(f.arm.port2) : ""}" aria-label="Second arm motor port"><option value="0"${f.arm.port2 ? "" : " selected"}>none</option>${portOpts(f.arm.port2 || 0)}</select></label>
-          <label>motor <select data-k="adriving">${gearOpts(f.arm.driving)}</select> → arm <select data-k="adriven">${gearOpts(f.arm.driven)}</select></label>
-          <label>length <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>` : ""}
-        ${f.type === "claw" ? `
-        <div class="brow"><b style="min-width:3.5em">Claw</b><select data-k="cport" class="${bad(f.claw.port)}" aria-label="Claw port">${portOpts(f.claw.port)}</select><select data-k="ccart" aria-label="Claw cartridge">${cartOpts(f.claw.cart)}</select></div>` : ""}
-        ${f.type === "intake" || f.type === "manip" ? `
-        <div class="brow"><b style="min-width:3.5em">Intake</b><select data-k="iport" class="${bad(f.intake.port)}" aria-label="Intake port">${portOpts(f.intake.port)}</select><select data-k="icart" aria-label="Intake cartridge">${cartOpts(f.intake.cart)}</select>
-          <span class="small">${f.type === "manip" ? "At the end of the arm. Spin FORWARD with the arm down to pick up a pin or cup (holds 1 of each); REVERSE to let go. Over a goal with the arm high enough, that scores it." : "Spin FORWARD to pull pieces in, REVERSE to push them out."}</span></div>` : ""}
-      </div>
-      <div class="bsec">
-        <h3>Sensors</h3>
-        ${r.sensors.length ? `<div class="wrap-x"><table class="wiring"><thead><tr><th>Sensor</th><th>Plugged into</th><th>Mounted</th><th></th></tr></thead><tbody>${sensorRows}</tbody></table></div>` : `<p class="small" style="margin:0">No sensors yet.</p>`}
-        <div class="brow"><button class="btn" data-k="sadd">+ Add sensor</button></div>
-      </div>
-      <div class="bsec">
-        <h3>Size</h3>
+      <div class="steps">
+      ${step("drive", 1, "Drive base", `${typeShort}${d.layout === "ends" ? " with a gear train" : ""} · ${RB.WHEELS[d.wheel].label} ${d.wheelKind} wheels · ${d.driving}T→${d.driven}T`, `
+        <p class="why">The drive base moves your robot around the field. More motors push harder, but each motor uses 11 W, and a robot gets 88 W in total.</p>
+        <div class="field"><span class="lbl">Drivetrain</span>${seg("dtype", Object.entries(RB.DRIVE_TYPES).map(([k, v]) => [k, v.label.replace(" (drives sideways)", "")]), d.type)}</div>
+        ${d.type === "tank6" ? `<div class="field"><span class="lbl">How the 6 motors connect</span>${sel("dlayout", `<option value="wheels"${d.layout !== "ends" ? " selected" : ""}>3 wheels per side, a motor on each</option><option value="ends"${d.layout === "ends" ? " selected" : ""}>2 wheels per side + a gear train (3 motor gears between)</option>`)}
+          ${d.layout === "ends" ? `<p class="why">Each side: wheel gear → motor gear → motor gear → motor gear → wheel gear. Gears that touch turn opposite ways, so the <b>front and back motors are flipped</b> compared with the middle one (step 4 sets this for you).</p>` : ""}</div>` : ""}
+        <div class="field"><span class="lbl">Wheels</span><div class="brow">${sel("wheel", Object.entries(RB.WHEELS).map(([k, v]) => `<option value="${k}"${k === d.wheel ? " selected" : ""}>${v.label} wheels</option>`).join(""), 'aria-label="Wheel size"')}
+          ${sel("wkind", ["omni", "traction", "mecanum"].map((k) => `<option value="${k}"${k === d.wheelKind ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join(""), 'aria-label="Wheel type"')}</div>
+          <p class="why"><b>Bigger wheels</b> go faster; smaller ones push harder. <b>Omni</b> wheels have rollers, so the robot turns easily. <b>Traction</b> wheels grip, so they're hard to push around. <b>Mecanum</b> wheels let a mecanum drive slide sideways.</p></div>
+        <div class="field"><span class="lbl">Gears</span><div class="brow"><label>Motor gear ${sel("ddriving", gearOpts(d.driving))}</label><span>→</span><label>Wheel gear ${sel("ddriven", gearOpts(d.driven))}</label></div>
+          <p class="why">${d.driving}T → ${d.driven}T: the wheels turn ${ratioText(d.driving, d.driven)}. A small gear turning a big gear is slower and stronger.</p></div>
+        <div class="field"><span class="lbl">Motor speed (cartridge)</span><div class="brow">${sel("dcartAll", (driveCart ? "" : `<option value="" selected>Mixed (make them all the same!)</option>`) + cartOpts(driveCart), 'aria-label="Drive motor cartridge"')}</div>
+          <p class="why">The colored cartridge inside a motor sets its speed: <b>red</b> 100 RPM (strongest), <b>green</b> 200 RPM, <b>blue</b> 600 RPM (fastest). All drive motors should match.</p></div>
+        ${issuesFor("drive")}`, lvl("drive"))}
+      ${step("front", 2, "Arm and claw", hasArm ? `${frontName} · ${dr4b ? "DR4B lift" : "single arm"}${arm2 ? " · 2 arm motors" : ""}` : frontName, `
+        <p class="why">What's on the front of your robot? An <b>arm</b> lifts things up, a <b>claw</b> grabs them, and <b>intake rollers</b> pull pieces in.</p>
+        <div class="field"><span class="lbl">Front mechanism</span>${seg("ftype", [["none", "Nothing"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]], f.type)}</div>
+        ${hasArm ? `
+        <div class="field"><span class="lbl">Lift style</span>${seg("lift", [["single", "Single arm"], ["dr4b", "DR4B lift"]], dr4b ? "dr4b" : "single")}
+          <p class="why">A <b>single arm</b> swings up and forward. A <b>DR4B</b> (double reverse four-bar) has two stages that fold opposite ways, so it lifts straight up, really high.</p></div>
+        <div class="field"><span class="lbl">Arm motors</span><div class="brow">${seg("arm2", [["0", "1 motor"], ["1", "2 motors (one each side)"]], arm2 ? "1" : "0")}${sel("acart", cartOpts(f.arm.cart), 'aria-label="Arm motor cartridge"')}</div>
+          <p class="why">Heavy arms often use two motors, one on each side, so they lift twice as hard.</p></div>
+        <div class="field"><span class="lbl">Arm gears and length</span><div class="brow"><label>Motor gear ${sel("adriving", gearOpts(f.arm.driving))}</label><span>→</span><label>Arm gear ${sel("adriven", gearOpts(f.arm.driven))}</label>
+          <label>${dr4b ? "Bar length" : "Arm length"} <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+          <p class="why">${armVerdict} Longer arms reach higher but need more strength.</p></div>` : ""}
+        ${f.type === "claw" ? `<div class="field"><span class="lbl">Claw motor</span><div class="brow">${sel("ccart", cartOpts(f.claw.cart), 'aria-label="Claw motor cartridge"')}</div></div>` : ""}
+        ${f.type === "intake" || f.type === "manip" ? `<div class="field"><span class="lbl">Intake motor</span><div class="brow">${sel("icart", cartOpts(f.intake.cart), 'aria-label="Intake motor cartridge"')}</div>
+          <p class="why">${f.type === "manip" ? "The rollers are at the end of the arm. Spin them FORWARD with the arm down to pick up a pin or cup, and REVERSE to let go." : "Spin FORWARD to pull pieces in, REVERSE to push them out."}</p></div>` : ""}
+        ${issuesFor("front")}`, hasArm ? lvl("front") : null)}
+      ${step("sensors", 3, "Sensors", r.sensors.length ? r.sensors.map((s) => RB.SENSOR_TYPES[s.type].label.replace(/ (Sensor|Switch)$/, "")).join(", ") : "No sensors yet", `
+        <p class="why">Sensors are your robot's senses. <b>Distance</b> measures how far away things are, <b>Optical</b> sees colors, <b>Inertial</b> knows which way the robot is facing, and <b>Bumper</b> and <b>Limit</b> switches feel when they're pressed.</p>
+        ${r.sensors.length ? `<div class="wrap-x"><table class="wiring"><thead><tr><th>Sensor</th><th>Where it goes</th><th></th></tr></thead><tbody>${sensorRows}</tbody></table></div>` : ""}
+        <div class="brow"><button class="btn" data-k="sadd">+ Add sensor</button></div>`)}
+      ${step("wire", 4, "Plug it in", dupSet.size ? `Port ${[...dupSet].join(", ")} is used twice!` : `${nDevices} devices, each in its own port`, `
+        <p class="why">Now plug every device into the Brain, just like a real robot. Each <b>Smart Port</b> (1–21) takes one motor or sensor. Bumper and limit switches go in the <b>3-wire ports</b> (A–H). The drawing above shows where each one is.</p>
+        <div class="wrap-x"><table class="wiring"><thead><tr><th>Device</th><th>Port</th><th></th></tr></thead><tbody>${wires}</tbody></table></div>
+        <p class="why">Tick <b>flipped</b> if a motor is mounted facing the other way. You don't need to for right-side motors: the code already handles them with <code>reversed=True</code>.</p>
+        ${issuesFor("wire")}`, lvl("wire"))}
+      ${step("size", 5, "Size", `${r.width} × ${r.length} in · ${r.width <= 18 && r.length <= 18 ? 'fits the 18" box' : "too big"}`, `
+        <p class="why">At the start of a match, robots must fit inside an 18 × 18 × 18 inch box.</p>
         <div class="brow"><label>Width <input type="number" data-k="width" min="9" max="24" step="0.1" value="${r.width}"> in</label>
           <label>Length <input type="number" data-k="length" min="9" max="24" step="0.1" value="${r.length}"> in</label></div>
-      </div>
-      <div class="bsec" id="checks"></div>
-      <div class="bsec">
-        <h3>Configuration code</h3>
-        <p class="small" style="margin:0">This is the VEXcode setup that matches your wiring. Put it in your program so your code talks to the right ports.</p>
+        ${issuesFor("size")}`, lvl("size"))}
+      ${step("test", 6, "Test it", nIss ? `${nIss} thing${nIss > 1 ? "s" : ""} to look at` : "Everything checks out", `<div id="checks"></div>`, worst)}
+      ${step("code", 7, "Use it in your code", "The setup your program needs", `
+        <p class="why">Your program needs this setup so it knows what's plugged in where. It's the same code VEXcode makes on its Devices screen.</p>
         <pre class="cfg" id="cfgCode"></pre>
-        <div class="brow"><button class="btn primary" id="cfgInsert">Put config into my program</button><button class="btn" id="cfgCopy">Copy</button></div>
-      </div>
-      <div class="bsec">
-        <h3>Save and share</h3>
-        <p class="small" style="margin:0">Your robots are saved in this browser automatically. Export a robot to keep it as a file, or to send it to a friend.</p>
+        <div class="brow"><button class="btn primary" id="cfgInsert">Put config into my program</button><button class="btn" id="cfgCopy">Copy</button></div>`)}
+      ${step("save", 8, "Save and share", "Saved in this browser", `
+        <p class="why">Your robots are saved in this browser automatically. Export a robot to keep it as a file, or to send it to a friend.</p>
         <div class="brow"><button class="btn" id="exportBtn">Export robot file</button><label class="btn" for="importFile">Import robot file</label><input type="file" id="importFile" accept=".json,application/json" hidden>
           <button class="btn ghost" id="pasteBtn">Paste robot text</button></div>
-        <div id="pasteBox" hidden><textarea class="importbox" id="pasteText" placeholder="Paste a robot's text here, then press Add"></textarea><div class="brow"><button class="btn" id="pasteAdd">Add robot</button></div></div>
+        <div id="pasteBox" hidden><textarea class="importbox" id="pasteText" placeholder="Paste a robot's text here, then press Add"></textarea><div class="brow"><button class="btn" id="pasteAdd">Add robot</button></div></div>`)}
       </div>`;
     renderChecks();
   }
   function renderChecks() {
     const st = RB.stats(robot), issues = RB.check(robot);
-    $("checks").innerHTML = `<h3>How it performs</h3>
+    $("checks").innerHTML = `<p class="why" style="margin:0">How your robot performs, and anything that breaks the rules.</p>
       <div class="stats">
         <div class="stat"><b>${st.speedFt.toFixed(1)} ft/s</b><span>top speed (${Math.round(st.speed)} mm/s)</span></div>
         <div class="stat"><b>${Math.round(st.push)} N</b><span>pushing power</span></div>
@@ -3636,6 +3860,7 @@ pre_autonomous()
         case "dport": r.drive.motors[i].port = num(t.value); break;
         case "dcart": r.drive.motors[i].cart = t.value; break;
         case "dflip": r.drive.motors[i].flipped = t.checked; break;
+        case "dcartAll": if (t.value) for (const m of r.drive.motors) m.cart = t.value; break;
         case "dlayout": r.drive.layout = t.value; for (const m of r.drive.motors) m.flipped = t.value === "ends" && !/M$/.test(m.role); break;
         case "wheel": r.drive.wheel = t.value; break;
         case "wkind": r.drive.wheelKind = t.value; break;
@@ -3660,7 +3885,14 @@ pre_autonomous()
       }
     });
   });
+  builder.addEventListener("toggle", (e) => {          // remember which steps are open across re-renders
+    const d = e.target; if (!d.matches || !d.matches("details.step")) return;
+    if (d.open) openSteps.add(d.dataset.step); else openSteps.delete(d.dataset.step);
+    store.set("openSteps", [...openSteps]);
+  }, true);
   builder.addEventListener("click", (e) => {
+    const g = e.target.closest('[data-k="gotoTest"]');
+    if (g) { const d = builder.querySelector('details[data-step="test"]'); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const b = e.target.closest("button"); if (!b) return;
     const k = b.dataset.k;
     if (k === "color") return edit((r) => (r.color = b.dataset.v));
@@ -3669,6 +3901,11 @@ pre_autonomous()
       if (r.drive.type === "mecanum") r.drive.wheelKind = "mecanum"; else if (r.drive.wheelKind === "mecanum") r.drive.wheelKind = "omni";
     });
     if (k === "ftype") return edit((r) => (r.front.type = b.dataset.v));
+    if (k === "lift") return edit((r) => { if (b.dataset.v === "dr4b") { r.front.arm.lift = "dr4b"; r.front.arm.towerHeight = r.front.arm.towerHeight || 13; } else delete r.front.arm.lift; });
+    if (k === "arm2") return edit((r) => {
+      if (b.dataset.v === "1") { const used = new Set(Object.keys(RB.devices(r))); r.front.arm.port2 = Array.from({ length: 20 }, (_, i) => i + 1).find((p) => !used.has(String(p))) || 0; }
+      else r.front.arm.port2 = 0;
+    });
     if (k === "sadd") return edit((r) => {
       const used = new Set(Object.keys(RB.devices(r)));
       const type = ["distance", "inertial", "optical", "bumper"].find((t) => !r.sensors.some((s) => s.type === t)) || "distance";
@@ -3713,15 +3950,29 @@ pre_autonomous()
   }
   function importText(text) {
     try {
-      const obj = JSON.parse(text); const r = obj.robot || obj;
-      if (!r.drive || !r.drive.motors || !r.front || !r.sensors) throw new Error("not a robot");
+      const obj = JSON.parse(text); let r = obj.robot || obj;
+      if (!r || typeof r !== "object" || !r.drive || typeof r.drive !== "object") throw new Error("not a robot");
+      r = RB.normalize(r);
       r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = String(r.name || "Imported robot").slice(0, 40);
       myRobots.push(r); saveRobots(); selectRobot(r.id);
       $("pasteBox").hidden = true; out(`Imported "${r.name}".\n`, "info");
     } catch (e) { out("That doesn't look like a robot file. Export one from the Robot tab and try again.\n", "error"); }
   }
   $("robotSel").addEventListener("change", (e) => selectRobot(e.target.value));
-  $("robotNew").addEventListener("click", () => { const r = RB.blank("My robot " + (myRobots.length + 1)); myRobots.push(r); saveRobots(); selectRobot(r.id); });
+  const newMenu = $("newMenu");
+  newMenu.innerHTML = `<div class="small" style="padding:4px 10px">Start your new robot from:</div>` +
+    Object.entries(RB.TEMPLATES).map(([k, t]) => `<button data-tpl="${k}">${esc(t.label)}<span>${esc(t.sub)}</span></button>`).join("");
+  const showNewMenu = (on) => { newMenu.hidden = !on; $("robotNew").setAttribute("aria-expanded", on); if (on) newMenu.querySelector("button").focus(); };
+  $("robotNew").addEventListener("click", (e) => { e.stopPropagation(); showNewMenu(newMenu.hidden); });
+  newMenu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tpl]"); if (!b) return;
+    const r = RB.blank("My robot " + (myRobots.length + 1), b.dataset.tpl); myRobots.push(r); saveRobots();
+    openSteps.clear(); openSteps.add("drive"); store.set("openSteps", [...openSteps]);
+    showNewMenu(false); selectRobot(r.id);
+    out(`Made "${r.name}". Work through the steps in the Robot tab to make it yours.\n`, "info");
+  });
+  document.addEventListener("click", (e) => { if (!newMenu.hidden && !e.target.closest(".newwrap")) showNewMenu(false); });
+  newMenu.addEventListener("keydown", (e) => { if (e.key === "Escape") { showNewMenu(false); $("robotNew").focus(); } });
   $("robotCopy").addEventListener("click", () => { const r = RB.clone(robot); r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = ("Copy of " + robot.name).slice(0, 40); myRobots.push(r); saveRobots(); selectRobot(r.id); });
   $("robotDel").addEventListener("click", () => {
     if (robot.preset) return;

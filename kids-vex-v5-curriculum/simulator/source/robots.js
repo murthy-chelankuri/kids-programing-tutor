@@ -131,22 +131,23 @@
     const issues = [];   // { level: "error"|"warn"|"ok", text }
     const map = devices(r);
     for (const [port, devs] of Object.entries(map)) {
-      if (devs.length > 1) issues.push({ level: "error", text: `Port ${port} has ${devs.length} devices plugged in. Each port takes one device.` });
+      if (devs.length > 1) issues.push({ level: "error", step: "wire", text: `Port ${port} has ${devs.length} devices plugged in. Each port takes one device.` });
     }
     for (const s of r.sensors) {
       const smart = SENSOR_TYPES[s.type].smart;
-      if (smart && !(typeof s.port === "number" && s.port >= 1 && s.port <= 21)) issues.push({ level: "error", text: `${SENSOR_TYPES[s.type].label} needs a Smart Port (1–21).` });
-      if (!smart && !/^[A-H]$/.test(String(s.port))) issues.push({ level: "error", text: `${SENSOR_TYPES[s.type].label} plugs into a 3-wire port (A–H).` });
+      if (smart && !(typeof s.port === "number" && s.port >= 1 && s.port <= 21)) issues.push({ level: "error", step: "wire", text: `${SENSOR_TYPES[s.type].label} needs a Smart Port (1–21).` });
+      if (!smart && !/^[A-H]$/.test(String(s.port))) issues.push({ level: "error", step: "wire", text: `${SENSOR_TYPES[s.type].label} plugs into a 3-wire port (A–H).` });
     }
-    if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", text: "Port 21 is where Rover's radio is. Move that device to another port." });
+    if (map["21"] && map["21"].length > 1) issues.push({ level: "warn", step: "wire", text: "Port 21 is where the robot's radio plugs in. Move that device to another port." });
     const st = stats(r);
-    if (st.mixedCarts) issues.push({ level: "warn", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
-    if (r.drive.motors.length * 11 > 55) issues.push({ level: "warn", text: `Override rule: the drivetrain may use at most 55 W (5 motors). Yours uses ${r.drive.motors.length * 11} W.` });
-    if (st.watts > 88) issues.push({ level: "warn", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
-    if (r.width > 18 || r.length > 18) issues.push({ level: "warn", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
-    if (st.arm && !st.arm.ok) issues.push({ level: "warn", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
-    if (r.drive.type === "mecanum" && r.drive.wheelKind !== "mecanum") issues.push({ level: "warn", text: "A mecanum drivetrain needs mecanum wheels to drive sideways." });
-    if (!issues.some((i) => i.level !== "ok")) issues.push({ level: "ok", text: "Wiring looks good. Every device has its own port." });
+    if (st.mixedCarts) issues.push({ level: "warn", step: "drive", text: "Your drive motors have different cartridges, so they'll fight each other. Use the same color on every drive motor." });
+    if (r.drive.motors.length * 11 > 55) issues.push({ level: "warn", step: "drive", text: `Override rule: the drivetrain may use at most 55 W (5 motors). Yours uses ${r.drive.motors.length * 11} W.` });
+    if (st.watts > 88) issues.push({ level: "warn", step: "test", text: `${st.motors} motors = ${st.watts} W. Competitions usually allow 88 W (eight 11 W motors).` });
+    if (r.width > 18 || r.length > 18) issues.push({ level: "warn", step: "size", text: "Bigger than 18 × 18 inches: too big to start a competition match." });
+    if (st.arm && !st.arm.ok) issues.push({ level: "warn", step: "front", text: `The arm motor is too weak to lift a cube (${st.arm.avail.toFixed(2)} N·m available, ${st.arm.need.toFixed(2)} N·m needed). Use a red cartridge or a bigger gear ratio.` });
+    if (r.drive.type === "mecanum" && r.drive.wheelKind !== "mecanum") issues.push({ level: "warn", step: "drive", text: "A mecanum drivetrain needs mecanum wheels to drive sideways." });
+    if (r.drive.type !== "mecanum" && r.drive.wheelKind === "mecanum") issues.push({ level: "warn", step: "drive", text: "Mecanum wheels only work on a mecanum drivetrain. On a tank drive they slip, so use omni or traction wheels." });
+    if (!issues.some((i) => i.level !== "ok")) issues.push({ level: "ok", step: "test", text: "Everything checks out: every device has its own port, and the robot follows the rules." });
     return issues;
   }
 
@@ -213,9 +214,49 @@
     if (brainIdx >= 0) return [...lines.slice(0, brainIdx + 1), "", block, ...lines.slice(brainIdx + 1)].join("\n");
     return `from vex import *\n\nbrain = Brain()\n\n${block}\n\n${code}`;
   }
-  function blank(name) {
-    const r = clone(PRESETS[0]);
+  // starting points for "New robot"
+  const TEMPLATES = {
+    simple: { label: "Simple robot", sub: "2 drive motors and a claw", from: "preset-rover", edit: (r) => { r.sensors = []; } },
+    four: { label: "4-motor robot", sub: "faster and stronger drive, arm + claw", from: "preset-rover", edit: (r) => { r.sensors = []; r.drive.type = "tank4"; r.drive.motors = rolesFor("tank4", []); } },
+    dr4b: { label: "Gear drive + DR4B lift", sub: "like the A4V robot", from: "preset-team", edit: () => {} },
+  };
+  function blank(name, template = "simple") {
+    const t = TEMPLATES[template] || TEMPLATES.simple;
+    const r = clone(PRESETS.find((p) => p.id === t.from) || PRESETS[0]);
+    t.edit(r);
     r.id = "robot-" + Date.now().toString(36); r.preset = false; r.name = name || "My robot";
+    return r;
+  }
+  // fill in anything missing or invalid (robots saved by older versions, or hand-edited/imported files)
+  function normalize(r) {
+    r = r && typeof r === "object" ? r : {};
+    const num = (v, lo, hi, def) => (Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : def);
+    const smartPort = (p, def) => (Number.isInteger(+p) && +p >= 1 && +p <= 21 ? +p : def);
+    const cart = (c) => (CARTS[c] ? c : "green");
+    const gear = (g, def) => (GEARS.includes(+g) ? +g : def);
+    r.name = String(r.name || "My robot").slice(0, 40);
+    r.color = typeof r.color === "string" && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : "#1e88e5";
+    r.width = num(r.width, 9, 24, 14.4); r.length = num(r.length, 9, 24, 15.7);
+    const d = (r.drive = r.drive && typeof r.drive === "object" ? r.drive : {});
+    if (!DRIVE_TYPES[d.type]) d.type = "tank2";
+    if (!WHEELS[d.wheel]) d.wheel = "4";
+    if (!["omni", "traction", "mecanum"].includes(d.wheelKind)) d.wheelKind = d.type === "mecanum" ? "mecanum" : "omni";
+    d.driving = gear(d.driving, 36); d.driven = gear(d.driven, 36);
+    const old = (Array.isArray(d.motors) ? d.motors : []).filter((m) => m && DRIVE_TYPES[d.type].roles.includes(m.role));
+    d.motors = rolesFor(d.type, old).map((m, i) => ({ role: m.role, port: smartPort(m.port, i + 1), cart: cart(m.cart), flipped: !!m.flipped }));
+    if (d.layout !== "ends" || d.type !== "tank6") delete d.layout;
+    const f = (r.front = r.front && typeof r.front === "object" ? r.front : {});
+    if (!["none", "claw", "intake", "manip"].includes(f.type)) f.type = "none";
+    const a = (f.arm = Object.assign({ port: 8, cart: "green", driving: 12, driven: 84, length: 13 }, f.arm || {}));
+    a.port = smartPort(a.port, 8); a.cart = cart(a.cart); a.driving = gear(a.driving, 12); a.driven = gear(a.driven, 84); a.length = num(a.length, 6, 24, 13);
+    a.port2 = a.port2 ? smartPort(a.port2, 0) : 0;
+    f.claw = Object.assign({ port: 3, cart: "green" }, f.claw || {}); f.claw.port = smartPort(f.claw.port, 3); f.claw.cart = cart(f.claw.cart);
+    f.intake = Object.assign({ port: 4, cart: "green" }, f.intake || {}); f.intake.port = smartPort(f.intake.port, 4); f.intake.cart = cart(f.intake.cart);
+    r.sensors = (Array.isArray(r.sensors) ? r.sensors : []).filter((s) => s && SENSOR_TYPES[s.type]).map((s) => {
+      const t = SENSOR_TYPES[s.type];
+      const port = t.smart ? smartPort(s.port, 5) : (/^[A-H]$/.test(s.port) ? s.port : "A");
+      return { type: s.type, port, mount: t.mounts.includes(s.mount) ? s.mount : t.mounts[0] };
+    });
     return r;
   }
   function rolesFor(type, old) {
@@ -292,5 +333,5 @@
             "competition = Competition(driver_control, autonomous)", ""].join("\n");
   }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2 };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2, normalize, TEMPLATES };
 })(typeof window !== "undefined" ? window : globalThis);

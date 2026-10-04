@@ -5,7 +5,7 @@ libs = ('<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.
         '<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>\n'
         '<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>\n'
         '<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>\n')
-inline = "".join(f"<script>\n{open(os.path.join(here, f)).read()}\n</script>\n" for f in ["robots.js", "sim_core.js", "runtime.js", "examples.js", "view3d.js", "ui.js"])
+inline = "".join(f"<script>\n{open(os.path.join(here, f)).read()}\n</script>\n" for f in ["robots.js", "robot_svg.js", "sim_core.js", "runtime.js", "examples.js", "view3d.js", "ui.js"])
 artifact = page + "\n" + libs + inline
 open(os.path.join(here, "rover-simulator.html"), "w").write(artifact)
 # standalone copy for the repo: full document skeleton
