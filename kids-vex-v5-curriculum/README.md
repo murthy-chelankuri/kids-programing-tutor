@@ -22,6 +22,17 @@ sensors, driver control, competitions, and safety.
 ▶️ **[Watch the video (MP4, with narration)](videos/vex-v5-meet-rover.mp4)**
 · 📝 [Captions (.srt)](videos/vex-v5-meet-rover.srt)
 
+When you're ready to practice on the computer, watch **"How the Rover
+Simulator Works"**, a 4-minute narrated tour of the
+[Rover Simulator](simulator/): picking a robot, looking around in 3D,
+driving and grabbing a pin, writing and running code, learning from a
+mistake, and practicing for Override.
+
+<a href="videos/rover-simulator-tour.mp4"><img src="videos/animations/simulator-tour.gif" width="640" alt="Animated preview: the A4V robot in the simulator closes its claw on a pin, then its lift rises straight up"></a>
+
+▶️ **[Watch the simulator tour (MP4, with narration)](videos/rover-simulator-tour.mp4)**
+· 📝 [Captions (.srt)](videos/rover-simulator-tour.srt)
+
 > 💡 GitHub may show a **"View raw"** or download button instead of
 > playing the video. Download it and open it on your computer. Many
 > lessons also have a short **animation** (no sound) of their big idea,

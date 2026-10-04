@@ -1,0 +1,164 @@
+1
+00:00:00,600 --> 00:00:06,446
+Hi! This is the Rover Simulator, a pretend VEX robot field that runs right in your web browser.
+
+2
+00:00:07,046 --> 00:00:14,004
+You can build a robot, code it, drive it, and practice for competitions, all before you touch the real robot.
+
+3
+00:00:14,604 --> 00:00:19,094
+It works on a Mac, a Chromebook, or an iPad. Let's take a tour!
+
+4
+00:00:21,294 --> 00:00:22,931
+The screen has three parts.
+
+5
+00:00:23,531 --> 00:00:27,345
+On the left are three tabs: Robot, Code, and Drive.
+
+6
+00:00:27,946 --> 00:00:30,834
+In the middle is the field, where your robot lives.
+
+7
+00:00:31,434 --> 00:00:36,003
+And on the right is the robot's Brain screen, plus a list of every motor and sensor.
+
+8
+00:00:38,203 --> 00:00:42,712
+Let's open the Robot tab. Here you can pick a robot, or build your own.
+
+9
+00:00:43,312 --> 00:00:47,563
+We're using the A4V robot. It's a copy of a real team's robot!
+
+10
+00:00:48,163 --> 00:00:52,757
+Its drivetrain has three motors on each side, connected by a row of red gears.
+
+11
+00:00:53,358 --> 00:00:58,850
+The wiring table shows which port each motor plugs into, just like on a real V5 Brain.
+
+12
+00:00:59,450 --> 00:01:03,556
+Up front, it has a lift called a double reverse four-bar, and a claw.
+
+13
+00:01:04,156 --> 00:01:10,612
+The simulator also checks your design. Here, it warns us that six drive motors break a competition rule!
+
+14
+00:01:12,811 --> 00:01:18,558
+To get a better look, press Focus field. The side panels tuck away, and the field gets big.
+
+15
+00:01:19,158 --> 00:01:21,466
+Press Close-up to zoom in on the robot.
+
+16
+00:01:22,066 --> 00:01:26,075
+Drag on the field to spin the camera around. Scroll or pinch to zoom.
+
+17
+00:01:26,676 --> 00:01:31,527
+Chase cam follows behind the robot, and the 2D map shows the field from above.
+
+18
+00:01:33,727 --> 00:01:36,072
+Time to drive! Press Start driving.
+
+19
+00:01:36,672 --> 00:01:42,193
+On a computer, use the arrow keys. On an iPad, drag the joysticks on the controller.
+
+20
+00:01:42,793 --> 00:01:44,988
+The left and right arrows turn the robot.
+
+21
+00:01:45,588 --> 00:01:50,529
+Now let's grab a pin. L2 opens the claw. On a keyboard, that's Z.
+
+22
+00:01:51,129 --> 00:01:53,784
+And L1 closes it. That's Q. Got it!
+
+23
+00:01:54,384 --> 00:02:00,731
+R1 raises the lift. That's E. See how the two stages fold opposite ways, so the claw goes straight up?
+
+24
+00:02:01,330 --> 00:02:03,555
+R2 lowers it again. That's C.
+
+25
+00:02:05,756 --> 00:02:12,006
+Driving is fun, but in a match, the robot also has to drive all by itself. That's what code is for!
+
+26
+00:02:12,606 --> 00:02:18,346
+Open the Code tab. Programs are written in Python, one of the languages VEXcode uses.
+
+27
+00:02:18,946 --> 00:02:23,939
+The top part is the robot's setup. It tells the Brain which motor is plugged into which port.
+
+28
+00:02:24,539 --> 00:02:29,988
+Below that, we tell the robot what to do: drive forward, turn, and raise the lift.
+
+29
+00:02:30,589 --> 00:02:35,092
+Press Run, and the robot follows the program, one step at a time.
+
+30
+00:02:35,691 --> 00:02:42,251
+The Console shows messages, and brain dot screen dot print writes on the Brain's screen, just like the real thing.
+
+31
+00:02:44,451 --> 00:02:50,015
+What if we make a mistake? Let's pretend we forgot about the gear train, and change two words.
+
+32
+00:02:50,615 --> 00:02:55,698
+Press Run again. Now the motors are fighting each other, and the robot struggles to move.
+
+33
+00:02:56,298 --> 00:03:01,279
+The simulator spots the problem and explains it: gears that touch turn opposite ways.
+
+34
+00:03:01,879 --> 00:03:07,992
+On a real robot, a mistake like this could take a long time to find. Here, you learn it in seconds!
+
+35
+00:03:10,192 --> 00:03:13,725
+Getting ready for a competition? Choose the Override field.
+
+36
+00:03:14,325 --> 00:03:18,497
+Driver Skills gives you sixty seconds to score as many points as you can.
+
+37
+00:03:19,097 --> 00:03:24,829
+A practice match runs your autonomous code first. Then you drive, against a computer opponent.
+
+38
+00:03:25,429 --> 00:03:29,481
+The scoreboard adds up the points for red and blue, just like a real match.
+
+39
+00:03:31,682 --> 00:03:36,051
+Your robots are saved in your browser, so you can come back to them any time.
+
+40
+00:03:36,651 --> 00:03:43,264
+Remember, the simulator is for practice. Always test on the real robot, and check the official game rules.
+
+41
+00:03:43,864 --> 00:03:48,131
+Now it's your turn. Build it, code it, drive it, and have fun!
+

@@ -1,5 +1,8 @@
 # 🤖 Rover Simulator
 
+▶️ New here? Watch **[How the Rover Simulator Works](../videos/rover-simulator-tour.mp4)**
+(4 minutes, with narration and [captions](../videos/rover-simulator-tour.srt)).
+
 Design your own VEX V5 robot and practice the course's Python code
 **without a real robot**. The Rover Simulator is a web page with:
 
