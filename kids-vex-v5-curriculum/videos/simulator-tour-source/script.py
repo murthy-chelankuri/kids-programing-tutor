@@ -18,11 +18,11 @@ SCENES = [
     ]),
     ("build", "Pick or build a robot", [
         "Let's open the Robot tab. Here you can pick a robot, or build your own.",
-        "We're using the A4V robot. It's a copy of a real team's robot!",
-        "Its drivetrain has three motors on each side, connected by a row of red gears.",
-        "The wiring table shows which port each motor plugs into, just like on a real V5 Brain.",
-        "Up front, it has a lift called a double reverse four-bar, and a claw.",
-        "The simulator also checks your design. Here, it warns us that six drive motors break a competition rule!",
+        "Press New, and choose how to start: a simple robot, a four-motor robot, or a gear drive with a lift, like the A4V robot.",
+        "The drawing shows your robot from above, with the port for every motor and sensor.",
+        "Then you follow the steps, one at a time. Step one is the drive base: how many motors, which wheels, and which gears.",
+        "In step four, Plug it in, you choose a port for every motor and sensor, just like plugging cables into a real Brain.",
+        "A check mark means a step looks good. A warning sign means something needs fixing. Here, six drive motors break a competition rule!",
     ]),
     ("look", "Look around in 3D", [
         "To get a better look, press Focus field. The side panels tuck away, and the field gets big.",

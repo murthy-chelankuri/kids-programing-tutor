@@ -136,14 +136,20 @@ print("Program finished!")
       run: async () => {
         await at(L(0, 1.4)); await click("#tab-robot", "Robot tab");
         await at(L(0, 2.6)); await hl("#robotSel", "Pick a robot", 2.4);
-        await at(L(1, 0.3)); await hl("#bName", "A4V robot", 4.2);
-        await at(L(2, 0.3)); await hl(null, "6 motors + gear train", 4.8, () => window.__box(window.__section("Drivetrain")));
-        await at(L(3, 0)); await scrollToEl(() => document.querySelector("table.wiring"), 120);
-        await hl("table.wiring", "Which port?", 4.6);
-        await at(L(4, 0)); await scrollToEl(() => window.__section("Front mechanism"), 140);
-        await hl(null, "DR4B lift + claw", 4.2, () => window.__box(window.__section("Front mechanism")));
-        await at(L(5, 0)); await scrollToEl(() => document.getElementById("checks"), 150);
-        await hl("#checks li.warn", "Rule check!", 5.5);
+        await at(L(1, 0.6)); await click("#robotNew", "New");
+        await sleep(500); await hl("#newMenu", "Choose how to start", scene.ld[1] - 2.2);
+        await at(L(1, scene.ld[1] - 0.7)); await click('#newMenu [data-tpl="dr4b"]');
+        await at(L(2, 0.3)); await hl(".rcard .diagram", "Every port", 4.2);
+        await at(L(3, 0.2)); await scrollToEl(() => document.querySelector('details[data-step="drive"]'), 70);
+        await hl(null, "Step 1: Drive base", 6.4, () => window.__box(document.querySelector('details[data-step="drive"]')));
+        await at(L(4, 0)); await dbg(() => { document.querySelector('details[data-step="drive"]').open = false; document.querySelector('details[data-step="wire"]').open = true; });
+        await sleep(150); await scrollToEl(() => document.querySelector('details[data-step="wire"]'), 70);
+        await hl(null, "Step 4: Plug it in", 6.2, () => window.__box(document.querySelector('details[data-step="wire"]')));
+        await at(L(5, 0)); await dbg(() => { document.querySelector('details[data-step="wire"]').open = false; }); await scrollTo(0);
+        await hl(null, "✓ good   ⚠ fix me", 3.4, () => window.__box(document.querySelector(".steps")));
+        await at(L(5, 3.6)); await hl('.chip[data-k="gotoTest"]', "Things to fix", 1.8);
+        await sleep(700); await page.click('.chip[data-k="gotoTest"]'); await sleep(900);
+        await hl("#checks li.warn", "Rule check!", 4.5);
       },
       teardown: async () => { await scrollTo(0, false); },
     },
