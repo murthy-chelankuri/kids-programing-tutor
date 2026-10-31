@@ -1,0 +1,671 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Python Practice Quest</title>
+<style>
+  /* Layout: a single centered column of problem cards, with a sticky level filter up top.
+     Palette: deep indigo ground, warm amber accent, three difficulty hues. */
+  :root {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-2: #eef1f8;
+    --ink: #1f2440;
+    --ink-soft: #596084;
+    --line: #e2e6f1;
+    --accent: #ff8a3d;
+    --accent-ink: #b24a00;
+    --brand: #4b43d6;
+    --easy: #1a9e6b;
+    --easy-bg: #e4f7ee;
+    --medium: #c7820a;
+    --medium-bg: #fcf1dc;
+    --hard: #d6455f;
+    --hard-bg: #fce4e9;
+    --code-bg: #1e2238;
+    --code-ink: #e7e9ff;
+    --code-accent: #ffcf8b;
+    --info-bg: #eef0ff;
+    --shadow: 0 6px 22px rgba(31,36,64,.08);
+    --font-display: "Baloo 2", system-ui, sans-serif;
+    --font-body: "Nunito", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141729;
+      --surface: #1e2238;
+      --surface-2: #262b48;
+      --ink: #eceeff;
+      --ink-soft: #a6abd0;
+      --line: #313862;
+      --accent: #ff9e5e;
+      --accent-ink: #ffc79a;
+      --brand: #9b94ff;
+      --easy: #4fd49c;
+      --easy-bg: #163a2c;
+      --medium: #f0ca7a;
+      --medium-bg: #3d3115;
+      --hard: #ff8aa0;
+      --hard-bg: #3d1f28;
+      --code-bg: #0f1221;
+      --code-ink: #e7e9ff;
+      --code-accent: #ffcf8b;
+      --info-bg: #23264a;
+      --shadow: 0 6px 22px rgba(0,0,0,.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141729;
+    --surface: #1e2238;
+    --surface-2: #262b48;
+    --ink: #eceeff;
+    --ink-soft: #a6abd0;
+    --line: #313862;
+    --accent: #ff9e5e;
+    --accent-ink: #ffc79a;
+    --brand: #9b94ff;
+    --easy: #4fd49c;
+    --easy-bg: #163a2c;
+    --medium: #f0ca7a;
+    --medium-bg: #3d3115;
+    --hard: #ff8aa0;
+    --hard-bg: #3d1f28;
+    --code-bg: #0f1221;
+    --code-ink: #e7e9ff;
+    --code-accent: #ffcf8b;
+    --info-bg: #23264a;
+    --shadow: 0 6px 22px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 56px;
+  }
+
+  /* ---------- Hero ---------- */
+  header.hero {
+    text-align: center;
+    padding-block: 40px 20px;
+  }
+  .kicker {
+    display: inline-block;
+    font-family: var(--font-body);
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-size: .72rem;
+    color: var(--accent-ink);
+    background: var(--medium-bg);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2rem, 7vw, 3.1rem);
+    line-height: 1.05;
+    margin: 14px 0 6px;
+    text-wrap: balance;
+    color: var(--brand);
+  }
+  .hero p {
+    color: var(--ink-soft);
+    max-width: 52ch;
+    margin: 0 auto;
+    font-size: 1.02rem;
+  }
+
+  /* ---------- Progress ---------- */
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .progress-card .meter { flex: 1; min-width: 180px; }
+  .meter .bar { height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .meter .fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--brand), var(--accent));
+    transition: width .4s ease;
+  }
+  .meter .label {
+    font-size: .85rem; color: var(--ink-soft); font-weight: 700;
+    margin-bottom: 7px; display: flex; justify-content: space-between;
+  }
+  .meter .label b { color: var(--ink); }
+  button.reset {
+    font-family: var(--font-body); font-weight: 700; font-size: .82rem;
+    color: var(--ink-soft); background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer;
+  }
+  button.reset:hover { color: var(--ink); }
+
+  /* ---------- Filter tabs ---------- */
+  .filters {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+    background: var(--bg); padding-block: 14px 10px; margin-top: 10px;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .filters button {
+    font-family: var(--font-display); font-weight: 600; font-size: .92rem;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft);
+    border-radius: 999px; padding: 7px 16px; cursor: pointer; transition: all .15s ease;
+  }
+  .filters button .count { font-family: var(--font-body); font-size: .78rem; opacity: .7; margin-left: 4px; }
+  .filters button[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .filters button:hover { color: var(--ink); }
+  .filters button[aria-pressed="true"]:hover { color: #fff; }
+
+  /* ---------- Problem cards ---------- */
+  .list { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 18px 18px 16px; position: relative;
+  }
+  .card.done { opacity: .62; }
+  .card.done .title h3 { text-decoration: line-through; }
+  .card-top { display: flex; align-items: flex-start; gap: 12px; }
+  .num {
+    flex: none; width: 38px; height: 38px; border-radius: 11px;
+    background: var(--surface-2); color: var(--ink-soft);
+    font-family: var(--font-display); font-weight: 700; font-size: 1.05rem;
+    display: grid; place-items: center;
+  }
+  .title { flex: 1; min-width: 0; }
+  .title h3 {
+    font-family: var(--font-display); font-weight: 700; font-size: 1.18rem;
+    margin: 0 0 4px; color: var(--ink); line-height: 1.2;
+  }
+  .tag {
+    display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .06em;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+  }
+  .tag.easy { color: var(--easy); background: var(--easy-bg); }
+  .tag.medium { color: var(--medium); background: var(--medium-bg); }
+  .tag.hard { color: var(--hard); background: var(--hard-bg); }
+
+  .check {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid var(--line); background: var(--surface); cursor: pointer;
+    display: grid; place-items: center; padding: 0; transition: all .15s ease;
+  }
+  .check svg { width: 16px; height: 16px; stroke: var(--ink-soft); fill: none; stroke-width: 3; opacity: 0; transition: opacity .15s; }
+  .card.done .check { background: var(--easy); border-color: var(--easy); }
+  .card.done .check svg { stroke: #fff; opacity: 1; }
+  .check:hover { border-color: var(--easy); }
+
+  .desc { margin: 12px 0 0; color: var(--ink); }
+  .desc p { margin: 0; }
+  .desc code, .explain code, .hint-body code {
+    font-family: var(--font-mono); font-size: .86em;
+    background: var(--surface-2); padding: 1px 5px; border-radius: 5px;
+  }
+
+  .explain {
+    margin-top: 10px; background: var(--info-bg); border-radius: 12px;
+    padding: 10px 13px; font-size: .92rem; color: var(--ink);
+  }
+  .explain b { color: var(--brand); }
+  .explain code { background: var(--surface); }
+
+  .examples { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .ex-head {
+    font-family: var(--font-body); font-weight: 800; font-size: .72rem;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  .example { display: flex; flex-direction: column; gap: 6px; }
+  .ex-label {
+    font-family: var(--font-display); font-weight: 600; font-size: .9rem; color: var(--accent-ink);
+  }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 480px) { .io { grid-template-columns: 1fr; } }
+  .io .box { background: var(--code-bg); border-radius: 12px; padding: 10px 12px; min-width: 0; overflow-x: auto; }
+  .io .box .cap {
+    font-family: var(--font-body); font-weight: 800; font-size: .68rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--code-accent); display: block; margin-bottom: 6px;
+  }
+  .io .box pre {
+    margin: 0; font-family: var(--font-mono); font-size: .86rem; line-height: 1.5;
+    color: var(--code-ink); white-space: pre;
+  }
+
+  .hint-toggle {
+    margin-top: 12px; font-family: var(--font-body); font-weight: 700; font-size: .85rem;
+    color: var(--brand); background: none; border: none; padding: 0; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .hint-body {
+    margin-top: 8px; background: var(--surface-2); border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: .92rem; color: var(--ink-soft);
+  }
+
+  footer { text-align: center; margin-top: 32px; color: var(--ink-soft); font-size: .88rem; }
+  footer code { font-family: var(--font-mono); background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+  .empty { text-align:center; color: var(--ink-soft); padding: 40px 0; font-weight:700; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<div class="wrap">
+  <header class="hero">
+    <span class="kicker">🐍 Python Practice Quest</span>
+    <h1>60 Coding Challenges</h1>
+    <p>You finished the courses — now put it into practice! Each challenge explains the idea and shows three worked examples so you know exactly what your program should do. Solve them in order or pick a level, and check each off as you go.</p>
+  </header>
+
+  <div class="progress-card">
+    <div class="meter">
+      <div class="label"><span>Your progress</span><span><b id="done-count">0</b> / 60 solved</span></div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+    </div>
+    <button class="reset" id="reset">Reset progress</button>
+  </div>
+
+  <nav class="filters" id="filters">
+    <button data-f="all" aria-pressed="true">All <span class="count">60</span></button>
+    <button data-f="easy" aria-pressed="false">🟢 Easy <span class="count">20</span></button>
+    <button data-f="medium" aria-pressed="false">🟡 Medium <span class="count">20</span></button>
+    <button data-f="hard" aria-pressed="false">🔴 Hard <span class="count">20</span></button>
+  </nav>
+
+  <div class="list" id="list"></div>
+
+  <footer>Tip: write your answer in a <code>.py</code> file, run it, and test it against all three examples before checking the box. 🎉</footer>
+</div>
+
+<script>
+const PROBLEMS = [
+  // ---------------- EASY (1-20) ----------------
+  {n:1, level:"easy", title:"Say Hello",
+   desc:"Read a name and greet that person.",
+   ex:[["Aarav","Hello, Aarav!"],["Meera","Hello, Meera!"],["Sam","Hello, Sam!"]],
+   hint:"Use <code>input()</code> to read the name, then print with an f-string: <code>print(f\"Hello, {name}!\")</code>"},
+  {n:2, level:"easy", title:"Add Two Numbers",
+   desc:"Read two whole numbers (one per line) and print their sum.",
+   ex:[["7\n5","12"],["20\n14","34"],["-3\n8","5"]],
+   hint:"Each <code>input()</code> is text. Wrap it in <code>int(...)</code> before adding."},
+  {n:3, level:"easy", title:"Rectangle Area",
+   desc:"Read the width and height of a rectangle and print its area.",
+   ex:[["6\n4","24"],["10\n5","50"],["7\n7","49"]],
+   hint:"Area = width × height. In Python, <code>*</code> means multiply."},
+  {n:4, level:"easy", title:"Even or Odd",
+   desc:"Read a number and print whether it is even or odd.",
+   explain:"A number is <b>even</b> if it can be split into two equal whole halves (divisible by 2), like 4 or 10. Otherwise it is <b>odd</b>, like 7. Zero counts as even.",
+   ex:[["9","odd"],["12","even"],["0","even"]],
+   hint:"A number is even when <code>n % 2 == 0</code>. <code>%</code> gives the remainder."},
+  {n:5, level:"easy", title:"Bigger Number",
+   desc:"Read two numbers and print the larger one. If they are equal, print either.",
+   ex:[["14\n23","23"],["50\n9","50"],["8\n8","8"]],
+   hint:"Use an <code>if</code>/<code>else</code>, or the built-in <code>max(a, b)</code>."},
+  {n:6, level:"easy", title:"Celsius to Fahrenheit",
+   desc:"Read a temperature in Celsius and print it in Fahrenheit.",
+   explain:"Celsius and Fahrenheit are two scales for temperature. To convert, use <code>F = C × 9/5 + 32</code>. Water freezes at 0°C = 32°F and boils at 100°C = 212°F.",
+   ex:[["25","77.0"],["0","32.0"],["100","212.0"]],
+   hint:"Compute <code>c * 9/5 + 32</code>. Division with <code>/</code> gives a decimal."},
+  {n:7, level:"easy", title:"Count to N",
+   desc:"Read a number N and print every number from 1 to N, one per line.",
+   ex:[["5","1\n2\n3\n4\n5"],["3","1\n2\n3"],["1","1"]],
+   hint:"<code>for i in range(1, n+1): print(i)</code>"},
+  {n:8, level:"easy", title:"Sum 1 to N",
+   desc:"Read N and print the sum of all numbers from 1 to N.",
+   ex:[["10","55"],["5","15"],["100","5050"]],
+   hint:"Keep a running total in a loop, or use <code>sum(range(1, n+1))</code>."},
+  {n:9, level:"easy", title:"Times Table",
+   desc:"Read a number and print its multiplication table from 1 to 10.",
+   ex:[["3","3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n… (keep going)\n3 x 10 = 30"],["5","5 x 1 = 5\n5 x 2 = 10\n…\n5 x 10 = 50"],["10","10 x 1 = 10\n…\n10 x 10 = 100"]],
+   hint:"Loop <code>i</code> from 1 to 10 and print <code>f\"{n} x {i} = {n*i}\"</code>."},
+  {n:10, level:"easy", title:"Age in Days",
+   desc:"Read an age in years and print the approximate number of days (use 365 days per year).",
+   ex:[["8","2920"],["1","365"],["10","3650"]],
+   hint:"Multiply the years by 365."},
+  {n:11, level:"easy", title:"Positive, Negative, or Zero",
+   desc:"Read a number and print whether it is positive, negative, or zero.",
+   ex:[["-4","negative"],["7","positive"],["0","zero"]],
+   hint:"Use <code>if n > 0</code>, <code>elif n &lt; 0</code>, <code>else</code>."},
+  {n:12, level:"easy", title:"Vowel or Consonant",
+   desc:"Read a single lowercase letter and print whether it is a vowel or a consonant.",
+   explain:"The five <b>vowels</b> are a, e, i, o, u. Every other letter of the alphabet is a <b>consonant</b>.",
+   ex:[["k","consonant"],["a","vowel"],["u","vowel"]],
+   hint:"Check if the letter is in the string <code>\"aeiou\"</code>."},
+  {n:13, level:"easy", title:"Reverse a Word",
+   desc:"Read a word and print it backwards.",
+   ex:[["python","nohtyp"],["hello","olleh"],["wow","wow"]],
+   hint:"Slicing with a step of -1 flips a string: <code>word[::-1]</code>."},
+  {n:14, level:"easy", title:"Word Length",
+   desc:"Read a word and print how many letters it has.",
+   ex:[["elephant","8"],["cat","3"],["hippopotamus","12"]],
+   hint:"<code>len(word)</code> gives the length."},
+  {n:15, level:"easy", title:"Leap Year",
+   desc:"Read a year and print whether it is a leap year (\"yes\" or \"no\").",
+   explain:"A <b>leap year</b> has 366 days (an extra day, Feb 29). The rule: a year is a leap year if it is divisible by 4, EXCEPT years divisible by 100 are not — unless they are also divisible by 400. So 2000 is a leap year, but 1900 is not.",
+   ex:[["2024","yes"],["1900","no"],["2000","yes"]],
+   hint:"Combine the rules with <code>and</code>/<code>or</code>: divisible by 4 and (not by 100 or by 400)."},
+  {n:16, level:"easy", title:"Grade from Marks",
+   desc:"Read a mark out of 100 and print a grade: A (90+), B (75+), C (50+), otherwise F.",
+   ex:[["82","B"],["95","A"],["40","F"]],
+   hint:"Check the highest band first with <code>if</code>/<code>elif</code>."},
+  {n:17, level:"easy", title:"Last Digit",
+   desc:"Read a whole number and print its last digit.",
+   ex:[["4973","3"],["120","0"],["7","7"]],
+   hint:"The last digit is <code>n % 10</code>."},
+  {n:18, level:"easy", title:"Count the Vowels",
+   desc:"Read a word and print how many vowels (a, e, i, o, u) it contains.",
+   ex:[["programming","3"],["aeiou","5"],["sky","0"]],
+   hint:"Loop through each letter and add 1 when it is in <code>\"aeiou\"</code>."},
+  {n:19, level:"easy", title:"Biggest of Three",
+   desc:"Read three numbers and print the largest.",
+   ex:[["12\n45\n33","45"],["5\n5\n2","5"],["100\n99\n100","100"]],
+   hint:"<code>max(a, b, c)</code> handles all three at once."},
+  {n:20, level:"easy", title:"Mini Calculator",
+   desc:"Read two numbers and an operator (+, -, *, /) and print the result.",
+   ex:[["8\n2\n/","4.0"],["6\n3\n*","18"],["10\n4\n-","6"]],
+   hint:"Read both numbers and the operator, then use <code>if</code> to pick the right math."},
+
+  // ---------------- MEDIUM (21-40) ----------------
+  {n:21, level:"medium", title:"Factorial",
+   desc:"Read N and print N factorial.",
+   explain:"The <b>factorial</b> of a number (written <code>N!</code>) means multiply every whole number from 1 up to N together. For example 5! = 1×2×3×4×5 = 120. By definition, 0! = 1.",
+   ex:[["5","120"],["0","1"],["6","720"]],
+   hint:"Start a product at 1 and multiply by each number from 1 to N in a loop."},
+  {n:22, level:"medium", title:"Fibonacci Numbers",
+   desc:"Read N and print the first N Fibonacci numbers on one line, space-separated.",
+   explain:"The <b>Fibonacci series</b> starts with 0 and 1, and every number after that is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, … (0+1=1, 1+1=2, 1+2=3, 2+3=5, and so on). It shows up all over nature, like the spirals of a sunflower.",
+   ex:[["8","0 1 1 2 3 5 8 13"],["1","0"],["5","0 1 1 2 3"]],
+   hint:"Keep two variables <code>a, b = 0, 1</code> and update them with <code>a, b = b, a+b</code>."},
+  {n:23, level:"medium", title:"Prime Check",
+   desc:"Read a number and print whether it is prime (\"prime\" or \"not prime\").",
+   explain:"A <b>prime number</b> is a whole number greater than 1 that can only be divided evenly by 1 and itself. 2, 3, 5, 7, 11 are prime. 15 is not, because 3×5 = 15. The number 1 is not prime.",
+   ex:[["29","prime"],["1","not prime"],["15","not prime"]],
+   hint:"Test divisors from 2 up to √n. If any divides evenly, it is not prime."},
+  {n:24, level:"medium", title:"Palindrome Word",
+   desc:"Read a word and print \"yes\" if it reads the same backwards, else \"no\".",
+   explain:"A <b>palindrome</b> is a word (or number) that reads the same forwards and backwards, like \"level\", \"racecar\", or \"noon\".",
+   ex:[["level","yes"],["hello","no"],["racecar","yes"]],
+   hint:"Compare the word to its reverse: <code>word == word[::-1]</code>."},
+  {n:25, level:"medium", title:"FizzBuzz",
+   desc:"Print 1 to N. For multiples of 3 print \"Fizz\", of 5 print \"Buzz\", of both print \"FizzBuzz\".",
+   explain:"A classic programmer warm-up. For each number you either print the number, or replace it with a word: 3→Fizz, 5→Buzz, and numbers divisible by both 3 and 5 (like 15) become FizzBuzz.",
+   ex:[["15","1\n2\nFizz\n4\nBuzz\n… \n14\nFizzBuzz"],["5","1\n2\nFizz\n4\nBuzz"],["3","1\n2\nFizz"]],
+   hint:"Check divisibility by 15 (both) first, then by 3, then by 5."},
+  {n:26, level:"medium", title:"Sum of a List",
+   desc:"Read a line of space-separated numbers and print their total.",
+   ex:[["4 8 15 16 23 42","108"],["1 2 3","6"],["10","10"]],
+   hint:"<code>nums = [int(x) for x in input().split()]</code> then <code>sum(nums)</code>."},
+  {n:27, level:"medium", title:"Largest in a List",
+   desc:"Read a line of space-separated numbers and print the biggest one.",
+   ex:[["3 9 2 17 5","17"],["-4 -1 -9","-1"],["42","42"]],
+   hint:"Build the list, then use <code>max(nums)</code> — or compare in a loop yourself."},
+  {n:28, level:"medium", title:"Count the Words",
+   desc:"Read a sentence and print how many words it has.",
+   ex:[["the quick brown fox jumps","5"],["hello world","2"],["python","1"]],
+   hint:"<code>text.split()</code> breaks on spaces; its length is the word count."},
+  {n:29, level:"medium", title:"Reverse a List",
+   desc:"Read space-separated numbers and print them in reverse order on one line.",
+   ex:[["1 2 3 4 5","5 4 3 2 1"],["7 8","8 7"],["9","9"]],
+   hint:"Reverse with <code>nums[::-1]</code>, then join with spaces using <code>' '.join(...)</code>."},
+  {n:30, level:"medium", title:"Second Largest",
+   desc:"Read space-separated numbers and print the second-largest distinct value.",
+   explain:"The <b>second largest</b> is the next value down from the biggest. If the biggest value repeats, ignore the duplicates: in 10 40 25 40 5 the largest is 40 and the second largest is 25.",
+   ex:[["10 40 25 40 5","25"],["1 2 3 4","3"],["5 5 3","3"]],
+   hint:"Sort the unique values and take the one before the last, or track the top two in a loop."},
+  {n:31, level:"medium", title:"Greatest Common Divisor",
+   desc:"Read two numbers and print their GCD.",
+   explain:"The <b>Greatest Common Divisor (GCD)</b> is the largest number that divides both numbers evenly. The GCD of 48 and 36 is 12, because 12 divides both and nothing bigger does. If two numbers share no common factor, their GCD is 1.",
+   ex:[["48\n36","12"],["17\n5","1"],["100\n25","25"]],
+   hint:"Euclid's trick: repeat <code>a, b = b, a % b</code> until b is 0; a is the answer."},
+  {n:32, level:"medium", title:"Count a Letter",
+   desc:"Read a word and a letter (on two lines), then print how many times the letter appears.",
+   ex:[["banana\na","3"],["mississippi\ns","4"],["apple\nz","0"]],
+   hint:"The string method <code>word.count(letter)</code> does it in one step."},
+  {n:33, level:"medium", title:"Square of Stars",
+   desc:"Read N and print an N×N square made of asterisks.",
+   ex:[["3","***\n***\n***"],["1","*"],["4","****\n****\n****\n****"]],
+   hint:"Print the string <code>\"*\" * n</code> on each of N lines."},
+  {n:34, level:"medium", title:"Armstrong Number",
+   desc:"Read a 3-digit number and print \"yes\" if it is an Armstrong number, else \"no\".",
+   explain:"A 3-digit <b>Armstrong number</b> equals the sum of the cubes (each digit × itself × itself) of its digits. 153 is one because 1³ + 5³ + 3³ = 1 + 125 + 27 = 153. So is 370.",
+   ex:[["153","yes"],["370","yes"],["123","no"]],
+   hint:"Pull out each digit, cube it, add them up, and compare to the original number."},
+  {n:35, level:"medium", title:"Remove Duplicates",
+   desc:"Read space-separated numbers and print the unique ones, keeping first-seen order.",
+   ex:[["3 1 3 2 1 4","3 1 2 4"],["5 5 5","5"],["1 2 3","1 2 3"]],
+   hint:"Keep a 'seen' set; add a number to the result only the first time you meet it."},
+  {n:36, level:"medium", title:"Right Triangle",
+   desc:"Read N and print a growing triangle of stars (1 star on line 1, up to N on line N).",
+   ex:[["4","*\n**\n***\n****"],["1","*"],["3","*\n**\n***"]],
+   hint:"On line <code>i</code> (from 1 to N), print <code>\"*\" * i</code>."},
+  {n:37, level:"medium", title:"Sort the Numbers",
+   desc:"Read space-separated numbers and print them sorted from smallest to largest.",
+   ex:[["5 2 9 1 7","1 2 5 7 9"],["3 3 1","1 3 3"],["10 -5 0","-5 0 10"]],
+   hint:"<code>sorted(nums)</code> returns a new sorted list; then join with spaces."},
+  {n:38, level:"medium", title:"Above Average",
+   desc:"Read space-separated numbers. Print the average, then how many numbers are above it.",
+   explain:"The <b>average</b> (mean) is the sum of the numbers divided by how many there are. For 10 20 30 40 50 the average is 150 ÷ 5 = 30.0, and two values (40, 50) are above it.",
+   ex:[["10 20 30 40 50","30.0\n2"],["4 4 4 4","4.0\n0"],["1 2 3","2.0\n1"]],
+   hint:"Average = <code>sum/len</code>. Then count values strictly greater than the average."},
+  {n:39, level:"medium", title:"Caesar Cipher",
+   desc:"Read a lowercase word and a shift number. Shift each letter forward in the alphabet, wrapping z→a.",
+   explain:"A <b>Caesar cipher</b> is a secret code that shifts every letter forward by a fixed amount. With a shift of 2, a→c, b→d, c→e. Letters near the end wrap around, so with shift 3, z→c. It is named after Julius Caesar, who used it for his messages.",
+   ex:[["abc\n2","cde"],["xyz\n3","abc"],["hello\n1","ifmmp"]],
+   hint:"Use <code>ord()</code> and <code>chr()</code>. Keep letters within a–z using <code>% 26</code>."},
+  {n:40, level:"medium", title:"Word Frequency",
+   desc:"Read a sentence and print each distinct word with its count, one per line, in first-seen order.",
+   ex:[["cat dog cat bird dog cat","cat 3\ndog 2\nbird 1"],["a a a","a 3"],["hi bye hi","hi 2\nbye 1"]],
+   hint:"A dictionary maps word → count. Loop the words, adding 1 each time."},
+
+  // ---------------- HARD (41-60) ----------------
+  {n:41, level:"hard", title:"Primes up to N",
+   desc:"Read N and print all prime numbers from 2 to N on one line, space-separated.",
+   ex:[["20","2 3 5 7 11 13 17 19"],["10","2 3 5 7"],["2","2"]],
+   hint:"For each number, test it for primality; collect the primes, then join them with spaces."},
+  {n:42, level:"hard", title:"Bubble Sort",
+   desc:"Sort space-separated numbers WITHOUT using sort().",
+   explain:"<b>Bubble sort</b> is a sorting method: you walk through the list comparing each pair of neighbors, and swap them if they are in the wrong order. You repeat passes until nothing needs swapping — the big values 'bubble' to the end.",
+   ex:[["5 1 4 2 8","1 2 4 5 8"],["3 2 1","1 2 3"],["9","9"]],
+   hint:"Use a loop inside a loop. If <code>nums[j] > nums[j+1]</code>, swap them."},
+  {n:43, level:"hard", title:"Binary Search",
+   desc:"Read a sorted list, then a target (two lines). Print the 0-based index of the target, or -1 if absent.",
+   explain:"<b>Binary search</b> finds a value in a SORTED list fast by repeatedly cutting the search range in half: look at the middle; if it's too big, search the left half, if too small, the right half. Much quicker than checking every item.",
+   ex:[["1 3 5 7 9 11\n7","3"],["2 4 6 8\n5","-1"],["10 20 30\n10","0"]],
+   hint:"Track <code>low</code> and <code>high</code>, check the middle, and move one end each step."},
+  {n:44, level:"hard", title:"Pascal's Triangle",
+   desc:"Read N and print the first N rows of Pascal's triangle, numbers space-separated per row.",
+   explain:"<b>Pascal's triangle</b> is a triangle of numbers where every row starts and ends with 1, and each inner number is the sum of the two numbers just above it. Row by row: 1 / 1 1 / 1 2 1 / 1 3 3 1.",
+   ex:[["4","1\n1 1\n1 2 1\n1 3 3 1"],["1","1"],["3","1\n1 1\n1 2 1"]],
+   hint:"Build each row from the previous one: new[i] = prev[i-1] + prev[i]."},
+  {n:45, level:"hard", title:"Matrix Transpose",
+   desc:"Read R and C, then R rows of C numbers. Print the transpose.",
+   explain:"A <b>matrix</b> is a grid of numbers in rows and columns. Its <b>transpose</b> flips it over its diagonal: row 1 becomes column 1, row 2 becomes column 2, and so on. A 2×3 grid becomes a 3×2 grid.",
+   ex:[["2 3\n1 2 3\n4 5 6","1 4\n2 5\n3 6"],["1 1\n7","7"],["2 2\n1 2\n3 4","1 3\n2 4"]],
+   hint:"The element at (row, col) moves to (col, row). Loop columns on the outside."},
+  {n:46, level:"hard", title:"Anagram Check",
+   desc:"Read two words (two lines) and print \"yes\" if they use the exact same letters, else \"no\".",
+   explain:"Two words are <b>anagrams</b> if you can rearrange the letters of one to spell the other, using every letter exactly once. \"listen\" and \"silent\" are anagrams; so are \"cat\" and \"act\".",
+   ex:[["listen\nsilent","yes"],["hello\nworld","no"],["cat\nact","yes"]],
+   hint:"Two words are anagrams when <code>sorted(a) == sorted(b)</code>."},
+  {n:47, level:"hard", title:"Longest Word",
+   desc:"Read a sentence and print its longest word (the first one if there is a tie).",
+   ex:[["the hippopotamus ate my homework","hippopotamus"],["a bb ccc","ccc"],["one two six","one"]],
+   hint:"Loop the words, remembering the longest seen so far with <code>len()</code>."},
+  {n:48, level:"hard", title:"Roman to Number",
+   desc:"Read a Roman numeral (uppercase) and print its value.",
+   explain:"<b>Roman numerals</b> use letters for values: I=1, V=5, X=10, L=50, C=100, D=500, M=1000. You add them up, but if a smaller letter comes before a bigger one it is subtracted — so IV = 4 and XIV = 14.",
+   ex:[["XIV","14"],["IX","9"],["MMXXIV","2024"]],
+   hint:"Map each symbol to a value. If a symbol is smaller than the next one, subtract it; else add it."},
+  {n:49, level:"hard", title:"Digit Sum by Recursion",
+   desc:"Read a number and print the sum of its digits using a RECURSIVE function.",
+   explain:"<b>Recursion</b> is when a function calls itself to solve a smaller piece of the same problem, with a 'base case' that stops it. For digit sum: the answer is the last digit plus the digit-sum of the rest, and when the number reaches 0 you stop.",
+   ex:[["9834","24"],["5","5"],["1000","1"]],
+   hint:"<code>f(n) = n%10 + f(n//10)</code>, and <code>f(0) = 0</code> is the base case."},
+  {n:50, level:"hard", title:"Tower of Hanoi",
+   desc:"Read the number of disks N and print how many moves are needed to solve the puzzle.",
+   explain:"The <b>Tower of Hanoi</b> is a puzzle with three pegs and a stack of different-sized disks. You move the whole stack to another peg, one disk at a time, never putting a bigger disk on a smaller one. With N disks the minimum number of moves is 2ᴺ − 1.",
+   ex:[["4","15"],["1","1"],["10","1023"]],
+   hint:"Compute <code>2**n - 1</code>. For extra credit, solve it with a recursive function!"},
+  {n:51, level:"hard", title:"Word Count Report",
+   desc:"Read a sentence. Print each distinct word with its count, sorted alphabetically.",
+   ex:[["banana apple banana cherry apple banana","apple 2\nbanana 3\ncherry 1"],["dog cat","cat 1\ndog 1"],["z y x","x 1\ny 1\nz 1"]],
+   hint:"Count with a dictionary, then loop over <code>sorted(counts)</code> to print in order."},
+  {n:52, level:"hard", title:"Merge Sorted Lists",
+   desc:"Read two already-sorted lists (two lines). Print one merged, sorted line.",
+   explain:"When two lists are each already sorted, you can <b>merge</b> them into one sorted list efficiently by comparing the fronts and always taking the smaller one — this is the key step inside the famous 'merge sort' algorithm.",
+   ex:[["1 4 6\n2 3 5","1 2 3 4 5 6"],["1 2 3\n4 5 6","1 2 3 4 5 6"],["5\n1","1 5"]],
+   hint:"Walk both lists with two pointers, always taking the smaller front element."},
+  {n:53, level:"hard", title:"Find the Missing Number",
+   desc:"The line has the numbers 1..N in some order, but exactly one is missing. Print it.",
+   ex:[["1 2 4 5 6","3"],["2 3 4 5","1"],["1 2 3 5","4"]],
+   hint:"The full sum of 1..N minus the sum you were given equals the missing number."},
+  {n:54, level:"hard", title:"Balanced Brackets",
+   desc:"Read a line of brackets like ()[]{} and print \"yes\" if every one is correctly matched and nested.",
+   explain:"Brackets are <b>balanced</b> when every opener has a matching closer in the right order, like <code>([]{})</code>. <code>([)]</code> is not balanced because the brackets cross, and <code>(((</code> is not because some never close.",
+   ex:[["([]{})","yes"],["([)]","no"],["(((","no"]],
+   hint:"Use a stack (a list): push openers, and on a closer check it matches the top of the stack."},
+  {n:55, level:"hard", title:"Number to Words",
+   desc:"Read a number from 0 to 99 and print it in English words.",
+   ex:[["42","forty two"],["7","seven"],["15","fifteen"]],
+   hint:"Keep lists for ones, teens (10–19), and tens. Handle 0–19 specially, then tens + ones."},
+  {n:56, level:"hard", title:"Diamond Pattern",
+   desc:"Read an odd number N and print a diamond of stars that is N stars wide at its middle.",
+   ex:[["5","  *\n ***\n*****\n ***\n  *"],["1","*"],["3"," *\n***\n *"]],
+   hint:"Each line needs leading spaces then stars. Counts grow to the middle, then shrink."},
+  {n:57, level:"hard", title:"Class Gradebook",
+   desc:"Read S (students). For each: read a name, then their scores on the next line. Print each name with their average to 1 decimal place.",
+   ex:[["2\nMaya\n80 90 100\nRex\n70 75 80","Maya 90.0\nRex 75.0"],["1\nAmy\n50 100","Amy 75.0"],["1\nBob\n60 60 60","Bob 60.0"]],
+   hint:"Loop S times. Read the name, read & convert the scores, print <code>round(sum/len, 1)</code>."},
+  {n:58, level:"hard", title:"Collatz Steps",
+   desc:"Read a number. Repeat: if even, halve it; if odd, do 3n+1. Print how many steps it takes to reach 1.",
+   explain:"The <b>Collatz sequence</b> is a famous puzzle: pick any number, and if it's even divide by 2, if it's odd multiply by 3 and add 1. Keep going and you always seem to reach 1 — nobody has proven it always does! For 6: 6→3→10→5→16→8→4→2→1, which is 8 steps.",
+   ex:[["6","8"],["1","0"],["7","16"]],
+   hint:"Loop with a counter until n is 1, updating n each step. 1 takes 0 steps."},
+  {n:59, level:"hard", title:"Run-Length Encoding",
+   desc:"Read a string and compress runs of the same letter as letter+count.",
+   explain:"<b>Run-length encoding</b> is a simple compression: replace a run of the same character with that character followed by how many times it repeats. \"aaabbbcccd\" becomes \"a3b3c3d1\". It works great for data with long repeats.",
+   ex:[["aaabbbcccd","a3b3c3d1"],["abc","a1b1c1"],["aaaa","a4"]],
+   hint:"Walk the string counting a run; when the letter changes, output letter + count and reset."},
+  {n:60, level:"hard", title:"Magic Square Check",
+   desc:"Read 3 rows of 3 numbers. Print \"yes\" if every row, column, and both diagonals share the same sum.",
+   explain:"A <b>magic square</b> is a grid where every row, every column, and both diagonals all add up to the same total. In the classic 3×3 magic square each line sums to 15.",
+   ex:[["2 7 6\n9 5 1\n4 3 8","yes"],["1 2 3\n4 5 6\n7 8 9","no"],["4 9 2\n3 5 7\n8 1 6","yes"]],
+   hint:"Collect every row sum, column sum, and both diagonals into a set — if the set has one value, it's magic."},
+];
+
+const list = document.getElementById('list');
+const STORE_KEY = 'py-quest-done-v1';
+
+function loadDone() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORE_KEY) || '[]')); }
+  catch (e) { return new Set(); }
+}
+function saveDone(set) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify([...set])); } catch (e) {}
+}
+let done = loadDone();
+let filter = 'all';
+
+function escape(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function render() {
+  list.innerHTML = '';
+  const shown = PROBLEMS.filter(p => filter === 'all' || p.level === filter);
+  if (!shown.length) { list.innerHTML = '<p class="empty">No problems here.</p>'; return; }
+  for (const p of shown) {
+    const card = document.createElement('div');
+    card.className = 'card' + (done.has(p.n) ? ' done' : '');
+
+    const exHtml = p.ex.map((e, i) => `
+      <div class="example">
+        <span class="ex-label">Example ${i+1}</span>
+        <div class="io">
+          <div class="box"><span class="cap">Input</span><pre>${escape(e[0])}</pre></div>
+          <div class="box"><span class="cap">Output</span><pre>${escape(e[1])}</pre></div>
+        </div>
+      </div>`).join('');
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="num">${p.n}</div>
+        <div class="title">
+          <h3>${p.title}</h3>
+          <span class="tag ${p.level}">${p.level}</span>
+        </div>
+        <button class="check" aria-label="Mark solved" title="Mark solved">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+      </div>
+      <div class="desc"><p>${p.desc}</p></div>
+      ${p.explain ? `<div class="explain"><b>📘 What it means:</b> ${p.explain}</div>` : ''}
+      <div class="examples">
+        <span class="ex-head">Worked examples</span>
+        ${exHtml}
+      </div>
+      <button class="hint-toggle">💡 Show hint</button>
+      <div class="hint-body" hidden>${p.hint}</div>
+    `;
+
+    const check = card.querySelector('.check');
+    check.addEventListener('click', () => {
+      if (done.has(p.n)) done.delete(p.n); else done.add(p.n);
+      saveDone(done);
+      card.classList.toggle('done');
+      updateProgress();
+    });
+    const ht = card.querySelector('.hint-toggle');
+    const hb = card.querySelector('.hint-body');
+    ht.addEventListener('click', () => {
+      hb.hidden = !hb.hidden;
+      ht.textContent = hb.hidden ? '💡 Show hint' : '🙈 Hide hint';
+    });
+    list.appendChild(card);
+  }
+}
+
+function updateProgress() {
+  const c = done.size;
+  document.getElementById('done-count').textContent = c;
+  document.getElementById('fill').style.width = (c / PROBLEMS.length * 100) + '%';
+}
+
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  filter = b.dataset.f;
+  [...document.querySelectorAll('#filters button')].forEach(x =>
+    x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  render();
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  done = new Set();
+  saveDone(done);
+  updateProgress();
+  render();
+});
+
+render();
+updateProgress();
+</script>
+
+</body></html>
