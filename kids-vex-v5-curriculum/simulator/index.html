@@ -498,6 +498,8 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
   };
   const hasArm2 = (r) => (r.front.type === "claw" || r.front.type === "manip") && !!r.front.arm.port2;
   const side = (role) => (role[0] === "L" || role === "FL" || role === "BL" ? "L" : "R");
+  // a "tall lift" raises the load straight up (either a DR4B or a vertical chain lift), as opposed to a single swinging arm
+  const tallLift = (a) => !!a && (a.lift === "dr4b" || a.lift === "chain");
 
   // ---------------------------------------------------------------- presets
   const PRESETS = [
@@ -520,6 +522,18 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
                         { role: "RF", port: 8, cart: "green", flipped: true }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: true }] },
       front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 12, lift: "dr4b", towerHeight: 13 },
                claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "green" } },
+      sensors: [] },
+    // The A4V final build from the team's photos/video: 4-motor geared tank drive (2 wheels per side), a tall vertical
+    // chain lift (2 motors) that rides a carriage straight up, with a rubber-band claw on the front. The robot also has
+    // a toggle motor on P9, but the front models a lift + claw only, so that motor is left off this design.
+    { id: "preset-team-final", preset: true, name: "A4V robot — final build (4-motor, twin lift + claw)", team: "A4V", color: "#78909c", width: 16, length: 16,
+      // Matches the team's real robot and its final-competition.py code: 3.25" omni, 1:1 drive on green 18:1 motors,
+      // and a red 36:1 cartridge on the two lift motors, so distances and lift heights in the sim match the field.
+      drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 36,
+               motors: [{ role: "LF", port: 1, cart: "green", flipped: false }, { role: "LB", port: 2, cart: "green", flipped: false },
+                        { role: "RF", port: 3, cart: "green", flipped: false }, { role: "RB", port: 4, cart: "green", flipped: false }] },
+      front: { type: "claw", arm: { port: 5, port2: 6, cart: "red", driving: 12, driven: 84, length: 13, lift: "chain", towerHeight: 17 },
+               claw: { port: 7, cart: "green" }, intake: { port: 8, cart: "green" } },
       sensors: [] },
     { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
       drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 48,
@@ -590,7 +604,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0) + (hasArm2(r) ? 1 : 0);
     let arm = null;
     if (r.front.type === "claw" || r.front.type === "manip") {
-      const a = r.front.arm, L = a.length * IN / 1000 * (a.lift === "dr4b" ? 2 : 1);   // a DR4B lifts the load with both stages
+      const a = r.front.arm, L = a.length * IN / 1000 * (tallLift(a) ? 2 : 1);   // a DR4B or chain lift raises the load straight up, high
       const avail = CARTS[a.cart].torque * (a.driven / a.driving) * (a.port2 ? 2 : 1);
       const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
       arm = { avail, need, ok: avail > need * 1.15, ratio: a.driven / a.driving, speedDps: CARTS[a.cart].rpm * 6 * (a.driving / a.driven) };
@@ -721,6 +735,8 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     const a = (f.arm = Object.assign({ port: 8, cart: "green", driving: 12, driven: 84, length: 13 }, f.arm || {}));
     a.port = smartPort(a.port, 8); a.cart = cart(a.cart); a.driving = gear(a.driving, 12); a.driven = gear(a.driven, 84); a.length = num(a.length, 6, 24, 13);
     a.port2 = a.port2 ? smartPort(a.port2, 0) : 0;
+    if (a.lift !== "dr4b" && a.lift !== "chain") delete a.lift;
+    if (a.lift) a.towerHeight = num(a.towerHeight, 10, 28, a.lift === "chain" ? 17 : 13); else delete a.towerHeight;
     f.claw = Object.assign({ port: 3, cart: "green" }, f.claw || {}); f.claw.port = smartPort(f.claw.port, 3); f.claw.cart = cart(f.claw.cart);
     f.intake = Object.assign({ port: 4, cart: "green" }, f.intake || {}); f.intake.port = smartPort(f.intake.port, 4); f.intake.cart = cart(f.intake.cart);
     r.sensors = (Array.isArray(r.sensors) ? r.sensors : []).filter((s) => s && SENSOR_TYPES[s.type]).map((s) => {
@@ -804,7 +820,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
             "competition = Competition(driver_control, autonomous)", ""].join("\n");
   }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2, normalize, TEMPLATES };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2, tallLift, normalize, TEMPLATES };
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
@@ -869,10 +885,11 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     // front mechanism
     const f = r.front, armTop = top - 46;
     if (f.type === "claw" || f.type === "manip") {
-      const arm2 = RB.hasArm2(r), dr4b = f.arm.lift === "dr4b";
-      for (const dx of dr4b ? [-14, 14] : [-6, 6]) o.push(`<rect x="${cx + dx - 3}" y="${armTop + 10}" width="6" height="${top - armTop + 30}" rx="2" fill="#b0bec5" stroke="var(--soft)"/>`);
+      const arm2 = RB.hasArm2(r), dr4b = f.arm.lift === "dr4b", chain = f.arm.lift === "chain", tall = dr4b || chain;
+      for (const dx of tall ? [-14, 14] : [-6, 6]) o.push(`<rect x="${cx + dx - 3}" y="${armTop + 10}" width="6" height="${top - armTop + 30}" rx="2" fill="#b0bec5" stroke="var(--soft)"/>`);
+      if (chain) for (const dx of [-14, 14]) for (let cy2 = armTop + 16; cy2 < top + 26; cy2 += 9) o.push(`<circle cx="${cx + dx}" cy="${cy2}" r="1.8" fill="#455a64"/>`);   // chain links up the rails
       tagBox(cx + (arm2 ? 0 : 0), top + 30, "Arm " + portName(f.arm.port) + (arm2 ? " + " + portName(f.arm.port2) : ""), bad(f.arm.port) || (arm2 && bad(f.arm.port2)));
-      if (dr4b) label(cx, top + 52, "DR4B lift", "var(--soft)", "middle", 9.5);
+      if (tall) label(cx, top + 52, dr4b ? "DR4B lift" : "Chain lift", "var(--soft)", "middle", 9.5);
       if (f.type === "claw") {
         o.push(`<path d="M${cx - 16} ${armTop + 12} L${cx - 22} ${armTop - 14} M${cx + 16} ${armTop + 12} L${cx + 22} ${armTop - 14}" stroke="#1c1c1c" stroke-width="6" stroke-linecap="round"/>`);
         o.push(`<rect x="${cx - 20}" y="${armTop + 8}" width="40" height="10" rx="3" fill="#1c1c1c"/>`);
@@ -917,7 +934,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
                    GREEN: { hue: 122, rgb: "#43a047" }, YELLOW: { hue: 52, rgb: "#fdd835" } };
   // pins have two colored halves: [top, bottom]
   const PIN_HALVES = { red: ["red", "yellow"], blue: ["blue", "yellow"], yellow: ["yellow", "yellow"], redblue: ["red", "blue"] };
-  const RADIUS = { cube: CUBE * 0.55, pin: 28, cup: 42 };
+  const RADIUS = { cube: CUBE * 0.55, pin: 28, cup: 42, cone: 45 };
   const GOAL_R = { alliance: 70, neutral: 70, center: 95 };
   const GOAL_CAP = { alliance: 2, neutral: 3, center: 4 };
   const GOAL_ARM = { alliance: 12, neutral: 30, center: 55 };      // arm angle needed to reach the top of each goal
@@ -949,15 +966,21 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     for (const [x, y] of [[C - 250, C - 700], [C + 250, C + 700], [C - 250, C + 700], [C + 250, C - 700]]) pieces.push({ kind: "pin", color: "redblue", x, y });
     for (let i = 0; i < 12; i++) { const x = 560 + i * 231; pieces.push({ kind: "cup", side: "solid", x, y: 300 }); pieces.push({ kind: "cup", side: "solid", x, y: FIELD - 300 }); }
     for (const y of [470, 720, 2938, 3188, 1000, 2658]) for (const dx of [-160, 160]) pieces.push({ kind: "cup", side: "clear", x: C + dx, y });
-    return { goals, toggles, pieces, midfield: { x: C - 610, y: C - 610, w: 1220, h: 1220 }, autonLine: C };
+    // cones: yellow (neutral) spread around the field, plus one of each alliance colour to carry to a goal
+    for (const [x, y] of [[C - 520, C - 320], [C + 520, C - 320], [C - 520, C + 320], [C + 520, C + 320], [C, C - 900], [C, C + 900], [1300, 1300], [FIELD - 1300, FIELD - 1300]])
+      pieces.push({ kind: "cone", color: "yellow", x, y });
+    pieces.push({ kind: "cone", color: "red", x: 850, y: 1829 }, { kind: "cone", color: "blue", x: FIELD - 850, y: 1829 });
+    // alliance starting tiles: a red row on the near side, a blue row on the far side, like a real VEX field
+    const allianceTiles = [{ color: "red", x: 0, y: 0, w: FIELD, h: TILE }, { color: "blue", x: 0, y: FIELD - TILE, w: FIELD, h: TILE }];
+    return { goals, toggles, pieces, allianceTiles, midfield: { x: C - 610, y: C - 610, w: 1220, h: 1220 }, autonLine: C };
   }
 
   // ---------------------------------------------------------------- scenarios
   const SCENARIOS = {
     open: { name: "Open field", desc: "An empty field with room to drive.",
       robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [], zones: [] },
-    override: { name: "Override (2026–27 practice)", desc: "Practice layout of this season's game: stack pins and cups on goals, flip toggles, park in the midfield. Simplified scoring.",
-      robot: { x: 650, y: 1500, h: 180 }, walls: [], cubes: [], zones: [], override: true,
+    override: { name: "Override (2026–27 practice)", desc: "Practice layout of this season's game on a real VEX field: stack pins, cups and cones on the goals, flip toggles, park in the midfield. Red and blue alliance starting tiles. Simplified scoring.",
+      robot: { x: 1000, y: 350, h: 0 }, walls: [], cubes: [], zones: [], override: true,
       opponents: [{ x: FIELD - 650, y: 2158, h: 0 }, { x: FIELD - 650, y: 1500, h: 180 }] },
     wall: { name: "Wall ahead", desc: "A wall in front of the robot for distance-sensor practice.",
       robot: { x: FIELD / 2, y: 700, h: 0 }, walls: [{ x: 1229, y: 2400, w: 1200, h: 100 }], cubes: [], zones: [] },
@@ -1062,12 +1085,12 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
       this.t = 0;
       this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null, stored: [], wheelL: 0, wheelR: 0, intakeSpin: 0, alliance: "red" };
       this.cubes = sc.cubes.map((c, i) => ({ id: i, kind: "cube", x: c.x, y: c.y, color: c.color, autonZone: null, stored: false, goal: null }));
-      this.goals = []; this.toggles = []; this.midfield = null; this.autonLine = null; this.autonSnap = null;
+      this.goals = []; this.toggles = []; this.midfield = null; this.autonLine = null; this.autonSnap = null; this.allianceTiles = [];
       if (sc.override) {
         const L = overrideLayout();
         this.goals = L.goals.map((g) => ({ ...g, stack: [], cap: GOAL_CAP[g.kind], r: GOAL_R[g.kind] }));
         this.toggles = L.toggles.map((t) => ({ ...t, state: "yellow", touching: {} }));
-        this.midfield = L.midfield; this.autonLine = L.autonLine;
+        this.midfield = L.midfield; this.autonLine = L.autonLine; this.allianceTiles = L.allianceTiles || [];
         this.cubes = L.pieces.map((p, i) => ({ id: i, ...p, stored: false, goal: null }));
         // preload: one alliance-colored pin, if the robot can carry one
         if (["intake", "manip", "claw"].includes(this.cfg.front.type)) {
@@ -1214,6 +1237,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
       if (!c) return "NONE";
       if (c.kind === "cube") return c.color;
       if (c.kind === "pin") return { red: "RED", blue: "BLUE", yellow: "YELLOW", redblue: "RED" }[c.color];
+      if (c.kind === "cone") return { red: "RED", blue: "BLUE", yellow: "YELLOW" }[c.color] || "NONE";
       return "NONE";
     }
     optical(what, port) {
@@ -1317,10 +1341,10 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
     placePiece(c, opts = {}) {
       const r = opts.robot || this.robot, hl = opts.hl || this.hl, arm = opts.arm != null ? opts.arm : (this.cfg.front.type === "intake" ? 12 : this.robot.arm);
       const alliance = opts.alliance || "red";
-      const g = (c.kind === "pin" || c.kind === "cup") ? this.goalInFront(r, hl) : null;
+      const g = (c.kind === "pin" || c.kind === "cup" || c.kind === "cone") ? this.goalInFront(r, hl) : null;
       if (g && arm >= GOAL_ARM[g.kind] && g.stack.length < g.cap) {
         g.stack.push(c); c.goal = g.id; c.stored = false; c.x = g.x; c.y = g.y; c.auton = this.phase === "auton";
-        this.emit("score", `${c.kind === "pin" ? c.color + " pin" : c.side + " cup"} on the ${g.kind === "center" ? "center" : g.kind} goal`);
+        this.emit("score", `${c.kind === "pin" ? c.color + " pin" : c.kind === "cone" ? c.color + " cone" : c.side + " cup"} on the ${g.kind === "center" ? "center" : g.kind} goal`);
         if (g.kind === "alliance" && g.color !== alliance) this.emit("warn", `That was the ${g.color} alliance's goal. In Override you may not touch the other alliance's goals.`);
         return true;
       }
@@ -1427,7 +1451,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
       const armMs = hasArm ? [[cfg.front.arm.port, 1], [cfg.front.arm.port2, -1]].filter(([p]) => p)
         .map(([p, mir]) => ({ m: this.motors[p], mir })).filter(({ m }) => m && m.present && m.dev.group === "arm") : [];
       if (armMs.length) {
-        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000 * (a.lift === "dr4b" ? 2 : 1);
+        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000 * (RB.tallLift(a) ? 2 : 1);
         const dir = (x) => revSign(x.m) * x.mir;
         const load = r.held ? (r.held.kind === "cube" ? 0.11 : 0.06) : r.stored.length * 0.06;
         const pushes = armMs.map((x) => x.m.vel * dir(x));
@@ -1532,7 +1556,7 @@ table.srows td.r { color: #c62828; font-weight: 700; } table.srows td.b { color:
       });
       this.updateAutonZones();
     }
-    pieceName(c) { return c.kind === "cube" ? c.color.toLowerCase() + " cube" : c.kind === "pin" ? (c.color === "redblue" ? "red/blue" : c.color) + " pin" : c.side + " cup"; }
+    pieceName(c) { return c.kind === "cube" ? c.color.toLowerCase() + " cube" : c.kind === "pin" ? (c.color === "redblue" ? "red/blue" : c.color) + " pin" : c.kind === "cone" ? c.color + " cone" : c.side + " cup"; }
     updateToggles(r, hw, hl, alliance, who) {
       for (const t of this.toggles) {
         const touching = this.overlapsBox(r, hw + 25, hl + 10, t.x, t.y, 90);
@@ -2968,24 +2992,44 @@ pre_autonomous()
 
     // ---------------------------------------------------------------- field
     const floorTex = canvasTex(1024, 1024, (g, w) => {
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? "#b8c1c6" : "#aab4ba"; g.fillRect(i * w / 6, j * w / 6, w / 6, w / 6); }
-      g.strokeStyle = "#97a2a8"; g.lineWidth = 3;
-      for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(i * w / 6, 0); g.lineTo(i * w / 6, w); g.moveTo(0, i * w / 6); g.lineTo(w, i * w / 6); g.stroke(); }
-      g.fillStyle = "rgba(0,0,0,.035)"; for (let k = 0; k < 4000; k++) g.fillRect(Math.random() * w, Math.random() * w, 2, 2);
+      // A real VEX field floor: a 6 x 6 grid of grey anti-static foam tiles that interlock with puzzle-piece edges.
+      const T = w / 6, r = T * 0.11;
+      g.fillStyle = "#8e979d"; g.fillRect(0, 0, w, w);                                   // VEX foam-tile grey
+      g.strokeStyle = "rgba(255,255,255,.04)"; g.lineWidth = 1;                          // faint diamond surface texture
+      for (let dd = -w; dd < w; dd += 14) { g.beginPath(); g.moveTo(dd, 0); g.lineTo(dd + w, w); g.stroke(); g.beginPath(); g.moveTo(dd, w); g.lineTo(dd + w, 0); g.stroke(); }
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? "rgba(255,255,255,.022)" : "rgba(0,0,0,.022)"; g.fillRect(i * T, j * T, T, T); }  // barely-there tile shading
+      g.strokeStyle = "#5f666b"; g.lineWidth = 3; g.lineJoin = "round"; g.lineCap = "round";
+      for (let i = 1; i < 6; i++) for (let j = 0; j < 6; j++) {                           // vertical seams, one interlock knob per tile edge
+        const x = i * T, y0 = j * T, cy = y0 + T / 2, dir = (i + j) % 2 ? 1 : -1;
+        g.beginPath(); g.moveTo(x, y0); g.lineTo(x, cy - r); g.arc(x, cy, r, -Math.PI / 2, Math.PI / 2, dir < 0); g.lineTo(x, y0 + T); g.stroke();
+      }
+      for (let j = 1; j < 6; j++) for (let i = 0; i < 6; i++) {                           // horizontal seams
+        const y = j * T, x0 = i * T, cx = x0 + T / 2, dir = (i + j) % 2 ? 1 : -1;
+        g.beginPath(); g.moveTo(x0, y); g.lineTo(cx - r, y); g.arc(cx, y, r, Math.PI, 0, dir < 0); g.lineTo(x0 + T, y); g.stroke();
+      }
+      g.fillStyle = "rgba(0,0,0,.05)"; for (let k = 0; k < 5000; k++) g.fillRect(Math.random() * w, Math.random() * w, 2, 2);  // foam speckle
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(F, F), mat(0xffffff, { map: floorTex, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
     const outside = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), mat(0xc9d3d7, { roughness: 1 }));
     outside.rotation.x = -Math.PI / 2; outside.position.y = -0.002; scene.add(outside);
-    const railM = mat(0xeef2f3, { metalness: 0.2 });
-    for (const [w, d, x, z] of [[F + 0.1, 0.05, 0, -F / 2 - 0.025], [F + 0.1, 0.05, 0, F / 2 + 0.025], [0.05, F, -F / 2 - 0.025, 0], [0.05, F, F / 2 + 0.025, 0]]) {
-      const r = box(w, 0.28, d, railM); r.position.set(x, 0.14, z); scene.add(r);
+    // Field perimeter, like the real VEX field wall: light-grey composite panels with a darker metal top rail and corner posts.
+    const panelM = mat(0xd3d9dc, { roughness: 0.75 }), capM = mat(0x8a939a, { metalness: 0.5, roughness: 0.4 });
+    const PH = 0.30, PT = 0.05, half = F / 2 + PT / 2;
+    for (const [w, d, x, z] of [[F + 2 * PT, PT, 0, -half], [F + 2 * PT, PT, 0, half], [PT, F, -half, 0], [PT, F, half, 0]]) {
+      const panel = box(w, PH, d, panelM); panel.position.set(x, PH / 2, z); panel.receiveShadow = true; scene.add(panel);
+      const cap = box(w + 0.012, 0.03, d + 0.012, capM); cap.position.set(x, PH + 0.015, z); scene.add(cap);
     }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const post = box(PT + 0.025, PH + 0.07, PT + 0.025, capM); post.position.set(sx * half, (PH + 0.07) / 2, sz * half); scene.add(post); }
     const scenarioGroup = new THREE.Group(); scene.add(scenarioGroup);
     const cubeMeshes = new Map();
     const COLORHEX = { RED: 0xe53935, BLUE: 0x1e88e5, GREEN: 0x43a047, YELLOW: 0xfdd835 };
     function buildScenario(sim) {
       scenarioGroup.clear(); cubeMeshes.clear();
+      for (const t of sim.allianceTiles || []) {        // red / blue alliance starting tiles
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(t.w / 1000, t.h / 1000), new THREE.MeshBasicMaterial({ color: t.color === "red" ? 0xe53935 : 0x1e88e5, transparent: true, opacity: 0.22, depthWrite: false }));
+        p.rotation.x = -Math.PI / 2; p.position.set(X(t.x + t.w / 2), 0.0025, Z(t.y + t.h / 2)); scenarioGroup.add(p);
+      }
       for (const z of sim.zones) {
         const col = z.color === "RED" ? 0xe53935 : z.color === "BLUE" ? 0x1e88e5 : z.color === "PARK" ? 0xffb300 : 0xffffff;
         const p = new THREE.Mesh(new THREE.PlaneGeometry(z.w / 1000, z.h / 1000), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false }));
@@ -3033,6 +3077,12 @@ pre_autonomous()
           const h = new THREE.Mesh(new THREE.CylinderGeometry(0.021, i ? 0.021 : 0.014, 0.0825, 6), mat(HALF[col], { roughness: 0.5 }));
           h.position.y = i ? 0.041 : 0.124; h.castShadow = true; g.add(h);
         });
+      } else if (c.kind === "cone") {
+        // a stacking / traffic cone: wide base tapering to a narrow top, with a white band
+        const col = HALF[c.color] || 0xfb8c00;
+        const pts = [[0.058, 0], [0.052, 0.006], [0.03, 0.03], [0.02, 0.085], [0.015, 0.12]].map(([r, y]) => new THREE.Vector2(r, y));
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 18), mat(col, { roughness: 0.5 })); body.castShadow = true; g.add(body);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.034, 0.016, 18), mat(0xffffff, { roughness: 0.6 })); band.position.y = 0.05; g.add(band);
       } else {
         const pts = [[0.04, 0], [0.022, 0.06], [0.018, 0.0825], [0.022, 0.105], [0.04, 0.165]].map(([r, y]) => new THREE.Vector2(r, y));
         const solid = mat(0x78909c, { roughness: 0.6, side: THREE.DoubleSide });
@@ -3200,8 +3250,11 @@ pre_autonomous()
       const battery = box(0.08, 0.035, 0.06, mat(0x37474f)); battery.position.set(0, deck + 0.02, hl - 0.07); robot.add(battery);
       const radio = box(0.035, 0.035, 0.035, mat(0x263238)); radio.position.set(hw - 0.05, deck + 0.06, hl - 0.05); robot.add(radio);
       // front mechanism
-      const tower = (cfg.front.type === "claw" || cfg.front.type === "manip") && cfg.front.arm.lift === "dr4b";
-      if (tower) {
+      const hasArmFront = cfg.front.type === "claw" || cfg.front.type === "manip";
+      const dr4b = hasArmFront && cfg.front.arm.lift === "dr4b";
+      const chain = hasArmFront && cfg.front.arm.lift === "chain";
+      const tall = dr4b || chain;
+      if (dr4b) {
         // Double reverse four-bar (DR4B), like team A4V's lift. Stage 1: two parallel bars per side from the
         // towers, driven by one motor per side (small gear -> 84T gear). Middle frame: two meshing red gears per
         // side make stage 2 turn the opposite way, so the carriage on top rises straight up. Claw hangs below it.
@@ -3280,7 +3333,59 @@ pre_autonomous()
           parts.storedOnTip = true;
         }
       }
-      if (cfg.front.type === "claw" && !tower) {
+      if (chain) {
+        // Vertical chain lift (cascade/elevator), like team A4V's final build: two upright rails at the back with
+        // chains running up them, a carriage that rides straight up, and the claw on the front of the carriage. Two
+        // lift motors sit at the top driving the red sprockets. The Brain stays down on the chassis, as in the photos.
+        const a = cfg.front.arm;
+        const top = Math.max(0.3, (a.towerHeight || 17) * RB.IN / 1000), pz = -(hl - 0.07), tx = hw - 0.09;
+        const railTopY = deck + top, railMidY = deck + top / 2;
+        const shaftM = mat(0x9e9e9e, { metalness: 0.6, roughness: 0.35 });
+        const chainMat = mat(0x2b2b2b, { metalness: 0.5, roughness: 0.6 });
+        for (const sx of [-1, 1]) {
+          for (const dz of [-0.03, 0.03]) { const rail = box(0.026, top, 0.026, metal); rail.position.set(sx * tx, railMidY, pz + dz); robot.add(rail); }
+          const ch = box(0.009, top - 0.03, 0.055, chainMat); ch.position.set(sx * (tx - 0.017), railMidY, pz); robot.add(ch);   // chain up the inner face
+          const gus = box(0.02, 0.02, Math.hypot(top * 0.6, 0.12), metal);                                                      // brace back to the chassis
+          gus.position.set(sx * tx, deck + top * 0.3, pz + 0.07); gus.rotation.x = -Math.atan2(top * 0.6, 0.12); robot.add(gus);
+          const am = motorMesh(a.cart); am.position.set(sx * (tx + 0.048), railTopY - 0.02, pz); if (sx < 0) am.rotation.y = Math.PI; robot.add(am);
+          const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.07, 8), shaftM); sh.rotation.z = Math.PI / 2; sh.position.set(sx * (tx + 0.01), railTopY - 0.02, pz); robot.add(sh);
+          const sg = gearMesh(a.driven, 0.012); sg.position.set(sx * (tx - 0.006), railTopY - 0.02, pz); robot.add(sg); parts.towerGears.push([sg, 6]);   // red sprocket on top
+          const ig = gearMesh(a.driving, 0.01); ig.position.set(sx * (tx - 0.006), deck + 0.03, pz); robot.add(ig);              // idler sprocket at the bottom
+          const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ map: canvasTex(128, 48, (c, w, h) => {
+            c.fillStyle = "#212121"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.font = "bold 26px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+            c.fillText("P" + (sx < 0 ? a.port : a.port2 || "-"), w / 2, h / 2); }) }));
+          lbl.rotation.y = sx * Math.PI / 2; lbl.position.set(sx * (tx + 0.079), railTopY - 0.02, pz); robot.add(lbl);
+        }
+        const cross = box(tx * 2, 0.022, 0.022, metal); cross.position.set(0, railTopY, pz); robot.add(cross);
+        // carriage (positioned at z = pz each frame, so the claw mounts exactly like the DR4B's)
+        const car = new THREE.Group(); robot.add(car);
+        const cb = box(tx * 2 - 0.02, 0.028, 0.05, metal); cb.position.set(0, 0, -0.01); car.add(cb);
+        for (const sx of [-1, 1]) { const shoe = box(0.03, 0.05, 0.05, mat(0x546e7a)); shoe.position.set(sx * tx, 0, -0.01); car.add(shoe); }
+        const clawDrop = 0.05, gripZ = -(hl + 0.04) - pz;
+        parts.tip = car; parts.fingers = []; parts.fingerAxis = "y";
+        parts.holdAt = new THREE.Vector3(0, -clawDrop - 0.11 + 0.09, gripZ);
+        if (cfg.front.type === "claw") {
+          const claw = v5Claw(cfg.front.claw.cart);
+          claw.group.position.set(0, -clawDrop, gripZ + 0.1); car.add(claw.group); parts.fingers = claw.fingers;
+          for (const sx of [-1, 1]) { const post = box(0.012, clawDrop + 0.01, 0.012, metal); post.position.set(sx * 0.045, -clawDrop / 2, 0); car.add(post); }
+        }
+        if (cfg.front.type === "manip") {
+          for (const sx of [-1, 1]) { const pl = box(0.012, 0.13, 0.12, metal); pl.position.set(sx * 0.08, -0.08, gripZ + 0.03); car.add(pl); }
+          for (const y of [-0.05, -0.12]) {
+            const roll = new THREE.Group(); roll.position.set(0, y, gripZ + 0.06);
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 14), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+            for (let kk = 0; kk < 5; kk++) { const fl = box(0.14, 0.006, 0.025, mat(0x66bb6a)); const ang = (kk / 5) * Math.PI * 2; fl.position.set(0, Math.cos(ang) * 0.024, Math.sin(ang) * 0.024); fl.rotation.x = -ang; roll.add(fl); }
+            car.add(roll); parts.rollers.push(roll);
+          }
+          const im = motorMesh(cfg.front.intake.cart); im.scale.setScalar(0.7); im.position.set(0.11, -0.05, gripZ + 0.06); car.add(im);
+          parts.storedSpots = [new THREE.Vector3(0, -0.08, gripZ), new THREE.Vector3(0, -0.08, gripZ - 0.09)];
+          parts.storedOnTip = true;
+        }
+        const carLow = deck + 0.06, carHigh = railTopY - 0.07;
+        parts.elevator = { car, low: carLow, high: carHigh, pz };
+        car.position.set(0, carLow, pz);
+      }
+      if (cfg.front.type === "claw" && !tall) {
         const towerH = 0.26, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.07);
         for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.06, deck + towerH / 2, pz); robot.add(t); }
         const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.1, deck + towerH - 0.02, pz); robot.add(armMotor);
@@ -3295,7 +3400,7 @@ pre_autonomous()
         parts.pivot = pivot; parts.tip = tip; parts.fingers = fingers;
         parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.075) / L));
       }
-      if (cfg.front.type === "manip" && !tower) {
+      if (cfg.front.type === "manip" && !tall) {
         const towerH = 0.24, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.08);
         for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.07, deck + towerH / 2, pz); robot.add(t); }
         const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.11, deck + towerH - 0.02, pz); robot.add(armMotor);
@@ -3395,6 +3500,13 @@ pre_autonomous()
         for (const [g, kk] of parts.towerGears) g.rotation.x = -phi * kk;
         const close = 0.15 + (r.claw - 0.8) * 0.75;                        // 0.8 = closed on a pin (the sim stops the claw there)
         for (const [fg, sx] of parts.fingers) fg.rotation.y = sx * close;   // fingers swing sideways, in opposite directions (the gears)
+      }
+      if (parts.elevator) {
+        const e = parts.elevator, frac = r.arm / 100;
+        e.car.position.set(0, e.low + frac * (e.high - e.low), e.pz);       // carriage rides straight up the rails
+        for (const [g, kk] of parts.towerGears) g.rotation.x = -frac * kk;  // sprockets turn as the chain feeds the carriage up
+        const close = 0.15 + (r.claw - 0.8) * 0.75;
+        for (const [fg, sx] of parts.fingers) fg.rotation.y = sx * close;
       }
       if (parts.pivot) {
         parts.pivot.rotation.x = parts.lowAngle + (r.arm / 100) * (Math.PI / 2 - parts.lowAngle) * 0.95;
@@ -3744,7 +3856,7 @@ pre_autonomous()
     const step = (key, n, title, sum, body, status) => `<details class="step" data-step="${key}"${openSteps.has(key) ? " open" : ""}>
         <summary><span class="num">${n}</span><span class="ttl">${title}<span class="sum">${esc(sum)}</span></span>${status ? `<span class="st ${status}" title="${status === "ok" ? "Looks good" : "Needs a look"}">${MARK[status]}</span>` : "<span></span>"}</summary>
         <div class="body">${body}</div></details>`;
-    const hasArm = f.type === "claw" || f.type === "manip", dr4b = hasArm && f.arm.lift === "dr4b", arm2 = RB.hasArm2(r);
+    const hasArm = f.type === "claw" || f.type === "manip", dr4b = hasArm && f.arm.lift === "dr4b", chain = hasArm && f.arm.lift === "chain", tall = dr4b || chain, arm2 = RB.hasArm2(r);
     const driveCart = new Set(d.motors.map((m) => m.cart)).size === 1 ? d.motors[0].cart : "";
     const typeShort = { tank2: "2-motor tank", tank4: "4-motor tank", tank6: "6-motor tank", mecanum: "Mecanum" }[d.type];
     const frontName = { none: "Nothing on the front", claw: "Arm + claw", intake: "Intake rollers", manip: "Arm + intake" }[f.type];
@@ -3794,16 +3906,16 @@ pre_autonomous()
         <div class="field"><span class="lbl">Motor speed (cartridge)</span><div class="brow">${sel("dcartAll", (driveCart ? "" : `<option value="" selected>Mixed (make them all the same!)</option>`) + cartOpts(driveCart), 'aria-label="Drive motor cartridge"')}</div>
           <p class="why">The colored cartridge inside a motor sets its speed: <b>red</b> 100 RPM (strongest), <b>green</b> 200 RPM, <b>blue</b> 600 RPM (fastest). All drive motors should match.</p></div>
         ${issuesFor("drive")}`, lvl("drive"))}
-      ${step("front", 2, "Arm and claw", hasArm ? `${frontName} · ${dr4b ? "DR4B lift" : "single arm"}${arm2 ? " · 2 arm motors" : ""}` : frontName, `
+      ${step("front", 2, "Arm and claw", hasArm ? `${frontName} · ${dr4b ? "DR4B lift" : chain ? "Chain lift" : "single arm"}${arm2 ? " · 2 arm motors" : ""}` : frontName, `
         <p class="why">What's on the front of your robot? An <b>arm</b> lifts things up, a <b>claw</b> grabs them, and <b>intake rollers</b> pull pieces in.</p>
         <div class="field"><span class="lbl">Front mechanism</span>${seg("ftype", [["none", "Nothing"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]], f.type)}</div>
         ${hasArm ? `
-        <div class="field"><span class="lbl">Lift style</span>${seg("lift", [["single", "Single arm"], ["dr4b", "DR4B lift"]], dr4b ? "dr4b" : "single")}
-          <p class="why">A <b>single arm</b> swings up and forward. A <b>DR4B</b> (double reverse four-bar) has two stages that fold opposite ways, so it lifts straight up, really high.</p></div>
+        <div class="field"><span class="lbl">Lift style</span>${seg("lift", [["single", "Single arm"], ["dr4b", "DR4B lift"], ["chain", "Chain lift"]], dr4b ? "dr4b" : chain ? "chain" : "single")}
+          <p class="why">A <b>single arm</b> swings up and forward. A <b>DR4B</b> (double reverse four-bar) has two stages that fold opposite ways. A <b>chain lift</b> rides a carriage straight up tall rails on chains — both reach really high.</p></div>
         <div class="field"><span class="lbl">Arm motors</span><div class="brow">${seg("arm2", [["0", "1 motor"], ["1", "2 motors (one each side)"]], arm2 ? "1" : "0")}${sel("acart", cartOpts(f.arm.cart), 'aria-label="Arm motor cartridge"')}</div>
           <p class="why">Heavy arms often use two motors, one on each side, so they lift twice as hard.</p></div>
         <div class="field"><span class="lbl">Arm gears and length</span><div class="brow"><label>Motor gear ${sel("adriving", gearOpts(f.arm.driving))}</label><span>→</span><label>Arm gear ${sel("adriven", gearOpts(f.arm.driven))}</label>
-          <label>${dr4b ? "Bar length" : "Arm length"} <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+          <label>${dr4b ? "Bar length" : chain ? "Claw reach" : "Arm length"} <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
           <p class="why">${armVerdict} Longer arms reach higher but need more strength.</p></div>` : ""}
         ${f.type === "claw" ? `<div class="field"><span class="lbl">Claw motor</span><div class="brow">${sel("ccart", cartOpts(f.claw.cart), 'aria-label="Claw motor cartridge"')}</div></div>` : ""}
         ${f.type === "intake" || f.type === "manip" ? `<div class="field"><span class="lbl">Intake motor</span><div class="brow">${sel("icart", cartOpts(f.intake.cart), 'aria-label="Intake motor cartridge"')}</div>
@@ -3901,7 +4013,10 @@ pre_autonomous()
       if (r.drive.type === "mecanum") r.drive.wheelKind = "mecanum"; else if (r.drive.wheelKind === "mecanum") r.drive.wheelKind = "omni";
     });
     if (k === "ftype") return edit((r) => (r.front.type = b.dataset.v));
-    if (k === "lift") return edit((r) => { if (b.dataset.v === "dr4b") { r.front.arm.lift = "dr4b"; r.front.arm.towerHeight = r.front.arm.towerHeight || 13; } else delete r.front.arm.lift; });
+    if (k === "lift") return edit((r) => { const v = b.dataset.v;
+      if (v === "dr4b") { r.front.arm.lift = "dr4b"; r.front.arm.towerHeight = r.front.arm.towerHeight || 13; }
+      else if (v === "chain") { r.front.arm.lift = "chain"; r.front.arm.towerHeight = r.front.arm.towerHeight || 17; }
+      else { delete r.front.arm.lift; delete r.front.arm.towerHeight; } });
     if (k === "arm2") return edit((r) => {
       if (b.dataset.v === "1") { const used = new Set(Object.keys(RB.devices(r))); r.front.arm.port2 = Array.from({ length: 20 }, (_, i) => i + 1).find((p) => !used.has(String(p))) || 0; }
       else r.front.arm.port2 = 0;
@@ -4090,6 +4205,7 @@ pre_autonomous()
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"]; fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1); }
     fx.strokeStyle = theme.seam; fx.lineWidth = Math.max(1, W / 500);
     for (let i = 1; i < 6; i++) { fx.beginPath(); fx.moveTo(X(i * TILE), 0); fx.lineTo(X(i * TILE), W); fx.moveTo(0, Y(i * TILE)); fx.lineTo(W, Y(i * TILE)); fx.stroke(); }
+    for (const t of sim.allianceTiles || []) { fx.fillStyle = (t.color === "red" ? "rgba(229,57,53," : "rgba(30,136,229,") + "0.2)"; fx.fillRect(X(t.x), Y(t.y + t.h), t.w * k, t.h * k); }
     for (const z of sim.zones) {
       const col = z.color === "RED" ? "rgba(229,57,53," : z.color === "BLUE" ? "rgba(30,136,229," : z.color === "PARK" ? "rgba(255,179,0," : "rgba(255,255,255,";
       fx.fillStyle = col + "0.28)"; fx.fillRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k);
@@ -4130,6 +4246,14 @@ pre_autonomous()
         fx.beginPath(); fx.arc(x, y, R * 0.45, 0, Math.PI * 2); fx.stroke();
         return;
       }
+      if (c.kind === "cone") {                 // top-down cone: concentric rings
+        const R = 44 * k, col = HALF[c.color] || "#fb8c00";
+        fx.fillStyle = col; fx.beginPath(); fx.arc(x, y, R, 0, Math.PI * 2); fx.fill();
+        fx.strokeStyle = "rgba(0,0,0,.4)"; fx.lineWidth = Math.max(1, W / 600); fx.stroke();
+        fx.fillStyle = "rgba(255,255,255,.85)"; fx.beginPath(); fx.arc(x, y, R * 0.6, 0, Math.PI * 2); fx.fill();
+        fx.fillStyle = col; fx.beginPath(); fx.arc(x, y, R * 0.3, 0, Math.PI * 2); fx.fill();
+        return;
+      }
       const s = CUBE * k * (1 + lift * 0.0025);
       fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
       fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.stroke();
@@ -4158,8 +4282,8 @@ pre_autonomous()
     fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-70, -30, 140, 110, 14); fx.fill();
     fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-58, -20, 116, 82, 8); fx.fill();
     if (robot.front.type === "claw") {
-      const dr4b = robot.front.arm.lift === "dr4b";           // a DR4B lifts straight up, so the claw doesn't move forward
-      const reach = dr4b ? 150 : 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
+      const straightUp = RB.tallLift(robot.front.arm);       // a DR4B or chain lift raises straight up, so the claw doesn't move forward
+      const reach = straightUp ? 150 : 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
       fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-18, tip, 36, reach - 40, 8); fx.fill(); fx.stroke();
       fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
       for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }

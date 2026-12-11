@@ -33,24 +33,44 @@
 
     // ---------------------------------------------------------------- field
     const floorTex = canvasTex(1024, 1024, (g, w) => {
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? "#b8c1c6" : "#aab4ba"; g.fillRect(i * w / 6, j * w / 6, w / 6, w / 6); }
-      g.strokeStyle = "#97a2a8"; g.lineWidth = 3;
-      for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(i * w / 6, 0); g.lineTo(i * w / 6, w); g.moveTo(0, i * w / 6); g.lineTo(w, i * w / 6); g.stroke(); }
-      g.fillStyle = "rgba(0,0,0,.035)"; for (let k = 0; k < 4000; k++) g.fillRect(Math.random() * w, Math.random() * w, 2, 2);
+      // A real VEX field floor: a 6 x 6 grid of grey anti-static foam tiles that interlock with puzzle-piece edges.
+      const T = w / 6, r = T * 0.11;
+      g.fillStyle = "#8e979d"; g.fillRect(0, 0, w, w);                                   // VEX foam-tile grey
+      g.strokeStyle = "rgba(255,255,255,.04)"; g.lineWidth = 1;                          // faint diamond surface texture
+      for (let dd = -w; dd < w; dd += 14) { g.beginPath(); g.moveTo(dd, 0); g.lineTo(dd + w, w); g.stroke(); g.beginPath(); g.moveTo(dd, w); g.lineTo(dd + w, 0); g.stroke(); }
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? "rgba(255,255,255,.022)" : "rgba(0,0,0,.022)"; g.fillRect(i * T, j * T, T, T); }  // barely-there tile shading
+      g.strokeStyle = "#5f666b"; g.lineWidth = 3; g.lineJoin = "round"; g.lineCap = "round";
+      for (let i = 1; i < 6; i++) for (let j = 0; j < 6; j++) {                           // vertical seams, one interlock knob per tile edge
+        const x = i * T, y0 = j * T, cy = y0 + T / 2, dir = (i + j) % 2 ? 1 : -1;
+        g.beginPath(); g.moveTo(x, y0); g.lineTo(x, cy - r); g.arc(x, cy, r, -Math.PI / 2, Math.PI / 2, dir < 0); g.lineTo(x, y0 + T); g.stroke();
+      }
+      for (let j = 1; j < 6; j++) for (let i = 0; i < 6; i++) {                           // horizontal seams
+        const y = j * T, x0 = i * T, cx = x0 + T / 2, dir = (i + j) % 2 ? 1 : -1;
+        g.beginPath(); g.moveTo(x0, y); g.lineTo(cx - r, y); g.arc(cx, y, r, Math.PI, 0, dir < 0); g.lineTo(x0 + T, y); g.stroke();
+      }
+      g.fillStyle = "rgba(0,0,0,.05)"; for (let k = 0; k < 5000; k++) g.fillRect(Math.random() * w, Math.random() * w, 2, 2);  // foam speckle
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(F, F), mat(0xffffff, { map: floorTex, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
     const outside = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), mat(0xc9d3d7, { roughness: 1 }));
     outside.rotation.x = -Math.PI / 2; outside.position.y = -0.002; scene.add(outside);
-    const railM = mat(0xeef2f3, { metalness: 0.2 });
-    for (const [w, d, x, z] of [[F + 0.1, 0.05, 0, -F / 2 - 0.025], [F + 0.1, 0.05, 0, F / 2 + 0.025], [0.05, F, -F / 2 - 0.025, 0], [0.05, F, F / 2 + 0.025, 0]]) {
-      const r = box(w, 0.28, d, railM); r.position.set(x, 0.14, z); scene.add(r);
+    // Field perimeter, like the real VEX field wall: light-grey composite panels with a darker metal top rail and corner posts.
+    const panelM = mat(0xd3d9dc, { roughness: 0.75 }), capM = mat(0x8a939a, { metalness: 0.5, roughness: 0.4 });
+    const PH = 0.30, PT = 0.05, half = F / 2 + PT / 2;
+    for (const [w, d, x, z] of [[F + 2 * PT, PT, 0, -half], [F + 2 * PT, PT, 0, half], [PT, F, -half, 0], [PT, F, half, 0]]) {
+      const panel = box(w, PH, d, panelM); panel.position.set(x, PH / 2, z); panel.receiveShadow = true; scene.add(panel);
+      const cap = box(w + 0.012, 0.03, d + 0.012, capM); cap.position.set(x, PH + 0.015, z); scene.add(cap);
     }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const post = box(PT + 0.025, PH + 0.07, PT + 0.025, capM); post.position.set(sx * half, (PH + 0.07) / 2, sz * half); scene.add(post); }
     const scenarioGroup = new THREE.Group(); scene.add(scenarioGroup);
     const cubeMeshes = new Map();
     const COLORHEX = { RED: 0xe53935, BLUE: 0x1e88e5, GREEN: 0x43a047, YELLOW: 0xfdd835 };
     function buildScenario(sim) {
       scenarioGroup.clear(); cubeMeshes.clear();
+      for (const t of sim.allianceTiles || []) {        // red / blue alliance starting tiles
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(t.w / 1000, t.h / 1000), new THREE.MeshBasicMaterial({ color: t.color === "red" ? 0xe53935 : 0x1e88e5, transparent: true, opacity: 0.22, depthWrite: false }));
+        p.rotation.x = -Math.PI / 2; p.position.set(X(t.x + t.w / 2), 0.0025, Z(t.y + t.h / 2)); scenarioGroup.add(p);
+      }
       for (const z of sim.zones) {
         const col = z.color === "RED" ? 0xe53935 : z.color === "BLUE" ? 0x1e88e5 : z.color === "PARK" ? 0xffb300 : 0xffffff;
         const p = new THREE.Mesh(new THREE.PlaneGeometry(z.w / 1000, z.h / 1000), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.32, depthWrite: false }));
@@ -98,6 +118,12 @@
           const h = new THREE.Mesh(new THREE.CylinderGeometry(0.021, i ? 0.021 : 0.014, 0.0825, 6), mat(HALF[col], { roughness: 0.5 }));
           h.position.y = i ? 0.041 : 0.124; h.castShadow = true; g.add(h);
         });
+      } else if (c.kind === "cone") {
+        // a stacking / traffic cone: wide base tapering to a narrow top, with a white band
+        const col = HALF[c.color] || 0xfb8c00;
+        const pts = [[0.058, 0], [0.052, 0.006], [0.03, 0.03], [0.02, 0.085], [0.015, 0.12]].map(([r, y]) => new THREE.Vector2(r, y));
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 18), mat(col, { roughness: 0.5 })); body.castShadow = true; g.add(body);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.034, 0.016, 18), mat(0xffffff, { roughness: 0.6 })); band.position.y = 0.05; g.add(band);
       } else {
         const pts = [[0.04, 0], [0.022, 0.06], [0.018, 0.0825], [0.022, 0.105], [0.04, 0.165]].map(([r, y]) => new THREE.Vector2(r, y));
         const solid = mat(0x78909c, { roughness: 0.6, side: THREE.DoubleSide });
@@ -265,8 +291,11 @@
       const battery = box(0.08, 0.035, 0.06, mat(0x37474f)); battery.position.set(0, deck + 0.02, hl - 0.07); robot.add(battery);
       const radio = box(0.035, 0.035, 0.035, mat(0x263238)); radio.position.set(hw - 0.05, deck + 0.06, hl - 0.05); robot.add(radio);
       // front mechanism
-      const tower = (cfg.front.type === "claw" || cfg.front.type === "manip") && cfg.front.arm.lift === "dr4b";
-      if (tower) {
+      const hasArmFront = cfg.front.type === "claw" || cfg.front.type === "manip";
+      const dr4b = hasArmFront && cfg.front.arm.lift === "dr4b";
+      const chain = hasArmFront && cfg.front.arm.lift === "chain";
+      const tall = dr4b || chain;
+      if (dr4b) {
         // Double reverse four-bar (DR4B), like team A4V's lift. Stage 1: two parallel bars per side from the
         // towers, driven by one motor per side (small gear -> 84T gear). Middle frame: two meshing red gears per
         // side make stage 2 turn the opposite way, so the carriage on top rises straight up. Claw hangs below it.
@@ -345,7 +374,59 @@
           parts.storedOnTip = true;
         }
       }
-      if (cfg.front.type === "claw" && !tower) {
+      if (chain) {
+        // Vertical chain lift (cascade/elevator), like team A4V's final build: two upright rails at the back with
+        // chains running up them, a carriage that rides straight up, and the claw on the front of the carriage. Two
+        // lift motors sit at the top driving the red sprockets. The Brain stays down on the chassis, as in the photos.
+        const a = cfg.front.arm;
+        const top = Math.max(0.3, (a.towerHeight || 17) * RB.IN / 1000), pz = -(hl - 0.07), tx = hw - 0.09;
+        const railTopY = deck + top, railMidY = deck + top / 2;
+        const shaftM = mat(0x9e9e9e, { metalness: 0.6, roughness: 0.35 });
+        const chainMat = mat(0x2b2b2b, { metalness: 0.5, roughness: 0.6 });
+        for (const sx of [-1, 1]) {
+          for (const dz of [-0.03, 0.03]) { const rail = box(0.026, top, 0.026, metal); rail.position.set(sx * tx, railMidY, pz + dz); robot.add(rail); }
+          const ch = box(0.009, top - 0.03, 0.055, chainMat); ch.position.set(sx * (tx - 0.017), railMidY, pz); robot.add(ch);   // chain up the inner face
+          const gus = box(0.02, 0.02, Math.hypot(top * 0.6, 0.12), metal);                                                      // brace back to the chassis
+          gus.position.set(sx * tx, deck + top * 0.3, pz + 0.07); gus.rotation.x = -Math.atan2(top * 0.6, 0.12); robot.add(gus);
+          const am = motorMesh(a.cart); am.position.set(sx * (tx + 0.048), railTopY - 0.02, pz); if (sx < 0) am.rotation.y = Math.PI; robot.add(am);
+          const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.07, 8), shaftM); sh.rotation.z = Math.PI / 2; sh.position.set(sx * (tx + 0.01), railTopY - 0.02, pz); robot.add(sh);
+          const sg = gearMesh(a.driven, 0.012); sg.position.set(sx * (tx - 0.006), railTopY - 0.02, pz); robot.add(sg); parts.towerGears.push([sg, 6]);   // red sprocket on top
+          const ig = gearMesh(a.driving, 0.01); ig.position.set(sx * (tx - 0.006), deck + 0.03, pz); robot.add(ig);              // idler sprocket at the bottom
+          const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ map: canvasTex(128, 48, (c, w, h) => {
+            c.fillStyle = "#212121"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.font = "bold 26px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+            c.fillText("P" + (sx < 0 ? a.port : a.port2 || "-"), w / 2, h / 2); }) }));
+          lbl.rotation.y = sx * Math.PI / 2; lbl.position.set(sx * (tx + 0.079), railTopY - 0.02, pz); robot.add(lbl);
+        }
+        const cross = box(tx * 2, 0.022, 0.022, metal); cross.position.set(0, railTopY, pz); robot.add(cross);
+        // carriage (positioned at z = pz each frame, so the claw mounts exactly like the DR4B's)
+        const car = new THREE.Group(); robot.add(car);
+        const cb = box(tx * 2 - 0.02, 0.028, 0.05, metal); cb.position.set(0, 0, -0.01); car.add(cb);
+        for (const sx of [-1, 1]) { const shoe = box(0.03, 0.05, 0.05, mat(0x546e7a)); shoe.position.set(sx * tx, 0, -0.01); car.add(shoe); }
+        const clawDrop = 0.05, gripZ = -(hl + 0.04) - pz;
+        parts.tip = car; parts.fingers = []; parts.fingerAxis = "y";
+        parts.holdAt = new THREE.Vector3(0, -clawDrop - 0.11 + 0.09, gripZ);
+        if (cfg.front.type === "claw") {
+          const claw = v5Claw(cfg.front.claw.cart);
+          claw.group.position.set(0, -clawDrop, gripZ + 0.1); car.add(claw.group); parts.fingers = claw.fingers;
+          for (const sx of [-1, 1]) { const post = box(0.012, clawDrop + 0.01, 0.012, metal); post.position.set(sx * 0.045, -clawDrop / 2, 0); car.add(post); }
+        }
+        if (cfg.front.type === "manip") {
+          for (const sx of [-1, 1]) { const pl = box(0.012, 0.13, 0.12, metal); pl.position.set(sx * 0.08, -0.08, gripZ + 0.03); car.add(pl); }
+          for (const y of [-0.05, -0.12]) {
+            const roll = new THREE.Group(); roll.position.set(0, y, gripZ + 0.06);
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 14), mat(0x2e7d32, { roughness: 0.8 })); cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+            for (let kk = 0; kk < 5; kk++) { const fl = box(0.14, 0.006, 0.025, mat(0x66bb6a)); const ang = (kk / 5) * Math.PI * 2; fl.position.set(0, Math.cos(ang) * 0.024, Math.sin(ang) * 0.024); fl.rotation.x = -ang; roll.add(fl); }
+            car.add(roll); parts.rollers.push(roll);
+          }
+          const im = motorMesh(cfg.front.intake.cart); im.scale.setScalar(0.7); im.position.set(0.11, -0.05, gripZ + 0.06); car.add(im);
+          parts.storedSpots = [new THREE.Vector3(0, -0.08, gripZ), new THREE.Vector3(0, -0.08, gripZ - 0.09)];
+          parts.storedOnTip = true;
+        }
+        const carLow = deck + 0.06, carHigh = railTopY - 0.07;
+        parts.elevator = { car, low: carLow, high: carHigh, pz };
+        car.position.set(0, carLow, pz);
+      }
+      if (cfg.front.type === "claw" && !tall) {
         const towerH = 0.26, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.07);
         for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.06, deck + towerH / 2, pz); robot.add(t); }
         const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.1, deck + towerH - 0.02, pz); robot.add(armMotor);
@@ -360,7 +441,7 @@
         parts.pivot = pivot; parts.tip = tip; parts.fingers = fingers;
         parts.lowAngle = -Math.asin(Math.min(0.95, (deck + towerH - 0.075) / L));
       }
-      if (cfg.front.type === "manip" && !tower) {
+      if (cfg.front.type === "manip" && !tall) {
         const towerH = 0.24, L = Math.max(0.15, cfg.front.arm.length * RB.IN / 1000), pz = -(hl - 0.08);
         for (const sx of [-1, 1]) { const t = box(0.025, towerH, 0.025, metal); t.position.set(sx * 0.07, deck + towerH / 2, pz); robot.add(t); }
         const armMotor = motorMesh(cfg.front.arm.cart); armMotor.position.set(0.11, deck + towerH - 0.02, pz); robot.add(armMotor);
@@ -460,6 +541,13 @@
         for (const [g, kk] of parts.towerGears) g.rotation.x = -phi * kk;
         const close = 0.15 + (r.claw - 0.8) * 0.75;                        // 0.8 = closed on a pin (the sim stops the claw there)
         for (const [fg, sx] of parts.fingers) fg.rotation.y = sx * close;   // fingers swing sideways, in opposite directions (the gears)
+      }
+      if (parts.elevator) {
+        const e = parts.elevator, frac = r.arm / 100;
+        e.car.position.set(0, e.low + frac * (e.high - e.low), e.pz);       // carriage rides straight up the rails
+        for (const [g, kk] of parts.towerGears) g.rotation.x = -frac * kk;  // sprockets turn as the chain feeds the carriage up
+        const close = 0.15 + (r.claw - 0.8) * 0.75;
+        for (const [fg, sx] of parts.fingers) fg.rotation.y = sx * close;
       }
       if (parts.pivot) {
         parts.pivot.rotation.x = parts.lowAngle + (r.arm / 100) * (Math.PI / 2 - parts.lowAngle) * 0.95;

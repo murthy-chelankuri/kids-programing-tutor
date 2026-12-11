@@ -258,7 +258,7 @@
     const step = (key, n, title, sum, body, status) => `<details class="step" data-step="${key}"${openSteps.has(key) ? " open" : ""}>
         <summary><span class="num">${n}</span><span class="ttl">${title}<span class="sum">${esc(sum)}</span></span>${status ? `<span class="st ${status}" title="${status === "ok" ? "Looks good" : "Needs a look"}">${MARK[status]}</span>` : "<span></span>"}</summary>
         <div class="body">${body}</div></details>`;
-    const hasArm = f.type === "claw" || f.type === "manip", dr4b = hasArm && f.arm.lift === "dr4b", arm2 = RB.hasArm2(r);
+    const hasArm = f.type === "claw" || f.type === "manip", dr4b = hasArm && f.arm.lift === "dr4b", chain = hasArm && f.arm.lift === "chain", tall = dr4b || chain, arm2 = RB.hasArm2(r);
     const driveCart = new Set(d.motors.map((m) => m.cart)).size === 1 ? d.motors[0].cart : "";
     const typeShort = { tank2: "2-motor tank", tank4: "4-motor tank", tank6: "6-motor tank", mecanum: "Mecanum" }[d.type];
     const frontName = { none: "Nothing on the front", claw: "Arm + claw", intake: "Intake rollers", manip: "Arm + intake" }[f.type];
@@ -308,16 +308,16 @@
         <div class="field"><span class="lbl">Motor speed (cartridge)</span><div class="brow">${sel("dcartAll", (driveCart ? "" : `<option value="" selected>Mixed (make them all the same!)</option>`) + cartOpts(driveCart), 'aria-label="Drive motor cartridge"')}</div>
           <p class="why">The colored cartridge inside a motor sets its speed: <b>red</b> 100 RPM (strongest), <b>green</b> 200 RPM, <b>blue</b> 600 RPM (fastest). All drive motors should match.</p></div>
         ${issuesFor("drive")}`, lvl("drive"))}
-      ${step("front", 2, "Arm and claw", hasArm ? `${frontName} · ${dr4b ? "DR4B lift" : "single arm"}${arm2 ? " · 2 arm motors" : ""}` : frontName, `
+      ${step("front", 2, "Arm and claw", hasArm ? `${frontName} · ${dr4b ? "DR4B lift" : chain ? "Chain lift" : "single arm"}${arm2 ? " · 2 arm motors" : ""}` : frontName, `
         <p class="why">What's on the front of your robot? An <b>arm</b> lifts things up, a <b>claw</b> grabs them, and <b>intake rollers</b> pull pieces in.</p>
         <div class="field"><span class="lbl">Front mechanism</span>${seg("ftype", [["none", "Nothing"], ["claw", "Arm + claw"], ["intake", "Intake rollers"], ["manip", "Arm + intake"]], f.type)}</div>
         ${hasArm ? `
-        <div class="field"><span class="lbl">Lift style</span>${seg("lift", [["single", "Single arm"], ["dr4b", "DR4B lift"]], dr4b ? "dr4b" : "single")}
-          <p class="why">A <b>single arm</b> swings up and forward. A <b>DR4B</b> (double reverse four-bar) has two stages that fold opposite ways, so it lifts straight up, really high.</p></div>
+        <div class="field"><span class="lbl">Lift style</span>${seg("lift", [["single", "Single arm"], ["dr4b", "DR4B lift"], ["chain", "Chain lift"]], dr4b ? "dr4b" : chain ? "chain" : "single")}
+          <p class="why">A <b>single arm</b> swings up and forward. A <b>DR4B</b> (double reverse four-bar) has two stages that fold opposite ways. A <b>chain lift</b> rides a carriage straight up tall rails on chains — both reach really high.</p></div>
         <div class="field"><span class="lbl">Arm motors</span><div class="brow">${seg("arm2", [["0", "1 motor"], ["1", "2 motors (one each side)"]], arm2 ? "1" : "0")}${sel("acart", cartOpts(f.arm.cart), 'aria-label="Arm motor cartridge"')}</div>
           <p class="why">Heavy arms often use two motors, one on each side, so they lift twice as hard.</p></div>
         <div class="field"><span class="lbl">Arm gears and length</span><div class="brow"><label>Motor gear ${sel("adriving", gearOpts(f.arm.driving))}</label><span>→</span><label>Arm gear ${sel("adriven", gearOpts(f.arm.driven))}</label>
-          <label>${dr4b ? "Bar length" : "Arm length"} <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
+          <label>${dr4b ? "Bar length" : chain ? "Claw reach" : "Arm length"} <input type="number" data-k="alen" min="6" max="24" step="0.5" value="${f.arm.length}"> in</label></div>
           <p class="why">${armVerdict} Longer arms reach higher but need more strength.</p></div>` : ""}
         ${f.type === "claw" ? `<div class="field"><span class="lbl">Claw motor</span><div class="brow">${sel("ccart", cartOpts(f.claw.cart), 'aria-label="Claw motor cartridge"')}</div></div>` : ""}
         ${f.type === "intake" || f.type === "manip" ? `<div class="field"><span class="lbl">Intake motor</span><div class="brow">${sel("icart", cartOpts(f.intake.cart), 'aria-label="Intake motor cartridge"')}</div>
@@ -415,7 +415,10 @@
       if (r.drive.type === "mecanum") r.drive.wheelKind = "mecanum"; else if (r.drive.wheelKind === "mecanum") r.drive.wheelKind = "omni";
     });
     if (k === "ftype") return edit((r) => (r.front.type = b.dataset.v));
-    if (k === "lift") return edit((r) => { if (b.dataset.v === "dr4b") { r.front.arm.lift = "dr4b"; r.front.arm.towerHeight = r.front.arm.towerHeight || 13; } else delete r.front.arm.lift; });
+    if (k === "lift") return edit((r) => { const v = b.dataset.v;
+      if (v === "dr4b") { r.front.arm.lift = "dr4b"; r.front.arm.towerHeight = r.front.arm.towerHeight || 13; }
+      else if (v === "chain") { r.front.arm.lift = "chain"; r.front.arm.towerHeight = r.front.arm.towerHeight || 17; }
+      else { delete r.front.arm.lift; delete r.front.arm.towerHeight; } });
     if (k === "arm2") return edit((r) => {
       if (b.dataset.v === "1") { const used = new Set(Object.keys(RB.devices(r))); r.front.arm.port2 = Array.from({ length: 20 }, (_, i) => i + 1).find((p) => !used.has(String(p))) || 0; }
       else r.front.arm.port2 = 0;
@@ -604,6 +607,7 @@
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { fx.fillStyle = (i + j) % 2 ? theme["tile-a"] : theme["tile-b"]; fx.fillRect(X(i * TILE), Y((j + 1) * TILE), TILE * k + 1, TILE * k + 1); }
     fx.strokeStyle = theme.seam; fx.lineWidth = Math.max(1, W / 500);
     for (let i = 1; i < 6; i++) { fx.beginPath(); fx.moveTo(X(i * TILE), 0); fx.lineTo(X(i * TILE), W); fx.moveTo(0, Y(i * TILE)); fx.lineTo(W, Y(i * TILE)); fx.stroke(); }
+    for (const t of sim.allianceTiles || []) { fx.fillStyle = (t.color === "red" ? "rgba(229,57,53," : "rgba(30,136,229,") + "0.2)"; fx.fillRect(X(t.x), Y(t.y + t.h), t.w * k, t.h * k); }
     for (const z of sim.zones) {
       const col = z.color === "RED" ? "rgba(229,57,53," : z.color === "BLUE" ? "rgba(30,136,229," : z.color === "PARK" ? "rgba(255,179,0," : "rgba(255,255,255,";
       fx.fillStyle = col + "0.28)"; fx.fillRect(X(z.x), Y(z.y + z.h), z.w * k, z.h * k);
@@ -644,6 +648,14 @@
         fx.beginPath(); fx.arc(x, y, R * 0.45, 0, Math.PI * 2); fx.stroke();
         return;
       }
+      if (c.kind === "cone") {                 // top-down cone: concentric rings
+        const R = 44 * k, col = HALF[c.color] || "#fb8c00";
+        fx.fillStyle = col; fx.beginPath(); fx.arc(x, y, R, 0, Math.PI * 2); fx.fill();
+        fx.strokeStyle = "rgba(0,0,0,.4)"; fx.lineWidth = Math.max(1, W / 600); fx.stroke();
+        fx.fillStyle = "rgba(255,255,255,.85)"; fx.beginPath(); fx.arc(x, y, R * 0.6, 0, Math.PI * 2); fx.fill();
+        fx.fillStyle = col; fx.beginPath(); fx.arc(x, y, R * 0.3, 0, Math.PI * 2); fx.fill();
+        return;
+      }
       const s = CUBE * k * (1 + lift * 0.0025);
       fx.fillStyle = COLORS[c.color].rgb; fx.beginPath(); fx.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); fx.fill();
       fx.strokeStyle = "rgba(0,0,0,.35)"; fx.lineWidth = Math.max(1, W / 500); fx.stroke();
@@ -672,8 +684,8 @@
     fx.fillStyle = "#263238"; fx.beginPath(); fx.roundRect(-70, -30, 140, 110, 14); fx.fill();
     fx.fillStyle = "#9fe3ee"; fx.beginPath(); fx.roundRect(-58, -20, 116, 82, 8); fx.fill();
     if (robot.front.type === "claw") {
-      const dr4b = robot.front.arm.lift === "dr4b";           // a DR4B lifts straight up, so the claw doesn't move forward
-      const reach = dr4b ? 150 : 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
+      const straightUp = RB.tallLift(robot.front.arm);       // a DR4B or chain lift raises straight up, so the claw doesn't move forward
+      const reach = straightUp ? 150 : 150 + r.arm * 0.6, tip = -(hl + reach - 120), open = (1 - r.claw) * 0.9;
       fx.fillStyle = "#cfd8dc"; fx.strokeStyle = "#607d8b"; fx.lineWidth = 5; fx.beginPath(); fx.roundRect(-18, tip, 36, reach - 40, 8); fx.fill(); fx.stroke();
       fx.strokeStyle = "#424242"; fx.lineWidth = 16; fx.lineCap = "round";
       for (const g of [-1, 1]) { fx.beginPath(); fx.moveTo(g * 16, tip + 10); fx.lineTo(g * (30 + open * 60), tip - 60); fx.lineTo(g * (22 + open * 34), tip - 105); fx.stroke(); }

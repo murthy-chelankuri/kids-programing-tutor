@@ -10,7 +10,7 @@
                    GREEN: { hue: 122, rgb: "#43a047" }, YELLOW: { hue: 52, rgb: "#fdd835" } };
   // pins have two colored halves: [top, bottom]
   const PIN_HALVES = { red: ["red", "yellow"], blue: ["blue", "yellow"], yellow: ["yellow", "yellow"], redblue: ["red", "blue"] };
-  const RADIUS = { cube: CUBE * 0.55, pin: 28, cup: 42 };
+  const RADIUS = { cube: CUBE * 0.55, pin: 28, cup: 42, cone: 45 };
   const GOAL_R = { alliance: 70, neutral: 70, center: 95 };
   const GOAL_CAP = { alliance: 2, neutral: 3, center: 4 };
   const GOAL_ARM = { alliance: 12, neutral: 30, center: 55 };      // arm angle needed to reach the top of each goal
@@ -42,15 +42,21 @@
     for (const [x, y] of [[C - 250, C - 700], [C + 250, C + 700], [C - 250, C + 700], [C + 250, C - 700]]) pieces.push({ kind: "pin", color: "redblue", x, y });
     for (let i = 0; i < 12; i++) { const x = 560 + i * 231; pieces.push({ kind: "cup", side: "solid", x, y: 300 }); pieces.push({ kind: "cup", side: "solid", x, y: FIELD - 300 }); }
     for (const y of [470, 720, 2938, 3188, 1000, 2658]) for (const dx of [-160, 160]) pieces.push({ kind: "cup", side: "clear", x: C + dx, y });
-    return { goals, toggles, pieces, midfield: { x: C - 610, y: C - 610, w: 1220, h: 1220 }, autonLine: C };
+    // cones: yellow (neutral) spread around the field, plus one of each alliance colour to carry to a goal
+    for (const [x, y] of [[C - 520, C - 320], [C + 520, C - 320], [C - 520, C + 320], [C + 520, C + 320], [C, C - 900], [C, C + 900], [1300, 1300], [FIELD - 1300, FIELD - 1300]])
+      pieces.push({ kind: "cone", color: "yellow", x, y });
+    pieces.push({ kind: "cone", color: "red", x: 850, y: 1829 }, { kind: "cone", color: "blue", x: FIELD - 850, y: 1829 });
+    // alliance starting tiles: a red row on the near side, a blue row on the far side, like a real VEX field
+    const allianceTiles = [{ color: "red", x: 0, y: 0, w: FIELD, h: TILE }, { color: "blue", x: 0, y: FIELD - TILE, w: FIELD, h: TILE }];
+    return { goals, toggles, pieces, allianceTiles, midfield: { x: C - 610, y: C - 610, w: 1220, h: 1220 }, autonLine: C };
   }
 
   // ---------------------------------------------------------------- scenarios
   const SCENARIOS = {
     open: { name: "Open field", desc: "An empty field with room to drive.",
       robot: { x: FIELD / 2, y: 900, h: 0 }, walls: [], cubes: [], zones: [] },
-    override: { name: "Override (2026–27 practice)", desc: "Practice layout of this season's game: stack pins and cups on goals, flip toggles, park in the midfield. Simplified scoring.",
-      robot: { x: 650, y: 1500, h: 180 }, walls: [], cubes: [], zones: [], override: true,
+    override: { name: "Override (2026–27 practice)", desc: "Practice layout of this season's game on a real VEX field: stack pins, cups and cones on the goals, flip toggles, park in the midfield. Red and blue alliance starting tiles. Simplified scoring.",
+      robot: { x: 1000, y: 350, h: 0 }, walls: [], cubes: [], zones: [], override: true,
       opponents: [{ x: FIELD - 650, y: 2158, h: 0 }, { x: FIELD - 650, y: 1500, h: 180 }] },
     wall: { name: "Wall ahead", desc: "A wall in front of the robot for distance-sensor practice.",
       robot: { x: FIELD / 2, y: 700, h: 0 }, walls: [{ x: 1229, y: 2400, w: 1200, h: 100 }], cubes: [], zones: [] },
@@ -155,12 +161,12 @@
       this.t = 0;
       this.robot = { x: sc.robot.x, y: sc.robot.y, h: sc.robot.h, rot: sc.robot.h, arm: 0, claw: 0.85, held: null, stored: [], wheelL: 0, wheelR: 0, intakeSpin: 0, alliance: "red" };
       this.cubes = sc.cubes.map((c, i) => ({ id: i, kind: "cube", x: c.x, y: c.y, color: c.color, autonZone: null, stored: false, goal: null }));
-      this.goals = []; this.toggles = []; this.midfield = null; this.autonLine = null; this.autonSnap = null;
+      this.goals = []; this.toggles = []; this.midfield = null; this.autonLine = null; this.autonSnap = null; this.allianceTiles = [];
       if (sc.override) {
         const L = overrideLayout();
         this.goals = L.goals.map((g) => ({ ...g, stack: [], cap: GOAL_CAP[g.kind], r: GOAL_R[g.kind] }));
         this.toggles = L.toggles.map((t) => ({ ...t, state: "yellow", touching: {} }));
-        this.midfield = L.midfield; this.autonLine = L.autonLine;
+        this.midfield = L.midfield; this.autonLine = L.autonLine; this.allianceTiles = L.allianceTiles || [];
         this.cubes = L.pieces.map((p, i) => ({ id: i, ...p, stored: false, goal: null }));
         // preload: one alliance-colored pin, if the robot can carry one
         if (["intake", "manip", "claw"].includes(this.cfg.front.type)) {
@@ -307,6 +313,7 @@
       if (!c) return "NONE";
       if (c.kind === "cube") return c.color;
       if (c.kind === "pin") return { red: "RED", blue: "BLUE", yellow: "YELLOW", redblue: "RED" }[c.color];
+      if (c.kind === "cone") return { red: "RED", blue: "BLUE", yellow: "YELLOW" }[c.color] || "NONE";
       return "NONE";
     }
     optical(what, port) {
@@ -410,10 +417,10 @@
     placePiece(c, opts = {}) {
       const r = opts.robot || this.robot, hl = opts.hl || this.hl, arm = opts.arm != null ? opts.arm : (this.cfg.front.type === "intake" ? 12 : this.robot.arm);
       const alliance = opts.alliance || "red";
-      const g = (c.kind === "pin" || c.kind === "cup") ? this.goalInFront(r, hl) : null;
+      const g = (c.kind === "pin" || c.kind === "cup" || c.kind === "cone") ? this.goalInFront(r, hl) : null;
       if (g && arm >= GOAL_ARM[g.kind] && g.stack.length < g.cap) {
         g.stack.push(c); c.goal = g.id; c.stored = false; c.x = g.x; c.y = g.y; c.auton = this.phase === "auton";
-        this.emit("score", `${c.kind === "pin" ? c.color + " pin" : c.side + " cup"} on the ${g.kind === "center" ? "center" : g.kind} goal`);
+        this.emit("score", `${c.kind === "pin" ? c.color + " pin" : c.kind === "cone" ? c.color + " cone" : c.side + " cup"} on the ${g.kind === "center" ? "center" : g.kind} goal`);
         if (g.kind === "alliance" && g.color !== alliance) this.emit("warn", `That was the ${g.color} alliance's goal. In Override you may not touch the other alliance's goals.`);
         return true;
       }
@@ -520,7 +527,7 @@
       const armMs = hasArm ? [[cfg.front.arm.port, 1], [cfg.front.arm.port2, -1]].filter(([p]) => p)
         .map(([p, mir]) => ({ m: this.motors[p], mir })).filter(({ m }) => m && m.present && m.dev.group === "arm") : [];
       if (armMs.length) {
-        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000 * (a.lift === "dr4b" ? 2 : 1);
+        const a = cfg.front.arm, armRatio = a.driven / a.driving, L = (a.length * RB.IN) / 1000 * (RB.tallLift(a) ? 2 : 1);
         const dir = (x) => revSign(x.m) * x.mir;
         const load = r.held ? (r.held.kind === "cube" ? 0.11 : 0.06) : r.stored.length * 0.06;
         const pushes = armMs.map((x) => x.m.vel * dir(x));
@@ -625,7 +632,7 @@
       });
       this.updateAutonZones();
     }
-    pieceName(c) { return c.kind === "cube" ? c.color.toLowerCase() + " cube" : c.kind === "pin" ? (c.color === "redblue" ? "red/blue" : c.color) + " pin" : c.side + " cup"; }
+    pieceName(c) { return c.kind === "cube" ? c.color.toLowerCase() + " cube" : c.kind === "pin" ? (c.color === "redblue" ? "red/blue" : c.color) + " pin" : c.kind === "cone" ? c.color + " cone" : c.side + " cup"; }
     updateToggles(r, hw, hl, alliance, who) {
       for (const t of this.toggles) {
         const touching = this.overlapsBox(r, hw + 25, hl + 10, t.x, t.y, 90);

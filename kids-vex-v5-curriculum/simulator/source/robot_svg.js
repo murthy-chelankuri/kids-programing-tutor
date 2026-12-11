@@ -58,10 +58,11 @@
     // front mechanism
     const f = r.front, armTop = top - 46;
     if (f.type === "claw" || f.type === "manip") {
-      const arm2 = RB.hasArm2(r), dr4b = f.arm.lift === "dr4b";
-      for (const dx of dr4b ? [-14, 14] : [-6, 6]) o.push(`<rect x="${cx + dx - 3}" y="${armTop + 10}" width="6" height="${top - armTop + 30}" rx="2" fill="#b0bec5" stroke="var(--soft)"/>`);
+      const arm2 = RB.hasArm2(r), dr4b = f.arm.lift === "dr4b", chain = f.arm.lift === "chain", tall = dr4b || chain;
+      for (const dx of tall ? [-14, 14] : [-6, 6]) o.push(`<rect x="${cx + dx - 3}" y="${armTop + 10}" width="6" height="${top - armTop + 30}" rx="2" fill="#b0bec5" stroke="var(--soft)"/>`);
+      if (chain) for (const dx of [-14, 14]) for (let cy2 = armTop + 16; cy2 < top + 26; cy2 += 9) o.push(`<circle cx="${cx + dx}" cy="${cy2}" r="1.8" fill="#455a64"/>`);   // chain links up the rails
       tagBox(cx + (arm2 ? 0 : 0), top + 30, "Arm " + portName(f.arm.port) + (arm2 ? " + " + portName(f.arm.port2) : ""), bad(f.arm.port) || (arm2 && bad(f.arm.port2)));
-      if (dr4b) label(cx, top + 52, "DR4B lift", "var(--soft)", "middle", 9.5);
+      if (tall) label(cx, top + 52, dr4b ? "DR4B lift" : "Chain lift", "var(--soft)", "middle", 9.5);
       if (f.type === "claw") {
         o.push(`<path d="M${cx - 16} ${armTop + 12} L${cx - 22} ${armTop - 14} M${cx + 16} ${armTop + 12} L${cx + 22} ${armTop - 14}" stroke="#1c1c1c" stroke-width="6" stroke-linecap="round"/>`);
         o.push(`<rect x="${cx - 20}" y="${armTop + 8}" width="40" height="10" rx="3" fill="#1c1c1c"/>`);

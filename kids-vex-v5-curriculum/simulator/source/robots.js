@@ -27,6 +27,8 @@
   };
   const hasArm2 = (r) => (r.front.type === "claw" || r.front.type === "manip") && !!r.front.arm.port2;
   const side = (role) => (role[0] === "L" || role === "FL" || role === "BL" ? "L" : "R");
+  // a "tall lift" raises the load straight up (either a DR4B or a vertical chain lift), as opposed to a single swinging arm
+  const tallLift = (a) => !!a && (a.lift === "dr4b" || a.lift === "chain");
 
   // ---------------------------------------------------------------- presets
   const PRESETS = [
@@ -49,6 +51,18 @@
                         { role: "RF", port: 8, cart: "green", flipped: true }, { role: "RM", port: 9, cart: "green", flipped: false }, { role: "RB", port: 10, cart: "green", flipped: true }] },
       front: { type: "claw", arm: { port: 11, port2: 12, cart: "green", driving: 12, driven: 84, length: 12, lift: "dr4b", towerHeight: 13 },
                claw: { port: 13, cart: "green" }, intake: { port: 14, cart: "green" } },
+      sensors: [] },
+    // The A4V final build from the team's photos/video: 4-motor geared tank drive (2 wheels per side), a tall vertical
+    // chain lift (2 motors) that rides a carriage straight up, with a rubber-band claw on the front. The robot also has
+    // a toggle motor on P9, but the front models a lift + claw only, so that motor is left off this design.
+    { id: "preset-team-final", preset: true, name: "A4V robot — final build (4-motor, twin lift + claw)", team: "A4V", color: "#78909c", width: 16, length: 16,
+      // Matches the team's real robot and its final-competition.py code: 3.25" omni, 1:1 drive on green 18:1 motors,
+      // and a red 36:1 cartridge on the two lift motors, so distances and lift heights in the sim match the field.
+      drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 36,
+               motors: [{ role: "LF", port: 1, cart: "green", flipped: false }, { role: "LB", port: 2, cart: "green", flipped: false },
+                        { role: "RF", port: 3, cart: "green", flipped: false }, { role: "RB", port: 4, cart: "green", flipped: false }] },
+      front: { type: "claw", arm: { port: 5, port2: 6, cart: "red", driving: 12, driven: 84, length: 13, lift: "chain", towerHeight: 17 },
+               claw: { port: 7, cart: "green" }, intake: { port: 8, cart: "green" } },
       sensors: [] },
     { id: "preset-override", preset: true, name: "Override bot (pins and cups)", color: "#e53935", width: 15, length: 16,
       drive: { type: "tank4", wheel: "3.25", wheelKind: "omni", driving: 36, driven: 48,
@@ -119,7 +133,7 @@
     const motors = nDrive + ({ claw: 2, manip: 2, intake: 1 }[r.front.type] || 0) + (hasArm2(r) ? 1 : 0);
     let arm = null;
     if (r.front.type === "claw" || r.front.type === "manip") {
-      const a = r.front.arm, L = a.length * IN / 1000 * (a.lift === "dr4b" ? 2 : 1);   // a DR4B lifts the load with both stages
+      const a = r.front.arm, L = a.length * IN / 1000 * (tallLift(a) ? 2 : 1);   // a DR4B or chain lift raises the load straight up, high
       const avail = CARTS[a.cart].torque * (a.driven / a.driving) * (a.port2 ? 2 : 1);
       const need = (0.35 * L / 2 + 0.11 * L) * 9.81;
       arm = { avail, need, ok: avail > need * 1.15, ratio: a.driven / a.driving, speedDps: CARTS[a.cart].rpm * 6 * (a.driving / a.driven) };
@@ -250,6 +264,8 @@
     const a = (f.arm = Object.assign({ port: 8, cart: "green", driving: 12, driven: 84, length: 13 }, f.arm || {}));
     a.port = smartPort(a.port, 8); a.cart = cart(a.cart); a.driving = gear(a.driving, 12); a.driven = gear(a.driven, 84); a.length = num(a.length, 6, 24, 13);
     a.port2 = a.port2 ? smartPort(a.port2, 0) : 0;
+    if (a.lift !== "dr4b" && a.lift !== "chain") delete a.lift;
+    if (a.lift) a.towerHeight = num(a.towerHeight, 10, 28, a.lift === "chain" ? 17 : 13); else delete a.towerHeight;
     f.claw = Object.assign({ port: 3, cart: "green" }, f.claw || {}); f.claw.port = smartPort(f.claw.port, 3); f.claw.cart = cart(f.claw.cart);
     f.intake = Object.assign({ port: 4, cart: "green" }, f.intake || {}); f.intake.port = smartPort(f.intake.port, 4); f.intake.cart = cart(f.intake.cart);
     r.sensors = (Array.isArray(r.sensors) ? r.sensors : []).filter((s) => s && SENSOR_TYPES[s.type]).map((s) => {
@@ -333,5 +349,5 @@
             "competition = Competition(driver_control, autonomous)", ""].join("\n");
   }
   root.RoverRobots = { PRESETS, WHEELS, CARTS, GEARS, DRIVE_TYPES, ROLE_NAMES, VAR_NAMES, SENSOR_TYPES, IN,
-                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2, normalize, TEMPLATES };
+                       side, geometry, devices, stats, check, configCode, applyConfig, blank, rolesFor, clone, sensorVar, driveProgram, competitionProgram, hasArm2, tallLift, normalize, TEMPLATES };
 })(typeof window !== "undefined" ? window : globalThis);
